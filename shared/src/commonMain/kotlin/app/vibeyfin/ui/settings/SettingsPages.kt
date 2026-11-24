@@ -9,6 +9,7 @@ import app.vibeyfin.domain.PinGates
 import app.vibeyfin.domain.PolicySummary
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SubtitleMode
+import app.vibeyfin.domain.ThemeIds
 import app.vibeyfin.i18n.AppLanguage
 import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.common.Strings
@@ -81,6 +82,8 @@ data class SettingsValues(
     /** The most the profile's downloads may take, in gigabytes; 0 is no limit. */
     val storageLimitGb: Int = 0,
     val maxStreamingBitrate: Int = 0,
+    /** The profile's theme, one of [ThemeIds.all]. */
+    val themeId: String = ThemeIds.DEFAULT,
     val captionsFollowSystem: Boolean = true,
     val subtitleSize: Int = ProfileSettings.DEFAULT_SUBTITLE_SIZE,
     val subtitleTextColor: Int = ProfileSettings.DEFAULT_SUBTITLE_TEXT_COLOR,
@@ -115,6 +118,7 @@ fun settingsPages(values: SettingsValues): Map<SettingsPageId, SettingsPage> = l
     notificationsPage(values),
     seerrPage(),
     SettingsPage(SettingsPageId.QuickConnect, Strings.quickConnect, emptyList()),
+    themePage(values),
 ).associateBy { it.id }
 
 /** The Seerr page's place in the tree. Its content is each app's own Seerr screen ([app.vibeyfin.ui.seerr.SeerrSettingsViewModel]). */

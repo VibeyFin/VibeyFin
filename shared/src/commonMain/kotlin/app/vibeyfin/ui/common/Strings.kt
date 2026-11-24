@@ -783,6 +783,21 @@ object Strings {
 
     val settingsGroupHome: String get() = text("settings_group_home")
     val settingsGroupKids: String get() = text("settings_group_kids")
+    val settingsGroupLookAndFeel: String get() = text("settings_group_look_and_feel")
+    val themeTitle: String get() = text("theme_title")
+    val themePageHelp: String get() = text("theme_page_help")
+    val themeContrastFooter: String get() = text("theme_contrast_footer")
+
+    /** A theme's name in the picker; an id the app does not know is named as the default theme. */
+    fun themeName(id: String): String = when (id) {
+        "cinematic" -> text("theme_cinematic")
+        "midnight" -> text("theme_midnight")
+        "crimson" -> text("theme_crimson")
+        "dusk" -> text("theme_dusk")
+        "forest" -> text("theme_forest")
+        else -> text("theme_vibeyfin")
+    }
+
     val settingsGroupDevice: String get() = text("settings_group_device")
     val settingsGroupAdvanced: String get() = text("settings_group_advanced")
     val settingsGroupDeveloper: String get() = text("settings_group_developer")

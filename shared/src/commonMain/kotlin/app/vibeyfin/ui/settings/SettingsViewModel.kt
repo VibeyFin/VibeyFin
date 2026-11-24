@@ -23,6 +23,7 @@ import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.ServerRepository
 import app.vibeyfin.domain.SubtitleMode
+import app.vibeyfin.domain.ThemeIds
 import app.vibeyfin.domain.accountOrNull
 import app.vibeyfin.domain.model.Account
 import app.vibeyfin.domain.model.ProfileRef
@@ -242,6 +243,7 @@ class SettingsViewModel(
             downloadOverMobile = settings[ProfileSettingDefinitions.DownloadOverMobile],
             storageLimitGb = (settings[ProfileSettingDefinitions.StorageLimitMb] / MB_PER_GB).toInt(),
             maxStreamingBitrate = settings[ProfileSettingDefinitions.MaxStreamingBitrate],
+            themeId = settings[ProfileSettingDefinitions.ThemeId],
             captionsFollowSystem = settings[ProfileSettingDefinitions.CaptionsFollowSystem],
             subtitleSize = settings[ProfileSettingDefinitions.SubtitleSize],
             subtitleTextColor = settings[ProfileSettingDefinitions.SubtitleTextColor],
@@ -381,6 +383,8 @@ class SettingsViewModel(
                 SettingKey.SubtitleBackground -> profileSettings.setSubtitleBackground(value)
 
                 SettingKey.NotificationScope -> profileSettings.setNotificationScope(value)
+
+                SettingKey.Theme -> ThemeIds.all.getOrNull(value)?.let { profileSettings.setThemeId(it) }
 
                 SettingKey.SubtitleMode -> {
                     val mode = SubtitleMode.entries.getOrNull(value) ?: return@launch

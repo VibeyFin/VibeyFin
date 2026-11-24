@@ -249,9 +249,12 @@ internal fun SettingsPageBody(
             section.title?.let { SectionHeader(it) }
 
             val standalone = section.items.singleOrNull()?.takeIf { it is CustomItem && it.kind == CustomKind.SubtitlePreview }
+            val themes = section.items.singleOrNull()?.let { it as? ChoiceItem }?.takeIf { it.themePreviews }
 
             if (standalone != null) {
                 SubtitlePreviewCard(standalone.title, preview)
+            } else if (themes != null) {
+                ThemePickerGrid(themes) { onChoose(themes.key, it) }
             } else {
                 SectionCard {
                     section.items.forEach { item ->

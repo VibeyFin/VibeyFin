@@ -1,7 +1,7 @@
 package app.vibeyfin.ui.settings
 
 /** The pages of the Settings tree. [Seerr] and [QuickConnect] are drawn by each app's own screen, since they have a text field; their shared pages are empty. */
-enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect }
+enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect, Theme }
 
 /** One entry per setting, so each platform can tell its rows apart. */
 enum class SettingKey {
@@ -62,6 +62,7 @@ enum class SettingKey {
     Seerr,
     QuickConnect,
     DevFlag,
+    Theme,
 }
 
 /**
@@ -91,7 +92,7 @@ data class SettingsPage(
 
 data class SettingsSection(val title: String?, val footer: String?, val items: List<SettingItem>)
 
-/** [code] keys an option of a language list by the language itself, not its place in the list; "" is no preference. */
+/** [code] keys an option by what it stands for rather than its place in the list: a language ("" is no preference), or a theme's id. */
 data class SettingOption(val value: Int, val label: String, val code: String? = null)
 
 /** What a row is called for custom views the platforms draw themselves. */
@@ -127,6 +128,8 @@ data class ChoiceItem(
     val options: List<SettingOption>,
     /** Draw as a checklist page instead of a menu; for choices whose options need their own explanation. */
     val asPage: Boolean = false,
+    /** Draw each option as a preview card of the theme its [SettingOption.code] names, instead of a row. */
+    val themePreviews: Boolean = false,
     override val visible: Boolean = true,
     override val enabled: Boolean = true,
 ) : SettingItem

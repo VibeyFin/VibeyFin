@@ -31,6 +31,7 @@ class SettingsMappingTest {
                 null,
                 Strings.playbackSection,
                 Strings.settingsGroupHome,
+                Strings.settingsGroupLookAndFeel,
                 Strings.notificationsTitle,
                 Strings.settingsGroupKids,
                 Strings.settingsGroupDevice,

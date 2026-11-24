@@ -10,6 +10,7 @@ fun rootPage(v: SettingsValues): SettingsPage = SettingsPage(
         profileCardSection(v),
         playbackSection(v),
         homeSection(v),
+        lookAndFeelSection(v),
         SettingsSection(
             Strings.notificationsTitle,
             footer = null,
@@ -111,6 +112,14 @@ private fun homeSection(v: SettingsValues) = SettingsSection(
             checked = v.showWatchedInRows,
             visible = v.hasProfile,
         ),
+    ),
+)
+
+private fun lookAndFeelSection(v: SettingsValues): SettingsSection = SettingsSection(
+    Strings.settingsGroupLookAndFeel,
+    footer = null,
+    items = listOf(
+        LinkItem(SettingKey.Theme, Strings.themeTitle, target = SettingsPageId.Theme, value = Strings.themeName(v.themeId), visible = v.hasProfile),
     ),
 )
 

@@ -20,16 +20,18 @@ struct SettingsPageView: View {
                 // Only the sidebar's list selects rows. A selection binding on a detail page makes every row selectable, so a tap
                 // highlights it instead of reaching its toggle or picker.
                 if let selection {
-                    List(selection: selection) { rows(of: page) }
+                    List(selection: selection) { rows(of: page).themedRows() }
                         .listStyle(.insetGrouped)
+                        .themedList()
                 } else {
-                    List { rows(of: page) }
+                    List { rows(of: page).themedRows() }
                         .listStyle(.insetGrouped)
+                        .themedList()
                 }
             } else {
                 // Only before the first state arrives: the shared state has every page from the start.
                 ZStack {
-                    Color(.systemGroupedBackground).ignoresSafeArea()
+                    Brand.bg.ignoresSafeArea()
                     ProgressView().accessibilityLabel(Strings.shared.loadingPage)
                 }
             }
@@ -107,7 +109,15 @@ struct SettingsPageView: View {
     @ViewBuilder
     private func sectionView(_ section: SettingsSection, in page: SettingsPage) -> some View {
         let items = model.items(of: section)
-        if !items.isEmpty {
+        if let themes = items.first as? ChoiceItem, items.count == 1, themes.themePreviews {
+            Section {
+                ThemePickerGrid(item: themes) { model.choose(themes.key, $0) }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            } footer: {
+                if let footer = section.footer { Text(footer) }
+            }
+        } else if !items.isEmpty {
             Section {
                 // Keyed by page and setting (and flag, for developer switches), so a setting that ever sits on two pages stays distinct.
                 ForEach(items, id: \.rowID) { item in

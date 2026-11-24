@@ -15,6 +15,7 @@ import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.ServerRepository
 import app.vibeyfin.domain.SubtitleMode
+import app.vibeyfin.domain.ThemeIds
 import app.vibeyfin.domain.hashPin
 import app.vibeyfin.i18n.AppLanguage
 import app.vibeyfin.i18n.AppLocale
@@ -141,7 +142,7 @@ class SettingsViewModelTest {
         assertTrue(SettingsPageId.Seerr in viewModel.uiState.value.pages)
         // Its group, Requests, sits between Notifications and Kids and PIN.
         val titles = viewModel.uiState.value.page(SettingsPageId.Root).sections.mapNotNull { it.title }
-        assertEquals(listOf(Strings.notificationsTitle, Strings.requestsSection, Strings.settingsGroupKids), titles.subList(2, 5))
+        assertEquals(listOf(Strings.notificationsTitle, Strings.requestsSection, Strings.settingsGroupKids), titles.subList(3, 6))
     }
 
     @Test
@@ -508,6 +509,7 @@ class SettingsViewModelTest {
             listOf(
                 Strings.playbackSection,
                 Strings.settingsGroupHome,
+                Strings.settingsGroupLookAndFeel,
                 Strings.notificationsTitle,
                 Strings.settingsGroupKids,
                 Strings.settingsGroupDevice,
@@ -517,6 +519,61 @@ class SettingsViewModelTest {
             root.sections.mapNotNull { it.title },
         )
         assertFalse(root.keys().contains(SettingKey.QuickConnect))
+    }
+
+    @Test
+    fun `Look and feel links to the Theme page and names the profile's theme`() = runTest {
+        app.signedIn()
+        app.profileSettings.setThemeId("forest")
+        val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
+
+        val lookAndFeel = root.sections.single { it.title == Strings.settingsGroupLookAndFeel }
+        val link = lookAndFeel.items.single() as LinkItem
+        assertEquals(SettingKey.Theme, link.key)
+        assertEquals(SettingsPageId.Theme, link.target)
+        assertEquals(Strings.themeName("forest"), link.value)
+    }
+
+    @Test
+    fun `the Theme page lists every theme by its id as preview cards with the profile's ticked`() = runTest {
+        app.signedIn()
+        app.profileSettings.setThemeId("midnight")
+        val page = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Theme)
+
+        val choice = page.sections.single().items.single() as ChoiceItem
+        assertTrue(choice.themePreviews)
+        assertEquals(ThemeIds.all, choice.options.map { it.code })
+        assertEquals(ThemeIds.all.map { Strings.themeName(it) }, choice.options.map { it.label })
+        assertEquals("midnight", choice.options.single { it.value == choice.value }.code)
+    }
+
+    @Test
+    fun `picking a theme saves it for the profile`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        val choice = viewModel.uiState.first { it.hasProfile }.items(SettingsPageId.Theme).single() as ChoiceItem
+
+        viewModel.onChoose(SettingKey.Theme, choice.options.single { it.code == "dusk" }.value)
+
+        assertEquals("dusk", app.profileSettings.themeId.first { it == "dusk" })
+    }
+
+    @Test
+    fun `a theme choice off the list leaves the profile's theme as it is`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+
+        viewModel.onChoose(SettingKey.Theme, 99)
+
+        assertEquals(ThemeIds.DEFAULT, app.profileSettings.themeId.first())
+    }
+
+    @Test
+    fun `the Look and feel group is hidden without a profile`() = runTest {
+        val root = viewModel().uiState.first().page(SettingsPageId.Root)
+
+        assertFalse(SettingKey.Theme in root.keys())
     }
 
     @Test
@@ -754,6 +811,7 @@ class SettingsViewModelTest {
         val state = viewModel().uiState.first { it.hasProfile }
 
         assertTrue((state.items(SettingsPageId.Quality).single() as ChoiceItem).asPage)
+        assertFalse((state.items(SettingsPageId.Quality).single() as ChoiceItem).themePreviews)
         val skipping = state.items(SettingsPageId.Skipping).filterIsInstance<ChoiceItem>()
         assertTrue(skipping.isNotEmpty())
         assertTrue(skipping.none { it.asPage })

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -169,6 +170,7 @@ private fun iconFor(key: SettingKey): ImageVector? = when (key) {
     SettingKey.Notifications -> Icons.Filled.Notifications
     SettingKey.KidsProfile, SettingKey.Pin -> Icons.Filled.Lock
     SettingKey.Seerr -> Icons.Filled.Add
+    SettingKey.Theme -> Icons.Filled.Edit
     SettingKey.QuickConnect -> null
     SettingKey.DevFlag -> Icons.Filled.Build
     else -> Icons.Filled.Info
