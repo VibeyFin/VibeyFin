@@ -88,6 +88,11 @@ data class SettingsValues(
     val subtitleSize: Int = ProfileSettings.DEFAULT_SUBTITLE_SIZE,
     val subtitleTextColor: Int = ProfileSettings.DEFAULT_SUBTITLE_TEXT_COLOR,
     val subtitleBackground: Int = ProfileSettings.DEFAULT_SUBTITLE_BACKGROUND,
+    val subtitleOpacity: Int = ProfileSettings.DEFAULT_SUBTITLE_OPACITY,
+    val subtitleBold: Boolean = false,
+    val subtitlePosition: Int = ProfileSettings.SUBTITLE_AT_BOTTOM,
+    /** The player's own settings, on the Player page. */
+    val player: PlayerSettingsValues = PlayerSettingsValues(),
     val profileName: String = "",
     val serverName: String = "",
     /** The signed-in server's addresses, the one that worked last first. */
@@ -119,6 +124,7 @@ fun settingsPages(values: SettingsValues): Map<SettingsPageId, SettingsPage> = l
     seerrPage(),
     SettingsPage(SettingsPageId.QuickConnect, Strings.quickConnect, emptyList()),
     themePage(values),
+    speedsPage(values),
 ).associateBy { it.id }
 
 /** The Seerr page's place in the tree. Its content is each app's own Seerr screen ([app.vibeyfin.ui.seerr.SeerrSettingsViewModel]). */
@@ -475,100 +481,6 @@ internal fun languagesSummary(prefs: LanguagePrefs, languages: List<Language>) =
     prefs.subtitleMode,
 )
 
-fun skippingPage(v: SettingsValues): SettingsPage {
-    val profile = v.hasProfile
-    return SettingsPage(
-        SettingsPageId.Skipping,
-        Strings.skippingTitle,
-        listOf(
-            SettingsSection(
-                Strings.skippingGroup,
-                Strings.skippingFooter,
-                items = listOf(
-                    ChoiceItem(
-                        SettingKey.SkipBack,
-                        Strings.skipBack,
-                        value = v.skipBackSeconds,
-                        options = ProfileSettings.SKIP_BACK_CHOICES.map { SettingOption(it, Strings.skipSecondsShort(it)) },
-                        visible = profile,
-                    ),
-                    ChoiceItem(
-                        SettingKey.SkipForward,
-                        Strings.skipForward,
-                        value = v.skipForwardSeconds,
-                        options = ProfileSettings.SKIP_FORWARD_CHOICES.map { SettingOption(it, Strings.skipSecondsShort(it)) },
-                        visible = profile,
-                    ),
-                    ToggleItem(
-                        SettingKey.AutoSkip,
-                        Strings.autoSkipSegments,
-                        Strings.autoSkipHelp,
-                        checked = v.autoSkipSegments,
-                        visible = profile,
-                    ),
-                ),
-            ),
-            SettingsSection(
-                Strings.autoplayGroup,
-                footer = null,
-                items = listOf(
-                    ChoiceItem(
-                        SettingKey.BingeThreshold,
-                        Strings.stillWatchingAfterTitle,
-                        Strings.stillWatchingAfterHelp,
-                        value = v.bingeThreshold,
-                        options = listOf(SettingOption(0, Strings.stillWatchingOff)) +
-                            (2..5).map { SettingOption(it, Strings.stillWatchingAfter(it)) },
-                        visible = profile,
-                    ),
-                ),
-            ),
-            SettingsSection(
-                title = null,
-                Strings.pictureInPictureHelp,
-                items = listOf(
-                    ToggleItem(SettingKey.PictureInPicture, Strings.pictureInPicture, checked = v.pictureInPicture, visible = profile),
-                ),
-            ),
-            SettingsSection(
-                Strings.swipeGesturesGroup,
-                Strings.swipeGesturesHelp,
-                items = listOf(
-                    ToggleItem(SettingKey.SwipeGestures, Strings.swipeGestures, checked = v.swipeGestures, visible = profile),
-                ),
-            ),
-            SettingsSection(
-                Strings.screenGroup,
-                Strings.dimWhenPausedHelp,
-                items = listOf(
-                    ChoiceItem(
-                        SettingKey.DimWhenPaused,
-                        Strings.dimWhenPaused,
-                        value = v.dimWhenPausedMinutes,
-                        options = ProfileSettings.DIM_WHEN_PAUSED_CHOICES.map { SettingOption(it, dimWhenPausedLabel(it)) },
-                        visible = profile,
-                    ),
-                ),
-            ),
-            SettingsSection(
-                Strings.bufferingGroup,
-                Strings.bufferAheadHelp,
-                items = listOf(
-                    ChoiceItem(
-                        SettingKey.BufferAhead,
-                        Strings.bufferAhead,
-                        value = v.bufferAheadSeconds,
-                        options = ProfileSettings.BUFFER_AHEAD_CHOICES.map { SettingOption(it, bufferLabel(it)) },
-                        visible = profile,
-                    ),
-                ),
-            ),
-        ),
-    )
-}
-
-private fun dimWhenPausedLabel(minutes: Int): String = if (minutes == 0) Strings.dimWhenPausedNever else Strings.minutesShort(minutes)
-
 // How subtitles look, at the end of the Audio and subtitles page.
 private fun subtitleStyleSections(v: SettingsValues): List<SettingsSection> {
     val profile = v.hasProfile
@@ -625,6 +537,8 @@ private fun subtitleStyleSections(v: SettingsValues): List<SettingsSection> {
                         Strings.subtitleColorWhite,
                         Strings.subtitleColorYellow,
                         Strings.subtitleColorLightBlue,
+                        Strings.subtitleColorGreen,
+                        Strings.subtitleColorPink,
                     ),
                     visible = custom,
                     enabled = applies,
@@ -638,11 +552,12 @@ private fun subtitleStyleSections(v: SettingsValues): List<SettingsSection> {
                         Strings.subtitleBackgroundNone,
                         Strings.subtitleBackgroundShadow,
                         Strings.subtitleBackgroundBox,
+                        Strings.subtitleBackgroundOutline,
                     ),
                     visible = custom,
                     enabled = applies,
                 ),
-            ),
+            ) + subtitleStyleExtras(v, custom, applies),
         ),
         SettingsSection(
             title = null,
@@ -652,8 +567,31 @@ private fun subtitleStyleSections(v: SettingsValues): List<SettingsSection> {
     )
 }
 
-// "Auto" for 0, else "20 s", as the mockup shows buffer lengths.
-private fun bufferLabel(seconds: Int) = if (seconds == 0) Strings.bufferAheadAuto else Strings.skipSecondsShort(seconds)
+// The subtitle style rows added with the player settings: opacity, bold and position.
+private fun subtitleStyleExtras(v: SettingsValues, custom: Boolean, applies: Boolean): List<SettingItem> = listOf(
+    ChoiceItem(
+        SettingKey.SubtitleOpacity,
+        Strings.subtitleOpacityTitle,
+        value = v.subtitleOpacity,
+        options = ProfileSettings.SUBTITLE_OPACITY_CHOICES.map { SettingOption(it, Strings.percentValue(it)) },
+        visible = custom,
+        enabled = applies,
+    ),
+    ToggleItem(SettingKey.SubtitleBold, Strings.subtitleBoldTitle, checked = v.subtitleBold, visible = custom, enabled = applies),
+    ChoiceItem(
+        SettingKey.SubtitlePosition,
+        Strings.subtitlePositionTitle,
+        value = v.subtitlePosition,
+        options = options(
+            ProfileSettings.SUBTITLE_POSITION_CHOICES,
+            Strings.subtitlePositionBottom,
+            Strings.subtitlePositionRaised,
+            Strings.subtitlePositionHigh,
+        ),
+        visible = custom,
+        enabled = applies,
+    ),
+)
 
 /** Pairs each choice with its label, in order. */
 internal fun options(choices: List<Int>, vararg labels: String): List<SettingOption> {

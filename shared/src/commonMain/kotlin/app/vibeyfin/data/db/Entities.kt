@@ -194,6 +194,48 @@ class AccountSettingsEntity(
     /** The most the profile's downloads may take, in megabytes; 0 is no limit. */
     @ColumnInfo(defaultValue = "0")
     val storageLimitMb: Long = 0,
+    /** The speed playback starts at, in percent, one of SPEED_PERCENT_CHOICES. */
+    @ColumnInfo(defaultValue = "100")
+    val defaultSpeedPercent: Int = 100,
+    /** The speeds the player's menu offers, as percents joined by commas; 100 is always one. */
+    @ColumnInfo(defaultValue = "50,75,100,125,150,200")
+    val offeredSpeeds: String = "50,75,100,125,150,200",
+    /** How the player seeks besides the scrubber, one of SEEK_CONTROLS_CHOICES. */
+    @ColumnInfo(defaultValue = "0")
+    val seekControls: Int = 0,
+    /** Whether the next episode starts by itself after a countdown. */
+    @ColumnInfo(defaultValue = "1")
+    val autoPlayNext: Boolean = true,
+    /** How long the Up next card counts down, in seconds, one of UP_NEXT_COUNTDOWN_CHOICES. */
+    @ColumnInfo(defaultValue = "10")
+    val upNextCountdownSeconds: Int = 10,
+    /** When the Up next card shows, one of UP_NEXT_TIMING_CHOICES. */
+    @ColumnInfo(defaultValue = "0")
+    val upNextTiming: Int = 0,
+    /** How far before where the user stopped resuming starts, in seconds, one of RESUME_REWIND_CHOICES. */
+    @ColumnInfo(defaultValue = "5")
+    val resumeRewindSeconds: Int = 5,
+    /** How long the player's controls stay after a touch, in seconds, one of CONTROLS_HIDE_CHOICES. */
+    @ColumnInfo(defaultValue = "3")
+    val controlsHideSeconds: Int = 3,
+    /** Whether the player shows the total length instead of the time left. */
+    @ColumnInfo(defaultValue = "0")
+    val showTotalTime: Boolean = false,
+    /** How the picture fills the screen, one of VIDEO_FIT_CHOICES. */
+    @ColumnInfo(defaultValue = "0")
+    val videoFit: Int = 0,
+    /** Whether the scrubber shows trickplay pictures while dragging. */
+    @ColumnInfo(defaultValue = "1")
+    val scrubPreviews: Boolean = true,
+    /** Subtitle text opacity in percent, one of SUBTITLE_OPACITY_CHOICES. */
+    @ColumnInfo(defaultValue = "100")
+    val subtitleOpacity: Int = 100,
+    /** Whether subtitle text is bold. */
+    @ColumnInfo(defaultValue = "0")
+    val subtitleBold: Boolean = false,
+    /** How high subtitles sit, one of SUBTITLE_POSITION_CHOICES. */
+    @ColumnInfo(defaultValue = "0")
+    val subtitlePosition: Int = 0,
     /** The id of the colour theme the profile uses. */
     @ColumnInfo(defaultValue = "vibeyfin")
     val themeId: String = ThemeIds.DEFAULT,

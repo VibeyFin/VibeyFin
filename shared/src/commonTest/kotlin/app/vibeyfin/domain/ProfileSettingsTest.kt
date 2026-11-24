@@ -180,9 +180,9 @@ class ProfileSettingsTest {
         app.profileSettings.setSubtitleTextColor(2)
         app.profileSettings.setSubtitleBackground(2)
 
-        app.profileSettings.setSubtitleTextColor(3)
+        app.profileSettings.setSubtitleTextColor(5)
         app.profileSettings.setSubtitleTextColor(-1)
-        app.profileSettings.setSubtitleBackground(3)
+        app.profileSettings.setSubtitleBackground(4)
         app.profileSettings.setSubtitleBackground(-1)
 
         assertEquals(2, app.profileSettings.subtitleTextColor.first())

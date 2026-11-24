@@ -183,10 +183,105 @@ object ProfileSettingDefinitions {
         write = { dao, a, v -> dao.setThemeId(a.serverId, a.userId, v) },
     )
 
+    val DefaultSpeedPercent = ProfileSetting(
+        default = ProfileSettings.DEFAULT_SPEED_PERCENT,
+        accepts = { it in ProfileSettings.SPEED_PERCENT_CHOICES },
+        read = { dao, a -> dao.observeDefaultSpeedPercent(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setDefaultSpeedPercent(a.serverId, a.userId, v) },
+    )
+
+    val OfferedSpeeds = ProfileSetting(
+        default = ProfileSettings.DEFAULT_OFFERED_SPEEDS,
+        accepts = { it == ProfileSettings.offeredSpeedsValue(ProfileSettings.offeredSpeeds(it)) },
+        read = { dao, a -> dao.observeOfferedSpeeds(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setOfferedSpeeds(a.serverId, a.userId, v) },
+    )
+
+    val SeekControls = ProfileSetting(
+        default = ProfileSettings.SEEK_BUTTONS_AND_DOUBLE_TAP,
+        accepts = { it in ProfileSettings.SEEK_CONTROLS_CHOICES },
+        read = { dao, a -> dao.observeSeekControls(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setSeekControls(a.serverId, a.userId, v) },
+    )
+
+    val AutoPlayNext = ProfileSetting(
+        default = true,
+        read = { dao, a -> dao.observeAutoPlayNext(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setAutoPlayNext(a.serverId, a.userId, v) },
+    )
+
+    val UpNextCountdownSeconds = ProfileSetting(
+        default = ProfileSettings.DEFAULT_UP_NEXT_COUNTDOWN_SECONDS,
+        accepts = { it in ProfileSettings.UP_NEXT_COUNTDOWN_CHOICES },
+        read = { dao, a -> dao.observeUpNextCountdownSeconds(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setUpNextCountdownSeconds(a.serverId, a.userId, v) },
+    )
+
+    val UpNextTiming = ProfileSetting(
+        default = ProfileSettings.UP_NEXT_AT_CREDITS,
+        accepts = { it in ProfileSettings.UP_NEXT_TIMING_CHOICES },
+        read = { dao, a -> dao.observeUpNextTiming(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setUpNextTiming(a.serverId, a.userId, v) },
+    )
+
+    val ResumeRewindSeconds = ProfileSetting(
+        default = ProfileSettings.DEFAULT_RESUME_REWIND_SECONDS,
+        accepts = { it in ProfileSettings.RESUME_REWIND_CHOICES },
+        read = { dao, a -> dao.observeResumeRewindSeconds(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setResumeRewindSeconds(a.serverId, a.userId, v) },
+    )
+
+    val ControlsHideSeconds = ProfileSetting(
+        default = ProfileSettings.DEFAULT_CONTROLS_HIDE_SECONDS,
+        accepts = { it in ProfileSettings.CONTROLS_HIDE_CHOICES },
+        read = { dao, a -> dao.observeControlsHideSeconds(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setControlsHideSeconds(a.serverId, a.userId, v) },
+    )
+
+    val ShowTotalTime = ProfileSetting(
+        default = false,
+        read = { dao, a -> dao.observeShowTotalTime(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setShowTotalTime(a.serverId, a.userId, v) },
+    )
+
+    val VideoFit = ProfileSetting(
+        default = ProfileSettings.VIDEO_FIT,
+        accepts = { it in ProfileSettings.VIDEO_FIT_CHOICES },
+        read = { dao, a -> dao.observeVideoFit(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setVideoFit(a.serverId, a.userId, v) },
+    )
+
+    val ScrubPreviews = ProfileSetting(
+        default = true,
+        read = { dao, a -> dao.observeScrubPreviews(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setScrubPreviews(a.serverId, a.userId, v) },
+    )
+
+    val SubtitleOpacity = ProfileSetting(
+        default = ProfileSettings.DEFAULT_SUBTITLE_OPACITY,
+        accepts = { it in ProfileSettings.SUBTITLE_OPACITY_CHOICES },
+        read = { dao, a -> dao.observeSubtitleOpacity(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setSubtitleOpacity(a.serverId, a.userId, v) },
+    )
+
+    val SubtitleBold = ProfileSetting(
+        default = false,
+        read = { dao, a -> dao.observeSubtitleBold(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setSubtitleBold(a.serverId, a.userId, v) },
+    )
+
+    val SubtitlePosition = ProfileSetting(
+        default = ProfileSettings.SUBTITLE_AT_BOTTOM,
+        accepts = { it in ProfileSettings.SUBTITLE_POSITION_CHOICES },
+        read = { dao, a -> dao.observeSubtitlePosition(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setSubtitlePosition(a.serverId, a.userId, v) },
+    )
+
     internal val all: List<ProfileSetting<*>> = listOf(
         ShowPlaybackStats, BingeThreshold, HomeGenreRows, HomeHeroItems, ShowWatchedInRows, SkipBackSeconds, SkipForwardSeconds, AutoSkipSegments,
         PictureInPicture, SwipeGestures, DimWhenPausedMinutes, BufferAheadSeconds, MaxStreamingBitrate, CaptionsFollowSystem, SubtitleSize, SubtitleTextColor,
         SubtitleBackground, NotificationsEnabled, DownloadNotifications, NotificationScope, KidsProfile, PinGateSwitches, DownloadOverMobile, AutoCleanWatched,
-        StorageLimitMb, ThemeId,
+        StorageLimitMb, ThemeId, DefaultSpeedPercent, OfferedSpeeds, SeekControls, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming,
+        ResumeRewindSeconds, ControlsHideSeconds, ShowTotalTime, VideoFit, ScrubPreviews, SubtitleOpacity, SubtitleBold, SubtitlePosition,
     )
 }

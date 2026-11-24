@@ -606,7 +606,13 @@ class SettingsViewModelTest {
         val skipping = viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.Skipping)
 
         assertEquals(
-            listOf(SettingKey.SkipBack, SettingKey.SkipForward, SettingKey.AutoSkip, SettingKey.BingeThreshold, SettingKey.PictureInPicture, SettingKey.SwipeGestures, SettingKey.DimWhenPaused, SettingKey.BufferAhead),
+            listOf(
+                SettingKey.SkipBack, SettingKey.SkipForward, SettingKey.SeekControls, SettingKey.AutoSkip,
+                SettingKey.AutoPlayNext, SettingKey.UpNextCountdown, SettingKey.UpNextTiming, SettingKey.BingeThreshold,
+                SettingKey.DefaultSpeed, SettingKey.OfferedSpeeds, SettingKey.ResumeRewind, SettingKey.VideoFit,
+                SettingKey.ControlsHide, SettingKey.TimeDisplay, SettingKey.ScrubPreviews,
+                SettingKey.PictureInPicture, SettingKey.SwipeGestures, SettingKey.DimWhenPaused, SettingKey.BufferAhead,
+            ),
             skipping.keys(),
         )
 
@@ -618,6 +624,107 @@ class SettingsViewModelTest {
         assertEquals(30, (items.getValue(SettingKey.SkipBack) as ChoiceItem).value)
         assertTrue((items.getValue(SettingKey.AutoSkip) as ToggleItem).checked)
         assertEquals(60, (items.getValue(SettingKey.BufferAhead) as ChoiceItem).value)
+    }
+
+    @Test
+    fun `turning autoplay off hides its countdown and timing`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+
+        viewModel.onToggle(SettingKey.AutoPlayNext, false)
+        val off = viewModel.uiState.first { !it.checked(SettingKey.AutoPlayNext) }.page(SettingsPageId.Skipping).keys()
+
+        assertFalse(SettingKey.UpNextCountdown in off)
+        assertFalse(SettingKey.UpNextTiming in off)
+        assertFalse(app.profileSettings.autoPlayNext.first()!!)
+    }
+
+    @Test
+    fun `each player choice is saved for the profile`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+
+        viewModel.onChoose(SettingKey.SeekControls, ProfileSettings.SEEK_SCRUBBER_ONLY)
+        viewModel.onChoose(SettingKey.UpNextCountdown, 20)
+        viewModel.onChoose(SettingKey.UpNextTiming, ProfileSettings.UP_NEXT_AT_END)
+        viewModel.onChoose(SettingKey.DefaultSpeed, 125)
+        viewModel.onChoose(SettingKey.ResumeRewind, 15)
+        viewModel.onChoose(SettingKey.VideoFit, ProfileSettings.VIDEO_FILL)
+        viewModel.onChoose(SettingKey.ControlsHide, 5)
+        viewModel.onChoose(SettingKey.TimeDisplay, TIME_TOTAL)
+        viewModel.onToggle(SettingKey.ScrubPreviews, false)
+        val state = viewModel.uiState.first { !it.checked(SettingKey.ScrubPreviews) && it.value(SettingKey.TimeDisplay) == TIME_TOTAL }
+
+        assertEquals(ProfileSettings.SEEK_SCRUBBER_ONLY, state.value(SettingKey.SeekControls))
+        assertEquals(20, state.value(SettingKey.UpNextCountdown))
+        assertEquals(ProfileSettings.UP_NEXT_AT_END, state.value(SettingKey.UpNextTiming))
+        assertEquals(125, state.value(SettingKey.DefaultSpeed))
+        assertEquals(15, state.value(SettingKey.ResumeRewind))
+        assertEquals(ProfileSettings.VIDEO_FILL, state.value(SettingKey.VideoFit))
+        assertEquals(5, state.value(SettingKey.ControlsHide))
+        assertTrue(app.profileSettings.showTotalTime.first()!!)
+    }
+
+    @Test
+    fun `the speeds page has a switch per speed and 1x always on`() = runTest {
+        app.signedIn()
+        val page = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Speeds)
+        val items = page.sections.single().items
+
+        assertEquals(ProfileSettings.SPEED_PERCENT_CHOICES.size, items.size)
+        assertTrue(items.single { it !is ToggleItem } is InfoItem)
+        val toggles = items.filterIsInstance<ToggleItem>()
+        assertEquals(listOf("50", "75", "125", "150", "175", "200"), toggles.map { it.code })
+        assertEquals(listOf(true, true, true, true, false, true), toggles.map { it.checked })
+    }
+
+    @Test
+    fun `switching speeds changes the menu and the default speed offers only those`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+
+        viewModel.onToggleOption(SettingKey.SpeedOption, "175", true)
+        viewModel.onToggleOption(SettingKey.SpeedOption, "50", false)
+        val state = viewModel.uiState.first { (it.item(SettingKey.DefaultSpeed) as ChoiceItem).options.any { option -> option.value == 175 } }
+
+        assertEquals(listOf(75, 100, 125, 150, 175, 200), (state.item(SettingKey.DefaultSpeed) as ChoiceItem).options.map { it.value })
+        assertEquals("75,100,125,150,175,200", app.profileSettings.offeredSpeeds.first())
+        assertEquals(Strings.offeredSpeedsSummary(6), (state.item(SettingKey.OfferedSpeeds) as LinkItem).value)
+    }
+
+    @Test
+    fun `turning off the default speed sets the default back to 1x`() = runTest {
+        app.signedIn()
+        app.profileSettings.setDefaultSpeedPercent(150)
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+
+        viewModel.onToggleOption(SettingKey.SpeedOption, "150", false)
+
+        assertEquals(100, app.profileSettings.defaultSpeedPercent.first { it == 100 })
+    }
+
+    @Test
+    fun `the subtitle style offers opacity, bold and position, and five colours and four backgrounds`() = runTest {
+        app.signedIn()
+        app.profileSettings.setCaptionsFollowSystem(false)
+        val viewModel = viewModel()
+        val state = viewModel.uiState.first { it.hasProfile && SettingKey.SubtitlePosition in it.page(SettingsPageId.AudioSubtitles).keys() }
+
+        assertEquals(5, (state.item(SettingKey.SubtitleColor) as ChoiceItem).options.size)
+        assertEquals(4, (state.item(SettingKey.SubtitleBackground) as ChoiceItem).options.size)
+        assertTrue(SettingKey.SubtitleOpacity in state.page(SettingsPageId.AudioSubtitles).keys())
+
+        viewModel.onChoose(SettingKey.SubtitleOpacity, 50)
+        viewModel.onToggle(SettingKey.SubtitleBold, true)
+        viewModel.onChoose(SettingKey.SubtitlePosition, ProfileSettings.SUBTITLE_RAISED)
+
+        assertEquals(50, app.profileSettings.subtitleOpacity.first { it == 50 })
+        assertTrue(app.profileSettings.subtitleBold.first { it == true }!!)
+        assertEquals(ProfileSettings.SUBTITLE_RAISED, app.profileSettings.subtitlePosition.first { it == ProfileSettings.SUBTITLE_RAISED })
     }
 
     @Test

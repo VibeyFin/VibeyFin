@@ -248,6 +248,22 @@ class SettingsViewModel(
             subtitleSize = settings[ProfileSettingDefinitions.SubtitleSize],
             subtitleTextColor = settings[ProfileSettingDefinitions.SubtitleTextColor],
             subtitleBackground = settings[ProfileSettingDefinitions.SubtitleBackground],
+            subtitleOpacity = settings[ProfileSettingDefinitions.SubtitleOpacity],
+            subtitleBold = settings[ProfileSettingDefinitions.SubtitleBold],
+            subtitlePosition = settings[ProfileSettingDefinitions.SubtitlePosition],
+            player = PlayerSettingsValues(
+                seekControls = settings[ProfileSettingDefinitions.SeekControls],
+                autoPlayNext = settings[ProfileSettingDefinitions.AutoPlayNext],
+                upNextCountdownSeconds = settings[ProfileSettingDefinitions.UpNextCountdownSeconds],
+                upNextTiming = settings[ProfileSettingDefinitions.UpNextTiming],
+                defaultSpeedPercent = settings[ProfileSettingDefinitions.DefaultSpeedPercent],
+                offeredSpeeds = ProfileSettings.offeredSpeeds(settings[ProfileSettingDefinitions.OfferedSpeeds]),
+                resumeRewindSeconds = settings[ProfileSettingDefinitions.ResumeRewindSeconds],
+                videoFit = settings[ProfileSettingDefinitions.VideoFit],
+                controlsHideSeconds = settings[ProfileSettingDefinitions.ControlsHideSeconds],
+                showTotalTime = settings[ProfileSettingDefinitions.ShowTotalTime],
+                scrubPreviews = settings[ProfileSettingDefinitions.ScrubPreviews],
+            ),
             profileName = connected?.account?.name.orEmpty(),
             serverName = server?.name.orEmpty(),
             serverAddresses = server?.addresses.orEmpty(),
@@ -279,22 +295,53 @@ class SettingsViewModel(
     fun onDevFlag(id: String, value: Boolean) {
         devFlags?.set(id, value)
     }
+    // The switches and choices that only save one profile setting; the rest are handled in [onToggle] and [onChoose].
+    private val profileToggles: Map<SettingKey, suspend ProfileSettings.(Boolean) -> Unit> = mapOf(
+        SettingKey.ShowStats to ProfileSettings::setShowPlaybackStats,
+        SettingKey.AutoSkip to ProfileSettings::setAutoSkipSegments,
+        SettingKey.PictureInPicture to ProfileSettings::setPictureInPicture,
+        SettingKey.SwipeGestures to ProfileSettings::setSwipeGestures,
+        SettingKey.ShowWatchedInRows to ProfileSettings::setShowWatchedInRows,
+        SettingKey.CaptionsFollowSystem to ProfileSettings::setCaptionsFollowSystem,
+        SettingKey.AutoPlayNext to ProfileSettings::setAutoPlayNext,
+        SettingKey.ScrubPreviews to ProfileSettings::setScrubPreviews,
+        SettingKey.SubtitleBold to ProfileSettings::setSubtitleBold,
+        SettingKey.DownloadNotifications to ProfileSettings::setDownloadNotifications,
+        SettingKey.PinOpenProfile to ProfileSettings::setPinOpenProfile,
+        SettingKey.PinOpenSettings to ProfileSettings::setPinOpenSettings,
+        SettingKey.PinSwitchProfile to ProfileSettings::setPinSwitchProfile,
+    )
+
+    private val profileChoices: Map<SettingKey, suspend ProfileSettings.(Int) -> Unit> = mapOf(
+        SettingKey.BingeThreshold to ProfileSettings::setBingeThreshold,
+        SettingKey.HomeGenreRows to ProfileSettings::setHomeGenreRows,
+        SettingKey.HomeHeroItems to ProfileSettings::setHomeHeroItems,
+        SettingKey.SkipBack to ProfileSettings::setSkipBackSeconds,
+        SettingKey.SkipForward to ProfileSettings::setSkipForwardSeconds,
+        SettingKey.BufferAhead to ProfileSettings::setBufferAheadSeconds,
+        SettingKey.DimWhenPaused to ProfileSettings::setDimWhenPausedMinutes,
+        SettingKey.Quality to ProfileSettings::setMaxStreamingBitrate,
+        SettingKey.SubtitleSize to ProfileSettings::setSubtitleSize,
+        SettingKey.SubtitleColor to ProfileSettings::setSubtitleTextColor,
+        SettingKey.SubtitleBackground to ProfileSettings::setSubtitleBackground,
+        SettingKey.NotificationScope to ProfileSettings::setNotificationScope,
+        SettingKey.SeekControls to ProfileSettings::setSeekControls,
+        SettingKey.UpNextCountdown to ProfileSettings::setUpNextCountdownSeconds,
+        SettingKey.UpNextTiming to ProfileSettings::setUpNextTiming,
+        SettingKey.DefaultSpeed to ProfileSettings::setDefaultSpeedPercent,
+        SettingKey.ResumeRewind to ProfileSettings::setResumeRewindSeconds,
+        SettingKey.VideoFit to ProfileSettings::setVideoFit,
+        SettingKey.ControlsHide to ProfileSettings::setControlsHideSeconds,
+        SettingKey.SubtitleOpacity to ProfileSettings::setSubtitleOpacity,
+        SettingKey.SubtitlePosition to ProfileSettings::setSubtitlePosition,
+    )
 
     /** A [ToggleItem] was switched. Keys that are not toggles are ignored. */
     fun onToggle(key: SettingKey, value: Boolean) {
         viewModelScope.launch {
+            profileToggles[key]?.let { save -> return@launch save(profileSettings, value) }
             when (key) {
                 SettingKey.AlwaysAsk -> preferences.setAlwaysAskWhoIsWatching(value)
-
-                SettingKey.ShowStats -> profileSettings.setShowPlaybackStats(value)
-
-                SettingKey.AutoSkip -> profileSettings.setAutoSkipSegments(value)
-
-                SettingKey.PictureInPicture -> profileSettings.setPictureInPicture(value)
-
-                SettingKey.SwipeGestures -> profileSettings.setSwipeGestures(value)
-
-                SettingKey.ShowWatchedInRows -> profileSettings.setShowWatchedInRows(value)
 
                 SettingKey.OfflineMode -> preferences.setOfflineMode(value)
 
@@ -303,8 +350,6 @@ class SettingsViewModel(
                     profileSettings.setDownloadOverMobile(value)
                     downloads.schedule()
                 }
-
-                SettingKey.CaptionsFollowSystem -> profileSettings.setCaptionsFollowSystem(value)
 
                 SettingKey.KidsProfile -> if (value) {
                     profileSettings.setKidsProfile(true)
@@ -321,18 +366,26 @@ class SettingsViewModel(
                     requestNotificationPermission.value = value
                 }
 
-                SettingKey.DownloadNotifications -> profileSettings.setDownloadNotifications(value)
-
-                SettingKey.PinOpenProfile -> profileSettings.setPinOpenProfile(value)
-
-                SettingKey.PinOpenSettings -> profileSettings.setPinOpenSettings(value)
-
-                SettingKey.PinSwitchProfile -> profileSettings.setPinSwitchProfile(value)
-
                 SettingKey.RememberTracks -> saveLanguages({ it.copy(rememberTracks = value) }) { languagePreferences.setRememberTracks(value) }
 
                 else -> Unit
             }
+        }
+    }
+
+    /**
+     * A [ToggleItem] with a [ToggleItem.code] was switched: a speed in the menu, by its percent. Turning off the default speed sets the
+     * default back to 1x, so playback never starts at a speed the menu doesn't offer. Other keys are ignored.
+     */
+    fun onToggleOption(key: SettingKey, code: String, value: Boolean) {
+        if (key != SettingKey.SpeedOption) return
+        val percent: Int = code.toIntOrNull() ?: return
+        viewModelScope.launch {
+            val offered: List<Int> = ProfileSettings.offeredSpeeds(profileSettings.offeredSpeeds.first() ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)
+            val changed: List<Int> = if (value) offered + percent else offered - percent
+
+            profileSettings.setOfferedSpeeds(ProfileSettings.offeredSpeedsValue(changed))
+            if (!value && profileSettings.defaultSpeedPercent.first() == percent) profileSettings.setDefaultSpeedPercent(ProfileSettings.DEFAULT_SPEED_PERCENT)
         }
     }
 
@@ -359,32 +412,11 @@ class SettingsViewModel(
     /** A [ChoiceItem] option was picked. Keys that are not choices are ignored; the setters ignore values off their lists. */
     fun onChoose(key: SettingKey, value: Int) {
         viewModelScope.launch {
+            profileChoices[key]?.let { save -> return@launch save(profileSettings, value) }
             when (key) {
-                SettingKey.BingeThreshold -> profileSettings.setBingeThreshold(value)
-
-                SettingKey.HomeGenreRows -> profileSettings.setHomeGenreRows(value)
-
-                SettingKey.HomeHeroItems -> profileSettings.setHomeHeroItems(value)
-
-                SettingKey.SkipBack -> profileSettings.setSkipBackSeconds(value)
-
-                SettingKey.SkipForward -> profileSettings.setSkipForwardSeconds(value)
-
-                SettingKey.BufferAhead -> profileSettings.setBufferAheadSeconds(value)
-
-                SettingKey.DimWhenPaused -> profileSettings.setDimWhenPausedMinutes(value)
-
-                SettingKey.Quality -> profileSettings.setMaxStreamingBitrate(value)
-
-                SettingKey.SubtitleSize -> profileSettings.setSubtitleSize(value)
-
-                SettingKey.SubtitleColor -> profileSettings.setSubtitleTextColor(value)
-
-                SettingKey.SubtitleBackground -> profileSettings.setSubtitleBackground(value)
-
-                SettingKey.NotificationScope -> profileSettings.setNotificationScope(value)
-
                 SettingKey.Theme -> ThemeIds.all.getOrNull(value)?.let { profileSettings.setThemeId(it) }
+
+                SettingKey.TimeDisplay -> profileSettings.setShowTotalTime(value == TIME_TOTAL)
 
                 SettingKey.SubtitleMode -> {
                     val mode = SubtitleMode.entries.getOrNull(value) ?: return@launch

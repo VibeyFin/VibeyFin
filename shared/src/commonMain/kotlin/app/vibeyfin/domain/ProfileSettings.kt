@@ -229,6 +229,90 @@ class ProfileSettings(
     /** Accepts one of [HOME_GENRE_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setHomeGenreRows(value: Int) = set(ProfileSettingDefinitions.HomeGenreRows, value)
 
+    /** The speed playback starts at, in percent, one of [SPEED_PERCENT_CHOICES]. Null when nobody is signed in. */
+    val defaultSpeedPercent: Flow<Int?> = observe(ProfileSettingDefinitions.DefaultSpeedPercent)
+
+    /** Accepts one of [SPEED_PERCENT_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    suspend fun setDefaultSpeedPercent(value: Int) = set(ProfileSettingDefinitions.DefaultSpeedPercent, value)
+
+    /** The speeds the player's menu offers, as percents joined by commas; 100 is always one. Null when nobody is signed in. */
+    val offeredSpeeds: Flow<String?> = observe(ProfileSettingDefinitions.OfferedSpeeds)
+
+    /** Accepts a list [offeredSpeedsValue] writes; anything else is ignored. Does nothing when nobody is signed in. */
+    suspend fun setOfferedSpeeds(value: String) = set(ProfileSettingDefinitions.OfferedSpeeds, value)
+
+    /** How the player seeks besides the scrubber, one of [SEEK_CONTROLS_CHOICES]. Null when nobody is signed in. */
+    val seekControls: Flow<Int?> = observe(ProfileSettingDefinitions.SeekControls)
+
+    /** Accepts one of [SEEK_CONTROLS_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    suspend fun setSeekControls(value: Int) = set(ProfileSettingDefinitions.SeekControls, value)
+
+    /** Whether the next episode starts by itself after a countdown. Null when nobody is signed in. */
+    val autoPlayNext: Flow<Boolean?> = observe(ProfileSettingDefinitions.AutoPlayNext)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setAutoPlayNext(value: Boolean) = set(ProfileSettingDefinitions.AutoPlayNext, value)
+
+    /** How long the Up next card counts down, in seconds, one of [UP_NEXT_COUNTDOWN_CHOICES]. Null when nobody is signed in. */
+    val upNextCountdownSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.UpNextCountdownSeconds)
+
+    /** Accepts one of [UP_NEXT_COUNTDOWN_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    suspend fun setUpNextCountdownSeconds(value: Int) = set(ProfileSettingDefinitions.UpNextCountdownSeconds, value)
+
+    /** When the Up next card shows, one of [UP_NEXT_TIMING_CHOICES]. Null when nobody is signed in. */
+    val upNextTiming: Flow<Int?> = observe(ProfileSettingDefinitions.UpNextTiming)
+
+    /** Accepts one of [UP_NEXT_TIMING_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    suspend fun setUpNextTiming(value: Int) = set(ProfileSettingDefinitions.UpNextTiming, value)
+
+    /** How far before where the user stopped resuming starts, in seconds, one of [RESUME_REWIND_CHOICES]. Null when nobody is signed in. */
+    val resumeRewindSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.ResumeRewindSeconds)
+
+    /** Accepts one of [RESUME_REWIND_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    suspend fun setResumeRewindSeconds(value: Int) = set(ProfileSettingDefinitions.ResumeRewindSeconds, value)
+
+    /** How long the player's controls stay after a touch, in seconds, one of [CONTROLS_HIDE_CHOICES]. Null when nobody is signed in. */
+    val controlsHideSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.ControlsHideSeconds)
+
+    /** Accepts one of [CONTROLS_HIDE_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    suspend fun setControlsHideSeconds(value: Int) = set(ProfileSettingDefinitions.ControlsHideSeconds, value)
+
+    /** Whether the player shows the total length instead of the time left. Null when nobody is signed in. */
+    val showTotalTime: Flow<Boolean?> = observe(ProfileSettingDefinitions.ShowTotalTime)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setShowTotalTime(value: Boolean) = set(ProfileSettingDefinitions.ShowTotalTime, value)
+
+    /** How the picture fills the screen, one of [VIDEO_FIT_CHOICES]. Null when nobody is signed in. */
+    val videoFit: Flow<Int?> = observe(ProfileSettingDefinitions.VideoFit)
+
+    /** Accepts one of [VIDEO_FIT_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    suspend fun setVideoFit(value: Int) = set(ProfileSettingDefinitions.VideoFit, value)
+
+    /** Whether the scrubber shows trickplay pictures while dragging. Null when nobody is signed in. */
+    val scrubPreviews: Flow<Boolean?> = observe(ProfileSettingDefinitions.ScrubPreviews)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setScrubPreviews(value: Boolean) = set(ProfileSettingDefinitions.ScrubPreviews, value)
+
+    /** Subtitle text opacity in percent, one of [SUBTITLE_OPACITY_CHOICES]. Null when nobody is signed in. */
+    val subtitleOpacity: Flow<Int?> = observe(ProfileSettingDefinitions.SubtitleOpacity)
+
+    /** Accepts one of [SUBTITLE_OPACITY_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    suspend fun setSubtitleOpacity(value: Int) = set(ProfileSettingDefinitions.SubtitleOpacity, value)
+
+    /** Whether subtitle text is bold. Null when nobody is signed in. */
+    val subtitleBold: Flow<Boolean?> = observe(ProfileSettingDefinitions.SubtitleBold)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setSubtitleBold(value: Boolean) = set(ProfileSettingDefinitions.SubtitleBold, value)
+
+    /** How high subtitles sit, one of [SUBTITLE_POSITION_CHOICES]. Null when nobody is signed in. */
+    val subtitlePosition: Flow<Int?> = observe(ProfileSettingDefinitions.SubtitlePosition)
+
+    /** Accepts one of [SUBTITLE_POSITION_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    suspend fun setSubtitlePosition(value: Int) = set(ProfileSettingDefinitions.SubtitlePosition, value)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> forAccount(observe: (Account) -> Flow<T?>): Flow<T?> = connection.state
         .map { it.accountOrNull() }
@@ -268,11 +352,90 @@ class ProfileSettings(
         /** Subtitle sizes: small, medium, large, extra large. */
         val SUBTITLE_SIZE_CHOICES = listOf(0, 1, 2, 3)
 
-        /** Subtitle text colours: white, yellow, light blue. */
-        val SUBTITLE_COLOR_CHOICES = listOf(0, 1, 2)
+        /** Subtitle text colours: white, yellow, light blue, green, pink. */
+        val SUBTITLE_COLOR_CHOICES = listOf(0, 1, 2, 3, 4)
 
-        /** Subtitle backgrounds: none, shadow, box. */
-        val SUBTITLE_BACKGROUND_CHOICES = listOf(0, 1, 2)
+        /** Subtitle backgrounds: none, shadow, box, outline. */
+        val SUBTITLE_BACKGROUND_CHOICES = listOf(0, 1, 2, 3)
+
+        const val SUBTITLE_BACKGROUND_OUTLINE = 3
+
+        const val DEFAULT_SUBTITLE_OPACITY = 100
+
+        /** Subtitle text opacity, in percent. */
+        val SUBTITLE_OPACITY_CHOICES = listOf(100, 75, 50)
+
+        const val SUBTITLE_AT_BOTTOM = 0
+
+        const val SUBTITLE_RAISED = 1
+
+        const val SUBTITLE_HIGH = 2
+
+        /** How high subtitles sit: at the bottom, raised, high. */
+        val SUBTITLE_POSITION_CHOICES = listOf(SUBTITLE_AT_BOTTOM, SUBTITLE_RAISED, SUBTITLE_HIGH)
+
+        const val DEFAULT_SPEED_PERCENT = 100
+
+        /** Every speed the player can offer, in percent. */
+        val SPEED_PERCENT_CHOICES = listOf(50, 75, 100, 125, 150, 175, 200)
+
+        /** The speeds the menu offers until the profile changes them. */
+        const val DEFAULT_OFFERED_SPEEDS = "50,75,100,125,150,200"
+
+        /** The offered speeds stored as [value], in [SPEED_PERCENT_CHOICES] order with 100 always among them; unknown parts are dropped. */
+        fun offeredSpeeds(value: String): List<Int> {
+            val parts: Set<Int> = value.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet() + DEFAULT_SPEED_PERCENT
+
+            return SPEED_PERCENT_CHOICES.filter { it in parts }
+        }
+
+        /** How [speeds] are stored: the same normalised list [offeredSpeeds] reads. */
+        fun offeredSpeedsValue(speeds: Collection<Int>): String = offeredSpeeds(speeds.joinToString(",")).joinToString(",")
+
+        const val SEEK_BUTTONS_AND_DOUBLE_TAP = 0
+
+        const val SEEK_BUTTONS_ONLY = 1
+
+        const val SEEK_DOUBLE_TAP_ONLY = 2
+
+        const val SEEK_SCRUBBER_ONLY = 3
+
+        /** How the player seeks besides the scrubber. */
+        val SEEK_CONTROLS_CHOICES = listOf(SEEK_BUTTONS_AND_DOUBLE_TAP, SEEK_BUTTONS_ONLY, SEEK_DOUBLE_TAP_ONLY, SEEK_SCRUBBER_ONLY)
+
+        const val DEFAULT_UP_NEXT_COUNTDOWN_SECONDS = 10
+
+        /** How long the Up next card counts down, in seconds. */
+        val UP_NEXT_COUNTDOWN_CHOICES = listOf(5, 10, 15, 20, 30)
+
+        /** Up next shows when the credits start, or in the last 30 seconds when the episode has none marked. */
+        const val UP_NEXT_AT_CREDITS = 0
+
+        /** Up next shows in the last 30 seconds, whatever the credits. */
+        const val UP_NEXT_AT_END = 1
+
+        val UP_NEXT_TIMING_CHOICES = listOf(UP_NEXT_AT_CREDITS, UP_NEXT_AT_END)
+
+        const val DEFAULT_RESUME_REWIND_SECONDS = 5
+
+        /** How far before where the user stopped resuming starts, in seconds; 0 is right there. */
+        val RESUME_REWIND_CHOICES = listOf(0, 5, 10, 15, 30)
+
+        const val DEFAULT_CONTROLS_HIDE_SECONDS = 3
+
+        /** How long the controls stay after a touch, in seconds. */
+        val CONTROLS_HIDE_CHOICES = listOf(2, 3, 5, 8)
+
+        /** The whole picture shows, with bars where its shape differs from the screen's. */
+        const val VIDEO_FIT = 0
+
+        /** The picture is stretched to the screen. */
+        const val VIDEO_FILL = 1
+
+        /** The picture fills the screen and its edges are cut off. */
+        const val VIDEO_ZOOM = 2
+
+        val VIDEO_FIT_CHOICES = listOf(VIDEO_FIT, VIDEO_FILL, VIDEO_ZOOM)
 
         /** Notification scope: new episodes of the shows the profile follows, and new movies. */
         const val NOTIFY_FOLLOWED = 0

@@ -140,9 +140,6 @@ data class UpNext(
 // The next-episode card appears this long before the end of an episode when there are no credits to find.
 private const val UP_NEXT_WINDOW_MS = 30_000L
 
-// How long the card counts down before the next episode starts by itself.
-private const val UP_NEXT_SECONDS = 10
-
 // A video shorter than this never offers the card early: it would start the next one almost at once.
 private const val MIN_AUTO_ADVANCE_RUNTIME_MS = 180_000L
 
@@ -248,8 +245,25 @@ data class PlaybackUiState(
     val trickplay: TrickplayTrack? = null,
     /** The connection is mobile data or has Low Data Mode or Data Saver on: the player fetches only the scrub-preview tiles near the position. */
     val dataLimited: Boolean = false,
-    /** The speed the user chose, one of [PLAYBACK_SPEEDS]; the player plays at it. */
+    /** The speed the user chose, one of [speeds]; the player plays at it. */
     val speed: Float = 1f,
+    /** The speeds the menu offers, from the profile; 1 is always one of them. */
+    val speeds: List<Float> = PLAYBACK_SPEEDS,
+    /** The skip buttons show beside Play. */
+    val seekButtons: Boolean = true,
+    /** A double tap on either side of the picture skips. */
+    val doubleTapSeek: Boolean = true,
+    /** Seconds the controls stay after a touch. */
+    val controlsHideSeconds: Int = ProfileSettings.DEFAULT_CONTROLS_HIDE_SECONDS,
+    /** The time under the scrubber's right end is the total length, not the time left. */
+    val showTotalTime: Boolean = false,
+    /** How the picture fills the screen: [ProfileSettings.VIDEO_FIT], [ProfileSettings.VIDEO_FILL] or [ProfileSettings.VIDEO_ZOOM]. */
+    val videoFit: Int = ProfileSettings.VIDEO_FIT,
+    /** Subtitle text opacity, in percent. */
+    val subtitleOpacity: Int = ProfileSettings.DEFAULT_SUBTITLE_OPACITY,
+    val subtitleBold: Boolean = false,
+    /** How high subtitles sit, one of [ProfileSettings.SUBTITLE_POSITION_CHOICES]. */
+    val subtitlePosition: Int = ProfileSettings.SUBTITLE_AT_BOTTOM,
     /** The one badge for the picture ("4K", "HDR10"); null when there is none to show. */
     val badge: String? = null,
     /** The player is in a picture-in-picture window; the screen is gone but the session goes on. */
@@ -270,9 +284,6 @@ data class PlaybackUiState(
     /** The player is covered and its controls hidden until a touch. */
     val screenDimmed: Boolean get() = screenState != PlayerScreenState.Awake
 
-    /** The speeds to pick from. */
-    val speeds: List<Float> get() = PLAYBACK_SPEEDS
-
     /** Whether there is anything to choose between, so the player shows its audio and subtitles control. */
     val hasTrackChoices: Boolean get() = audioTracks.isNotEmpty() || subtitleTracks.isNotEmpty() || offersSubtitleSearch
 
@@ -280,8 +291,21 @@ data class PlaybackUiState(
     val offersSubtitleSearch: Boolean get() = canSearchSubtitles && subtitleSearchItemId != null
 }
 
-/** The speeds the player offers. */
-val PLAYBACK_SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+/** The speeds the player offers until the profile changes them. */
+val PLAYBACK_SPEEDS: List<Float> = speedsFor(ProfileSettings.DEFAULT_OFFERED_SPEEDS)
+
+/** The offered speeds stored as [value] (percents), as playback rates. */
+fun speedsFor(value: String): List<Float> = ProfileSettings.offeredSpeeds(value).map { it / PERCENT }
+
+/** Whether [seekControls] shows the skip buttons (first) and lets a double tap skip (second). */
+fun seekControlsFor(seekControls: Int): Pair<Boolean, Boolean> = when (seekControls) {
+    ProfileSettings.SEEK_BUTTONS_ONLY -> true to false
+    ProfileSettings.SEEK_DOUBLE_TAP_ONLY -> false to true
+    ProfileSettings.SEEK_SCRUBBER_ONLY -> false to false
+    else -> true to true
+}
+
+private const val PERCENT: Float = 100f
 
 /** A skip within this long of the last one, to the same side, adds to its [SkipRun]. */
 val SKIP_RUN_WINDOW = 1.seconds
@@ -289,8 +313,8 @@ val SKIP_RUN_WINDOW = 1.seconds
 // How long a download waits for the server's record of where the user stopped before using the device's.
 private val SERVER_WAIT = 3.seconds
 
-/** Resuming starts this long before where the user stopped, so the scene they left is in view again. */
-const val RESUME_REWIND_MS = 5_000L
+/** Resuming starts this long before where the user stopped, so the scene they left is in view again, unless the profile chose otherwise. */
+const val RESUME_REWIND_MS = ProfileSettings.DEFAULT_RESUME_REWIND_SECONDS * 1_000L
 
 private val NOTICE_SHOWN = 4.seconds
 
@@ -319,7 +343,7 @@ private val NOTICE_SHOWN = 4.seconds
  *
  * Auto-advance: for an episode, the next one is looked up in the background. When its credits (an Outro
  * segment) start, or in the last 30 s if there are none, [PlaybackUiState.upNext] takes the place of
- * "Skip credits" and counts down 10 s, standing still while the video is paused. Then it plays the next
+ * "Skip credits" and counts down (10 s unless the profile chose otherwise), standing still while the video is paused. Then it plays the next
  * episode in this same ViewModel, so neither native player is rebuilt: the finished one is reported
  * stopped at its end, so the server marks it watched, and the stream changes.
  * [onWatchCredits] dismisses the card for this episode; [onPlayNow] doesn't wait. A video under three
@@ -404,7 +428,7 @@ class PlaybackViewModel(
     private var upNextDismissed = false
 
     // Whether the next episode may follow by itself: it is on and the viewer has not chosen "Watch credits"
-    private val autoAdvanceOpen get() = autoAdvance && !upNextDismissed
+    private val autoAdvanceOpen get() = autoAdvance && autoPlayNext && !upNextDismissed
 
     // The item played to its end, so a dismissed card now means leaving.
     private var ended = false
@@ -465,6 +489,12 @@ class PlaybackViewModel(
     private var noticeJob: Job? = null
 
     private var dimWhenPausedMinutes = ProfileSettings.DEFAULT_DIM_WHEN_PAUSED_MINUTES
+
+    // The profile's autoplay: on or off, how long the card counts, and whether it waits for the credits.
+    private var autoPlayNext = true
+    private var upNextSeconds = ProfileSettings.DEFAULT_UP_NEXT_COUNTDOWN_SECONDS
+    private var upNextTiming = ProfileSettings.UP_NEXT_AT_CREDITS
+    private var scrubPreviews = true
     private var screenRest: Job? = null
 
     private class TrackChoice(val mediaSourceId: String, val audio: Int?, val subtitle: Int)
@@ -508,7 +538,62 @@ class PlaybackViewModel(
         viewModelScope.launch {
             subtitles.available.collect { can -> content.update { it.copy(canSearchSubtitles = can) } }
         }
+        collectPlayerSettings()
         start()
+    }
+
+    // The profile's player settings that change how the screen looks and behaves while it plays.
+    private fun collectPlayerSettings() {
+        viewModelScope.launch {
+            profileSettings.offeredSpeeds.collect { value ->
+                content.update { it.copy(speeds = speedsFor(value ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)) }
+            }
+        }
+        viewModelScope.launch {
+            profileSettings.seekControls.collect { value ->
+                val (buttons: Boolean, doubleTap: Boolean) = seekControlsFor(value ?: ProfileSettings.SEEK_BUTTONS_AND_DOUBLE_TAP)
+                content.update { it.copy(seekButtons = buttons, doubleTapSeek = doubleTap) }
+            }
+        }
+        viewModelScope.launch {
+            profileSettings.controlsHideSeconds.collect { seconds ->
+                content.update { it.copy(controlsHideSeconds = seconds ?: ProfileSettings.DEFAULT_CONTROLS_HIDE_SECONDS) }
+            }
+        }
+        viewModelScope.launch {
+            profileSettings.showTotalTime.collect { on -> content.update { it.copy(showTotalTime = on ?: false) } }
+        }
+        viewModelScope.launch {
+            profileSettings.videoFit.collect { fit -> content.update { it.copy(videoFit = fit ?: ProfileSettings.VIDEO_FIT) } }
+        }
+        viewModelScope.launch {
+            profileSettings.subtitleOpacity.collect { opacity ->
+                content.update { it.copy(subtitleOpacity = opacity ?: ProfileSettings.DEFAULT_SUBTITLE_OPACITY) }
+            }
+        }
+        viewModelScope.launch {
+            profileSettings.subtitleBold.collect { bold -> content.update { it.copy(subtitleBold = bold ?: false) } }
+        }
+        viewModelScope.launch {
+            profileSettings.subtitlePosition.collect { position ->
+                content.update { it.copy(subtitlePosition = position ?: ProfileSettings.SUBTITLE_AT_BOTTOM) }
+            }
+        }
+        viewModelScope.launch {
+            profileSettings.autoPlayNext.collect { on -> autoPlayNext = on ?: true }
+        }
+        viewModelScope.launch {
+            profileSettings.upNextCountdownSeconds.collect { seconds -> upNextSeconds = seconds ?: ProfileSettings.DEFAULT_UP_NEXT_COUNTDOWN_SECONDS }
+        }
+        viewModelScope.launch {
+            profileSettings.upNextTiming.collect { timing -> upNextTiming = timing ?: ProfileSettings.UP_NEXT_AT_CREDITS }
+        }
+        viewModelScope.launch {
+            profileSettings.scrubPreviews.collect { on ->
+                scrubPreviews = on ?: true
+                if (!scrubPreviews) content.update { if (it.trickplay == null) it else it.copy(trickplay = null) }
+            }
+        }
     }
 
     /** Plays the audio track [index] (a [TrackOption.index]) from where the video is now. */
@@ -560,9 +645,9 @@ class PlaybackViewModel(
         }
     }
 
-    /** Plays at [speed], if it is one of [PLAYBACK_SPEEDS]. Position reports stay in media time. */
+    /** Plays at [speed], if the menu offers it. Position reports stay in media time. */
     fun onSelectSpeed(speed: Float) {
-        if (speed !in PLAYBACK_SPEEDS) return
+        if (speed !in content.value.speeds) return
         binge.interacted()
         content.update { if (it.speed == speed) it else it.copy(speed = speed) }
     }
@@ -875,10 +960,20 @@ class PlaybackViewModel(
     }
 
     // Starts [found] where the user left off (or at the beginning), and looks up what comes after it.
-    private fun begin(found: MediaItem, honourStartOver: Boolean, downloaded: LocalPlayable? = null) {
+    // The profile's default speed, or 1x when the menu no longer offers it.
+    private suspend fun startSpeed(): Float {
+        val percent: Int = profileSettings.defaultSpeedPercent.first() ?: ProfileSettings.DEFAULT_SPEED_PERCENT
+        val offered: List<Int> = ProfileSettings.offeredSpeeds(profileSettings.offeredSpeeds.first() ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)
+
+        return if (percent in offered) percent / PERCENT else 1f
+    }
+
+    private suspend fun begin(found: MediaItem, honourStartOver: Boolean, downloaded: LocalPlayable? = null) {
         local = downloaded
         active = if (downloaded != null) localReporter else reporter
-        val startAtMs = if ((honourStartOver && startOver) || found.played) 0L else (found.resumePositionMs - RESUME_REWIND_MS).coerceAtLeast(0)
+        val rewindMs: Long = (profileSettings.resumeRewindSeconds.first() ?: ProfileSettings.DEFAULT_RESUME_REWIND_SECONDS) * 1_000L
+        val startAtMs = if ((honourStartOver && startOver) || found.played) 0L else (found.resumePositionMs - rewindMs).coerceAtLeast(0)
+        val speed: Float = startSpeed()
         item = found
         started = true
         lastPositionMs = startAtMs
@@ -890,6 +985,7 @@ class PlaybackViewModel(
                 artworkUrl = found.landscapeUrl ?: found.backdropUrl ?: found.posterUrl,
                 subtitleSearchItemId = found.id.takeIf { downloaded == null && found.canPlay },
                 episodeControls = found.isShowEpisode(),
+                speed = speed,
             )
         }
         open(startAtMs)
@@ -977,7 +1073,9 @@ class PlaybackViewModel(
 
     private fun upNextStartMs(runtimeMs: Long): Long {
         val outroStartMs: Long? = segments.filter { it.type == SegmentType.Outro && it.endMs > it.startMs }.minOfOrNull { it.startMs }
-        return outroStartMs ?: (runtimeMs - UP_NEXT_WINDOW_MS)
+        val endMs: Long = runtimeMs - UP_NEXT_WINDOW_MS
+
+        return if (upNextTiming == ProfileSettings.UP_NEXT_AT_END) endMs else outroStartMs ?: endMs
     }
 
     private fun startCountdown(upcoming: MediaItem) {
@@ -987,7 +1085,7 @@ class PlaybackViewModel(
             return
         }
         countdown = viewModelScope.launch {
-            for (left in UP_NEXT_SECONDS downTo 1) {
+            for (left in upNextSeconds downTo 1) {
                 // The card and "Skip credits" sit in the same corner, so the card takes it away in the same update.
                 content.update { it.copy(upNext = upcoming.toUpNext(left), skipOffer = skipOfferNow(cardShowing = true)) }
                 awaitPlaying()
@@ -1173,6 +1271,7 @@ class PlaybackViewModel(
 
     // Off the critical path, like [loadSegments]: a slow or failed call only means no scrub preview. Once per item and media source.
     private fun loadTrickplay(mediaSourceId: String) {
+        if (!scrubPreviews) return
         val key = itemId to mediaSourceId
         if (trickplayFor == key) return
         trickplayFor = key

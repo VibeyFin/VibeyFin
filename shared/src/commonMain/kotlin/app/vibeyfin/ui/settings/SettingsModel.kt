@@ -1,7 +1,7 @@
 package app.vibeyfin.ui.settings
 
 /** The pages of the Settings tree. [Seerr] and [QuickConnect] are drawn by each app's own screen, since they have a text field; their shared pages are empty. */
-enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect, Theme }
+enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect, Theme, Speeds }
 
 /** One entry per setting, so each platform can tell its rows apart. */
 enum class SettingKey {
@@ -63,6 +63,21 @@ enum class SettingKey {
     QuickConnect,
     DevFlag,
     Theme,
+    SeekControls,
+    AutoPlayNext,
+    UpNextCountdown,
+    UpNextTiming,
+    DefaultSpeed,
+    OfferedSpeeds,
+    SpeedOption,
+    ResumeRewind,
+    VideoFit,
+    ControlsHide,
+    TimeDisplay,
+    ScrubPreviews,
+    SubtitleOpacity,
+    SubtitleBold,
+    SubtitlePosition,
 }
 
 /**
@@ -114,6 +129,8 @@ data class ToggleItem(
     override val title: String,
     override val help: String? = null,
     val checked: Boolean,
+    /** Set when one key has a row per option (a speed in the menu): switching it goes to [SettingsViewModel.onToggleOption] with this. */
+    val code: String? = null,
     override val visible: Boolean = true,
     override val enabled: Boolean = true,
     /** Set on a developer flag's switch: the screen then reports it to `onDevFlag` with this id instead of `onToggle`. */

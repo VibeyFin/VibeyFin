@@ -855,6 +855,76 @@ object Strings {
 
     fun skipSecondsShort(seconds: Int): String = text("skip_seconds_short", "seconds" to seconds)
 
+    // Player settings
+    val seekControlsTitle: String get() = text("seek_controls_title")
+    val seekControlsHelp: String get() = text("seek_controls_help")
+
+    /** A "How to seek" choice, one of [ProfileSettings.SEEK_CONTROLS_CHOICES]. */
+    fun seekControlsLabel(value: Int): String = when (value) {
+        ProfileSettings.SEEK_BUTTONS_ONLY -> text("seek_controls_buttons")
+        ProfileSettings.SEEK_DOUBLE_TAP_ONLY -> text("seek_controls_double_tap")
+        ProfileSettings.SEEK_SCRUBBER_ONLY -> text("seek_controls_none")
+        else -> text("seek_controls_both")
+    }
+
+    val autoplayNextTitle: String get() = text("autoplay_next_title")
+    val autoplayNextHelp: String get() = text("autoplay_next_help")
+    val upNextCountdownTitle: String get() = text("up_next_countdown_title")
+    val upNextTimingTitle: String get() = text("up_next_timing_title")
+    val upNextTimingHelp: String get() = text("up_next_timing_help")
+
+    /** When Up next shows, one of [ProfileSettings.UP_NEXT_TIMING_CHOICES]. */
+    fun upNextTimingLabel(value: Int): String = if (value == ProfileSettings.UP_NEXT_AT_END) text("up_next_timing_end") else text("up_next_timing_credits")
+
+    val defaultSpeedTitle: String get() = text("default_speed_title")
+    val offeredSpeedsTitle: String get() = text("offered_speeds_title")
+    val offeredSpeedsFooter: String get() = text("offered_speeds_footer")
+    val offeredSpeedAlways: String get() = text("offered_speed_always")
+
+    /** "6 speeds", the summary of the speeds the menu offers. */
+    fun offeredSpeedsSummary(count: Int): String = plural("offered_speeds_summary", count)
+
+    val resumeRewindTitle: String get() = text("resume_rewind_title")
+
+    /** How far back resuming starts: "Where you stopped" for 0, else "10 s earlier". */
+    fun resumeRewindLabel(seconds: Int): String = if (seconds == 0) text("resume_rewind_none") else text("resume_rewind_seconds", "seconds" to seconds)
+
+    val videoFitTitle: String get() = text("video_fit_title")
+    val videoFitHelp: String get() = text("video_fit_help")
+
+    /** A picture size, one of [ProfileSettings.VIDEO_FIT_CHOICES]. */
+    fun videoFitLabel(value: Int): String = when (value) {
+        ProfileSettings.VIDEO_FILL -> text("video_fit_fill")
+        ProfileSettings.VIDEO_ZOOM -> text("video_fit_zoom")
+        else -> text("video_fit_fit")
+    }
+
+    val controlsGroup: String get() = text("controls_group")
+    val controlsHideTitle: String get() = text("controls_hide_title")
+    val timeDisplayTitle: String get() = text("time_display_title")
+
+    /** What the time on the scrubber's right shows. */
+    fun timeDisplayLabel(total: Boolean): String = if (total) text("time_display_total") else text("time_display_left")
+
+    val scrubPreviewsTitle: String get() = text("scrub_previews_title")
+    val scrubPreviewsHelp: String get() = text("scrub_previews_help")
+
+    /** The time at the scrubber's right end: the total length, or the time left ("−42:10"). */
+    fun scrubberEndTime(positionMs: Long, durationMs: Long, showTotal: Boolean): String = if (showTotal) clock(durationMs) else timeLeft(positionMs, durationMs)
+
+    val subtitleColorGreen: String get() = text("subtitle_color_green")
+    val subtitleColorPink: String get() = text("subtitle_color_pink")
+    val subtitleBackgroundOutline: String get() = text("subtitle_background_outline")
+    val subtitleOpacityTitle: String get() = text("subtitle_opacity_title")
+    val subtitleBoldTitle: String get() = text("subtitle_bold_title")
+    val subtitlePositionTitle: String get() = text("subtitle_position_title")
+    val subtitlePositionBottom: String get() = text("subtitle_position_bottom")
+    val subtitlePositionRaised: String get() = text("subtitle_position_raised")
+    val subtitlePositionHigh: String get() = text("subtitle_position_high")
+
+    /** "75%", in the current language's way. */
+    fun percentValue(percent: Int): String = text("percent_value", "percent" to Formats.current.integer(percent.toLong()))
+
     /** The root's one-line summary of the skipping page: "10 s · 10 s · Still watching after 3". */
     fun skippingSummary(back: Int, forward: Int, stillWatching: Int): String = "${skipSecondsShort(back)} · ${skipSecondsShort(forward)} · " +
         if (stillWatching == 0) text("skipping_summary_still_watching_off") else text("skipping_summary_still_watching_after", "count" to stillWatching)

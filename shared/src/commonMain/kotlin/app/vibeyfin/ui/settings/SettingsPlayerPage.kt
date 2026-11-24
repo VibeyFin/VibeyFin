@@ -1,0 +1,224 @@
+package app.vibeyfin.ui.settings
+
+import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.ui.common.Strings
+
+/** The profile's player settings shown on the Player page, as stored; each has today's behaviour as its default. */
+data class PlayerSettingsValues(
+    val seekControls: Int = ProfileSettings.SEEK_BUTTONS_AND_DOUBLE_TAP,
+    val autoPlayNext: Boolean = true,
+    val upNextCountdownSeconds: Int = ProfileSettings.DEFAULT_UP_NEXT_COUNTDOWN_SECONDS,
+    val upNextTiming: Int = ProfileSettings.UP_NEXT_AT_CREDITS,
+    val defaultSpeedPercent: Int = ProfileSettings.DEFAULT_SPEED_PERCENT,
+    /** The speeds the menu offers, in percent, 100 always among them. */
+    val offeredSpeeds: List<Int> = ProfileSettings.offeredSpeeds(ProfileSettings.DEFAULT_OFFERED_SPEEDS),
+    val resumeRewindSeconds: Int = ProfileSettings.DEFAULT_RESUME_REWIND_SECONDS,
+    val videoFit: Int = ProfileSettings.VIDEO_FIT,
+    val controlsHideSeconds: Int = ProfileSettings.DEFAULT_CONTROLS_HIDE_SECONDS,
+    val showTotalTime: Boolean = false,
+    val scrubPreviews: Boolean = true,
+)
+
+/** Skipping, autoplay, playback, controls, picture in picture, gestures, the screen and buffering, for the profile. */
+fun skippingPage(v: SettingsValues): SettingsPage = SettingsPage(
+    SettingsPageId.Skipping,
+    Strings.skippingTitle,
+    listOf(
+        skippingSection(v),
+        autoplaySection(v),
+        playbackSection(v),
+        controlsSection(v),
+        SettingsSection(
+            title = null,
+            Strings.pictureInPictureHelp,
+            items = listOf(
+                ToggleItem(SettingKey.PictureInPicture, Strings.pictureInPicture, checked = v.pictureInPicture, visible = v.hasProfile),
+            ),
+        ),
+        SettingsSection(
+            Strings.swipeGesturesGroup,
+            Strings.swipeGesturesHelp,
+            items = listOf(
+                ToggleItem(SettingKey.SwipeGestures, Strings.swipeGestures, checked = v.swipeGestures, visible = v.hasProfile),
+            ),
+        ),
+        SettingsSection(
+            Strings.screenGroup,
+            Strings.dimWhenPausedHelp,
+            items = listOf(
+                ChoiceItem(
+                    SettingKey.DimWhenPaused,
+                    Strings.dimWhenPaused,
+                    value = v.dimWhenPausedMinutes,
+                    options = ProfileSettings.DIM_WHEN_PAUSED_CHOICES.map { SettingOption(it, dimWhenPausedLabel(it)) },
+                    visible = v.hasProfile,
+                ),
+            ),
+        ),
+        SettingsSection(
+            Strings.bufferingGroup,
+            Strings.bufferAheadHelp,
+            items = listOf(
+                ChoiceItem(
+                    SettingKey.BufferAhead,
+                    Strings.bufferAhead,
+                    value = v.bufferAheadSeconds,
+                    options = ProfileSettings.BUFFER_AHEAD_CHOICES.map { SettingOption(it, bufferLabel(it)) },
+                    visible = v.hasProfile,
+                ),
+            ),
+        ),
+    ),
+)
+
+/** One switch per speed the player can offer; 1x is always offered, so it is a row that says so. */
+fun speedsPage(v: SettingsValues): SettingsPage {
+    val offered: List<Int> = v.player.offeredSpeeds
+    val rows: List<SettingItem> = ProfileSettings.SPEED_PERCENT_CHOICES.map { percent ->
+        val label: String = Strings.speedValue(percent / PERCENT)
+
+        if (percent == ProfileSettings.DEFAULT_SPEED_PERCENT) {
+            InfoItem(SettingKey.SpeedOption, label, value = Strings.offeredSpeedAlways, visible = v.hasProfile)
+        } else {
+            ToggleItem(SettingKey.SpeedOption, label, checked = percent in offered, code = percent.toString(), visible = v.hasProfile)
+        }
+    }
+
+    return SettingsPage(SettingsPageId.Speeds, Strings.offeredSpeedsTitle, listOf(SettingsSection(title = null, footer = Strings.offeredSpeedsFooter, items = rows)))
+}
+
+private fun skippingSection(v: SettingsValues): SettingsSection = SettingsSection(
+    Strings.skippingGroup,
+    Strings.skippingFooter,
+    items = listOf(
+        ChoiceItem(
+            SettingKey.SkipBack,
+            Strings.skipBack,
+            value = v.skipBackSeconds,
+            options = ProfileSettings.SKIP_BACK_CHOICES.map { SettingOption(it, Strings.skipSecondsShort(it)) },
+            visible = v.hasProfile,
+        ),
+        ChoiceItem(
+            SettingKey.SkipForward,
+            Strings.skipForward,
+            value = v.skipForwardSeconds,
+            options = ProfileSettings.SKIP_FORWARD_CHOICES.map { SettingOption(it, Strings.skipSecondsShort(it)) },
+            visible = v.hasProfile,
+        ),
+        ChoiceItem(
+            SettingKey.SeekControls,
+            Strings.seekControlsTitle,
+            Strings.seekControlsHelp,
+            value = v.player.seekControls,
+            options = ProfileSettings.SEEK_CONTROLS_CHOICES.map { SettingOption(it, Strings.seekControlsLabel(it)) },
+            visible = v.hasProfile,
+        ),
+        ToggleItem(SettingKey.AutoSkip, Strings.autoSkipSegments, Strings.autoSkipHelp, checked = v.autoSkipSegments, visible = v.hasProfile),
+    ),
+)
+
+// The countdown and its timing only matter while the next episode plays by itself.
+private fun autoplaySection(v: SettingsValues): SettingsSection {
+    val autoplay: Boolean = v.hasProfile && v.player.autoPlayNext
+
+    return SettingsSection(
+        Strings.autoplayGroup,
+        footer = if (autoplay) Strings.upNextTimingHelp else null,
+        items = listOf(
+            ToggleItem(SettingKey.AutoPlayNext, Strings.autoplayNextTitle, Strings.autoplayNextHelp, checked = v.player.autoPlayNext, visible = v.hasProfile),
+            ChoiceItem(
+                SettingKey.UpNextCountdown,
+                Strings.upNextCountdownTitle,
+                value = v.player.upNextCountdownSeconds,
+                options = ProfileSettings.UP_NEXT_COUNTDOWN_CHOICES.map { SettingOption(it, Strings.skipSecondsShort(it)) },
+                visible = autoplay,
+            ),
+            ChoiceItem(
+                SettingKey.UpNextTiming,
+                Strings.upNextTimingTitle,
+                value = v.player.upNextTiming,
+                options = ProfileSettings.UP_NEXT_TIMING_CHOICES.map { SettingOption(it, Strings.upNextTimingLabel(it)) },
+                visible = autoplay,
+            ),
+            ChoiceItem(
+                SettingKey.BingeThreshold,
+                Strings.stillWatchingAfterTitle,
+                Strings.stillWatchingAfterHelp,
+                value = v.bingeThreshold,
+                options = listOf(SettingOption(0, Strings.stillWatchingOff)) + (2..5).map { SettingOption(it, Strings.stillWatchingAfter(it)) },
+                visible = v.hasProfile,
+            ),
+        ),
+    )
+}
+
+// The default speed offers only what the menu offers.
+private fun playbackSection(v: SettingsValues): SettingsSection = SettingsSection(
+    Strings.playbackSection,
+    Strings.videoFitHelp,
+    items = listOf(
+        ChoiceItem(
+            SettingKey.DefaultSpeed,
+            Strings.defaultSpeedTitle,
+            value = v.player.defaultSpeedPercent.takeIf { it in v.player.offeredSpeeds } ?: ProfileSettings.DEFAULT_SPEED_PERCENT,
+            options = v.player.offeredSpeeds.map { SettingOption(it, Strings.speedValue(it / PERCENT)) },
+            visible = v.hasProfile,
+        ),
+        LinkItem(
+            SettingKey.OfferedSpeeds,
+            Strings.offeredSpeedsTitle,
+            target = SettingsPageId.Speeds,
+            value = Strings.offeredSpeedsSummary(v.player.offeredSpeeds.size),
+            visible = v.hasProfile,
+        ),
+        ChoiceItem(
+            SettingKey.ResumeRewind,
+            Strings.resumeRewindTitle,
+            value = v.player.resumeRewindSeconds,
+            options = ProfileSettings.RESUME_REWIND_CHOICES.map { SettingOption(it, Strings.resumeRewindLabel(it)) },
+            visible = v.hasProfile,
+        ),
+        ChoiceItem(
+            SettingKey.VideoFit,
+            Strings.videoFitTitle,
+            value = v.player.videoFit,
+            options = ProfileSettings.VIDEO_FIT_CHOICES.map { SettingOption(it, Strings.videoFitLabel(it)) },
+            visible = v.hasProfile,
+        ),
+    ),
+)
+
+private fun controlsSection(v: SettingsValues): SettingsSection = SettingsSection(
+    Strings.controlsGroup,
+    Strings.scrubPreviewsHelp,
+    items = listOf(
+        ChoiceItem(
+            SettingKey.ControlsHide,
+            Strings.controlsHideTitle,
+            value = v.player.controlsHideSeconds,
+            options = ProfileSettings.CONTROLS_HIDE_CHOICES.map { SettingOption(it, Strings.skipSecondsShort(it)) },
+            visible = v.hasProfile,
+        ),
+        ChoiceItem(
+            SettingKey.TimeDisplay,
+            Strings.timeDisplayTitle,
+            value = if (v.player.showTotalTime) TIME_TOTAL else TIME_LEFT,
+            options = listOf(SettingOption(TIME_LEFT, Strings.timeDisplayLabel(total = false)), SettingOption(TIME_TOTAL, Strings.timeDisplayLabel(total = true))),
+            visible = v.hasProfile,
+        ),
+        ToggleItem(SettingKey.ScrubPreviews, Strings.scrubPreviewsTitle, checked = v.player.scrubPreviews, visible = v.hasProfile),
+    ),
+)
+
+private fun dimWhenPausedLabel(minutes: Int): String = if (minutes == 0) Strings.dimWhenPausedNever else Strings.minutesShort(minutes)
+
+// "Auto" for 0, else "20 s", as the mockup shows buffer lengths.
+private fun bufferLabel(seconds: Int): String = if (seconds == 0) Strings.bufferAheadAuto else Strings.skipSecondsShort(seconds)
+
+private const val PERCENT: Float = 100f
+
+/** The "Time on the right" choice: the time left. */
+internal const val TIME_LEFT: Int = 0
+
+/** The "Time on the right" choice: the total length. */
+internal const val TIME_TOTAL: Int = 1
