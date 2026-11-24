@@ -2,6 +2,8 @@ package app.vibeyfin.app.settings
 
 import app.vibeyfin.app.player.SubtitleViewStyle
 import app.vibeyfin.app.player.subtitleStyle
+import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.ui.playback.PlaybackUiState
 import app.vibeyfin.ui.settings.ChoiceItem
 import app.vibeyfin.ui.settings.LinkItem
 import app.vibeyfin.ui.settings.SettingItem
@@ -11,6 +13,7 @@ import app.vibeyfin.ui.settings.SettingsPage
 import app.vibeyfin.ui.settings.SettingsPageId
 import app.vibeyfin.ui.settings.ToggleItem
 import app.vibeyfin.ui.settings.firstSettablePage
+import app.vibeyfin.ui.settings.rowId
 
 /**
  * The page as the screen draws it: hidden items are gone, and so is a link to a page the tree does not
@@ -26,12 +29,8 @@ internal fun SettingsPage.drawn(hasPage: (SettingsPageId) -> Boolean): SettingsP
     )
 }
 
-/** A row's identity, used as its composition key and in tests: the page id and the key (a developer flag adds its id, as they all share one key), since a key can appear on two pages. */
-internal fun rowId(page: SettingsPageId, item: SettingItem): String {
-    val flagId: String? = (item as? ToggleItem)?.devFlagId
-
-    return listOfNotNull(page.name, item.key.name, flagId).joinToString("/")
-}
+/** A row's identity, used as its composition key and in tests: the page id and the key, since a key can appear on two pages. */
+internal fun rowId(page: SettingsPageId, item: SettingItem): String = "${page.name}/${item.rowId}"
 
 /** Reports a flipped switch: a developer flag goes to [onDevFlag] with its id, any other switch to [onToggle] with its key. */
 internal fun ToggleItem.report(value: Boolean, onToggle: (SettingKey, Boolean) -> Unit, onDevFlag: (String, Boolean) -> Unit) {
@@ -53,11 +52,21 @@ internal fun ChoiceItem.valueLabel(): String? = options.firstOrNull { it.value =
 internal fun SettingsPage.subtitlePreviewStyle(): SubtitleViewStyle {
     val items = sections.flatMap { it.items }
 
-    fun choice(key: SettingKey) = (items.firstOrNull { it.key == key } as? ChoiceItem)?.value ?: 0
+    fun choice(key: SettingKey, default: Int = 0) = (items.firstOrNull { it.key == key } as? ChoiceItem)?.value ?: default
 
-    val follow = (items.firstOrNull { it.key == SettingKey.CaptionsFollowSystem } as? ToggleItem)?.checked ?: true
+    fun toggle(key: SettingKey, default: Boolean) = (items.firstOrNull { it.key == key } as? ToggleItem)?.checked ?: default
 
-    return subtitleStyle(follow, choice(SettingKey.SubtitleSize), choice(SettingKey.SubtitleColor), choice(SettingKey.SubtitleBackground))
+    return subtitleStyle(
+        PlaybackUiState(
+            captionsFollowSystem = toggle(SettingKey.CaptionsFollowSystem, default = true),
+            subtitleSize = choice(SettingKey.SubtitleSize),
+            subtitleTextColor = choice(SettingKey.SubtitleColor),
+            subtitleBackground = choice(SettingKey.SubtitleBackground),
+            subtitleOpacity = choice(SettingKey.SubtitleOpacity, ProfileSettings.DEFAULT_SUBTITLE_OPACITY),
+            subtitleBold = toggle(SettingKey.SubtitleBold, default = false),
+            subtitlePosition = choice(SettingKey.SubtitlePosition),
+        ),
+    )
 }
 
 private fun rootLinks(pages: Map<SettingsPageId, SettingsPage>): List<LinkItem> = pages[SettingsPageId.Root]?.drawn { it in pages }?.sections.orEmpty().flatMap { it.items }.filterIsInstance<LinkItem>()

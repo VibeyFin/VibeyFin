@@ -373,6 +373,13 @@ class SettingsViewModel(
         }
     }
 
+    /** A switch row was switched: one with a [ToggleItem.code] goes to [onToggleOption], the rest to [onToggle]. */
+    fun onSwitch(item: ToggleItem, value: Boolean) {
+        val code: String? = item.code
+
+        if (code != null) onToggleOption(item.key, code, value) else onToggle(item.key, value)
+    }
+
     /**
      * A [ToggleItem] with a [ToggleItem.code] was switched: a speed in the menu, by its percent. Turning off the default speed sets the
      * default back to 1x, so playback never starts at a speed the menu doesn't offer. Other keys are ignored.

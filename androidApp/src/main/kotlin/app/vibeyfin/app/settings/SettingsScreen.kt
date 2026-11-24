@@ -119,7 +119,7 @@ fun SettingsRoute(
     } else if (twoPane) {
         SettingsTabletScreen(
             state = state,
-            onToggle = { item, value -> item.report(value, viewModel::onToggle, viewModel::onDevFlag) },
+            onToggle = viewModel::onSwitch,
             onChoose = viewModel::onChoose,
             onAction = viewModel::onAction,
             onBack = onBack,
@@ -132,7 +132,7 @@ fun SettingsRoute(
         SettingsPageScreen(
             page = page,
             hasPage = { it in state.pages },
-            onToggle = { item, value -> item.report(value, viewModel::onToggle, viewModel::onDevFlag) },
+            onToggle = viewModel::onSwitch,
             onChoose = viewModel::onChoose,
             onAction = viewModel::onAction,
             onOpen = open,

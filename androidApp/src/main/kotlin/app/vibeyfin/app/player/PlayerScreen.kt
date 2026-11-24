@@ -20,7 +20,7 @@ import app.vibeyfin.ui.playback.PlaybackViewModel
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-internal const val CONTROLS_HIDE_MS = 3_000L
+private const val MS_PER_SECOND = 1_000L
 
 internal const val POSITION_TICK_MS = 500L
 
@@ -115,11 +115,17 @@ fun PlayerRoute(
 
     val screenReaderOn = remember(context) { context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true }
 
-    ControlsAutoHideEffect(chrome, clock.playing, screenReaderOn)
+    ControlsAutoHideEffect(chrome, clock.playing, screenReaderOn, hideAfterMs = state.controlsHideSeconds * MS_PER_SECOND)
 
-    val subtitleStyle = remember(state.captionsFollowSystem, state.subtitleSize, state.subtitleTextColor, state.subtitleBackground) {
-        subtitleStyle(state.captionsFollowSystem, state.subtitleSize, state.subtitleTextColor, state.subtitleBackground)
-    }
+    val subtitleStyle = remember(
+        state.captionsFollowSystem,
+        state.subtitleSize,
+        state.subtitleTextColor,
+        state.subtitleBackground,
+        state.subtitleOpacity,
+        state.subtitleBold,
+        state.subtitlePosition,
+    ) { subtitleStyle(state) }
 
     // Whether there is something to seek in: skip buttons and double-taps do nothing while loading, buffering or showing an error
     val playable = state.stream != null && state.message == null && !state.loading && !clock.buffering

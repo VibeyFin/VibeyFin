@@ -696,6 +696,19 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `a speed switch row goes to its speed and every row of the page has its own id`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        val page = viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.Speeds)
+        val rows = page.sections.single().items
+        assertEquals(rows.size, rows.map { it.rowId }.toSet().size)
+
+        viewModel.onSwitch(rows.filterIsInstance<ToggleItem>().single { it.code == "175" }, true)
+
+        assertEquals("50,75,100,125,150,175,200", app.profileSettings.offeredSpeeds.first { it?.contains("175") == true })
+    }
+
+    @Test
     fun `turning off the default speed sets the default back to 1x`() = runTest {
         app.signedIn()
         app.profileSettings.setDefaultSpeedPercent(150)

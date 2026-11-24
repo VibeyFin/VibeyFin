@@ -124,6 +124,9 @@ sealed interface SettingItem {
     val enabled: Boolean
 }
 
+/** Tells a row from every other row of its page, also when several rows share a key (one switch per speed). */
+val SettingItem.rowId: String get() = (this as? ToggleItem)?.code?.let { "${key.name}/$it" } ?: key.name
+
 data class ToggleItem(
     override val key: SettingKey,
     override val title: String,
