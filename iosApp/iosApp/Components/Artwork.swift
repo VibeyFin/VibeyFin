@@ -21,7 +21,7 @@ struct Artwork: View {
 
     var body: some View {
         // The colour sets the size from the aspect ratio; the image fills it and is cropped to it.
-        Color(.tertiarySystemBackground)
+        Brand.surface2
             .aspectRatio(aspectRatio, contentMode: .fit)
             .overlay {
                 if redactionReasons.contains(.placeholder) {

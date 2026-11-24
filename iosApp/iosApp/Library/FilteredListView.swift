@@ -23,7 +23,7 @@ struct FilteredListView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             VStack(alignment: .leading, spacing: Space.s3) {
                 // The title and the buttons stay put while the list scrolls. The tab's root has the same header as the other tabs.
                 if isRoot {

@@ -61,7 +61,7 @@ fun appModule() = module {
     viewModel { params -> ItemViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params -> PlaybackViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), startOver = params.getOrNull() ?: false, network = get()) }
     viewModelOf(::StartupViewModel)
-    viewModelOf(::ThemeViewModel)
+    viewModel { ThemeViewModel(get(), get()) }
     viewModelOf(::NotificationOpenViewModel)
     viewModel {
         val device = get<DeviceInfo>()

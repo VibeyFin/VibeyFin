@@ -65,7 +65,7 @@ Glass is the **navigation and controls layer** floating above content — never 
 ## Go
 
 - Keep the interactive edge-swipe back working everywhere; rows start at the margin so they don't fight it.
-- Use semantic colors and Dynamic Type styles (`Color(.secondaryLabel)`, `.font(.footnote)`) — not hex values or fixed sizes.
+- Use the theme's colours (`Brand.bg`, `Brand.surface1`, `Brand.ink`; `.primary`, `.secondary` and `.tertiary` resolve to `ink`, `ink-muted` and `ink-subtle` from the root) and Dynamic Type styles (`.font(.footnote)`) — not hex values or fixed sizes. Grouped lists use `.themedList()` and `.themedRows()`. Only the player and the system chrome keep Apple's semantic colours.
 - Haptics: `.sensoryFeedback` on long-press and on scrub snapping to a chapter.
 - Status-bar tap and tab re-tap scroll to top.
 - Background downloads with a background `URLSession`; exclude media from iCloud backup.

@@ -424,7 +424,7 @@ struct TabShell: View {
         // Settings has no tab bar. Decided here from the path, not by the pushed page, so the bar is back as soon as the way back
         // starts instead of after the page has left.
         .toolbar(path.wrappedValue.contains(where: \.isSettings) ? .hidden : .automatic, for: .tabBar)
-        .tint(Color.primary)
+        .tint(Brand.ink)
     }
 }
 

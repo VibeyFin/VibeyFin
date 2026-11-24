@@ -17,7 +17,7 @@ struct PrimaryButton<Label: View>: View {
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .tint(Brand.action)
-        .foregroundStyle(isEnabled ? Brand.onAction : Color.secondary)
+        .foregroundStyle(isEnabled ? Brand.onAction : Brand.inkMuted)
     }
 }
 
@@ -77,7 +77,7 @@ struct SecondaryButton: View {
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Color(.systemGray))
+        .tint(Brand.lineStrong)
         .foregroundStyle(.primary)
     }
 }
@@ -96,7 +96,7 @@ struct IconSecondaryButton: View {
         .buttonStyle(.bordered)
         .circleBorderShape()
         .controlSize(.large)
-        .tint(Color(.systemGray))
+        .tint(Brand.lineStrong)
         .foregroundStyle(.primary)
         .accessibilityLabel(label)
     }
@@ -139,7 +139,7 @@ struct Card<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .fill(Color(.secondarySystemBackground))
+                    .fill(Brand.surface1)
             )
     }
 }
@@ -150,7 +150,7 @@ struct FieldGroup<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) { content() }
-            .background(RoundedRectangle(cornerRadius: Radius.card / 1.5, style: .continuous).fill(Color(.tertiarySystemBackground)))
+            .background(RoundedRectangle(cornerRadius: Radius.card / 1.5, style: .continuous).fill(Brand.surface2))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.card / 1.5, style: .continuous)
                     .stroke(isError ? Color(.systemRed) : Color.clear, lineWidth: 1)
@@ -297,7 +297,7 @@ struct SheetScaffold<Leading: View, Content: View>: View {
 
     var body: some View {
         ZStack {
-            Color(.secondarySystemBackground).ignoresSafeArea()
+            Brand.surface1.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s4) {
                     HStack(spacing: Space.s3) {

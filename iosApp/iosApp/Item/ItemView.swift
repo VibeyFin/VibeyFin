@@ -48,7 +48,7 @@ struct ItemView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             if let state = model.state, !state.loading {
                 if let item = state.item {
                     page(item, state: state)
@@ -214,7 +214,7 @@ struct ItemView: View {
                         )
                         sections
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(.systemBackground))
+                            .background(Brand.bg)
                     }
                 }
             }

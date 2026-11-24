@@ -23,7 +23,7 @@ struct PersonView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: Space.s4) {
                     if let state = model.state {

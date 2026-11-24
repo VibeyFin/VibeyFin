@@ -10,8 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.currentValueOf
 import kotlinx.coroutines.launch
 
 private const val HELD_MS = 90
@@ -36,7 +38,8 @@ fun WithMenuPress(content: @Composable () -> Unit) {
 
 private class MenuPressNode(private val source: InteractionSource) :
     Modifier.Node(),
-    DrawModifierNode {
+    DrawModifierNode,
+    CompositionLocalConsumerModifierNode {
     private val held = Animatable(0f)
 
     override fun onAttach() {
@@ -54,7 +57,7 @@ private class MenuPressNode(private val source: InteractionSource) :
     }
 
     override fun ContentDrawScope.draw() {
-        if (held.value > 0f) drawRect(VibeyFinTokens.Colors.sparkSoft.copy(alpha = held.value))
+        if (held.value > 0f) drawRect(currentValueOf(LocalThemeColors).sparkSoft.copy(alpha = held.value))
 
         drawContent()
     }

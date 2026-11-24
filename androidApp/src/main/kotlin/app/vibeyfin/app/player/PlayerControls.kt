@@ -150,14 +150,10 @@ fun PlayerControls(
     }
 }
 
-private fun scrimBand(atTop: Boolean): Brush {
-    val scrim = VibeyFinTokens.Colors.scrim
-
-    return if (atTop) {
-        Brush.verticalGradient(0f to scrim, 0.7f to scrim, 1f to Color.Transparent)
-    } else {
-        Brush.verticalGradient(0f to Color.Transparent, 0.3f to scrim, 1f to scrim)
-    }
+private fun scrimBand(atTop: Boolean, scrim: Color): Brush = if (atTop) {
+    Brush.verticalGradient(0f to scrim, 0.7f to scrim, 1f to Color.Transparent)
+} else {
+    Brush.verticalGradient(0f to Color.Transparent, 0.3f to scrim, 1f to scrim)
 }
 
 @Composable
@@ -184,7 +180,7 @@ private fun TopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(scrimBand(atTop = true))
+            .background(scrimBand(atTop = true, VibeyFinTokens.Colors.scrim))
             .safeDrawingPadding()
             .padding(
                 start = pageMargin() - ChipInset,
@@ -401,7 +397,7 @@ private fun Scrubber(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(scrimBand(atTop = false))
+            .background(scrimBand(atTop = false, VibeyFinTokens.Colors.scrim))
             .safeDrawingPadding()
             .padding(horizontal = pageMargin(), vertical = VibeyFinTokens.Space.s2)
             .padding(top = VibeyFinTokens.Space.s4),

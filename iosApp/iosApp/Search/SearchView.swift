@@ -16,7 +16,7 @@ struct SearchView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             VStack(spacing: 0) {
                 // The same header as the other tabs, then the field.
                 TabHeader(title: Strings.shared.tabSearch)

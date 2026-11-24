@@ -16,7 +16,7 @@ struct TechnicalActionButton: View {
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
-        .tint(role == .destructive ? .red : Color(.systemGray))
+        .tint(role == .destructive ? .red : Brand.lineStrong)
         .foregroundStyle(role == .destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
         .frame(minHeight: 44)
     }

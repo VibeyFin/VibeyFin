@@ -30,7 +30,7 @@ struct HomeHeroView: View {
             }
             .overlay(alignment: wide ? .bottomLeading : .bottom) { details }
             .clipShape(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous).stroke(Color(.tertiarySystemBackground), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous).stroke(Brand.surface2, lineWidth: 1))
             .contentShape(Rectangle())
             .onTapGesture { onOpen(item.id) }
             .heroMenu(item, onShown: onLongPressed)

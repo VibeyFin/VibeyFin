@@ -91,7 +91,7 @@ struct SettingsItemRow: View {
         if let selection {
             linkLabel(item)
                 .tag(Optional(item.key))
-                .listRowBackground(selection.wrappedValue == item.key ? Brand.sparkSoft : nil)
+                .listRowBackground(selection.wrappedValue == item.key ? Brand.sparkSoft : Brand.surface1)
         } else if model.page(item.target)?.sheet == true {
             // Its list opens as the picker sheet the filters use, over this page.
             Button { onOpenSheet(item.target) } label: {
@@ -183,7 +183,7 @@ struct ChecklistRows: View {
             .buttonStyle(.plain)
             .listRowBackground(
                 ZStack {
-                    Color(.secondarySystemGroupedBackground)
+                    Brand.surface1
                     if selected {
                         RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                             .fill(Brand.sparkSoft)
@@ -251,7 +251,7 @@ private struct SubtitlePreviewRow: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             LinearGradient(
-                colors: [Brand.sparkSoft, Color(.systemBackground), Color(.secondarySystemGroupedBackground)],
+                colors: [Brand.sparkSoft, Brand.bg, Brand.surface1],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )

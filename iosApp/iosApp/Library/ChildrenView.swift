@@ -31,7 +31,7 @@ struct ChildrenView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             if let collection = model.state?.collection {
                 GeometryReader { proxy in
                     if wide { collectionWide(collection, size: proxy.size) } else { collectionPhone(collection, width: proxy.size.width) }
@@ -116,7 +116,7 @@ struct ChildrenView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .screenMargin()
                         .padding(.bottom, Space.s5)
-                        .background(Color(.systemBackground))
+                        .background(Brand.bg)
                 }
             }
         }
@@ -150,7 +150,7 @@ struct ChildrenView: View {
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, Space.s4)
                     .frame(minHeight: 44)
-                    .background(Capsule().fill(Color(.tertiarySystemBackground)))
+                    .background(Capsule().fill(Brand.surface2))
             }
             .buttonStyle(PressableButtonStyle())
             if !state.seasonDownloads.isEmpty {

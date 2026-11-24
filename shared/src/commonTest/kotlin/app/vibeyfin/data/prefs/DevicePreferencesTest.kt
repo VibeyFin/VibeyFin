@@ -98,4 +98,13 @@ class DevicePreferencesTest {
         assertNull(preferences.lastServerId.first())
         assertNull(preferences.lastProfile.first())
     }
+
+    @Test
+    fun theLaunchThemeIsRememberedAcrossStarts() = runTest {
+        assertNull(preferences.launchThemeId.first())
+
+        preferences.setLaunchThemeId("midnight")
+
+        assertEquals("midnight", DataStoreDevicePreferences(dataStore).launchThemeId.first())
+    }
 }

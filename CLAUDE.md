@@ -108,13 +108,20 @@ Liquid Glass on iOS 26+ (`ios.md`), Material 3 on Android (`android.md`). Behavi
 apps share are in `guardrails.md`; which Jellyfin field drives which UI is in `jellyfin-mapping.md`.
 
 - One brand across both: the white `action` (black label) fills the single primary action per screen
-  (Play, Sign in). Copper `spark` `#e07a45` marks state only: playback progress, the selected tab, chip
-  or season, a switch that is on, the logo and the New badge. It is never a button and never signals
-  status; downloaded uses `ink` with the filled icon. No teal, no amber, no dynamic colour, no light theme.
-- Colours: iOS uses Apple's dark semantic colours (not hex) plus the brand values; Android builds an
-  explicit M3 dark `ColorScheme` from the `android` column of `tokens.json` (`primary` is `action`,
-  copper is `tertiary`). iOS AccentColor is `ink`; copper is applied explicitly. Text over artwork sits
-  on `scrim`.
+  (Play, Sign in). The theme's state colour `spark` (copper `#e07a45` in the default theme) marks state only:
+  playback progress, the selected tab, chip or season, a switch that is on and the New badge. It is never a
+  button and never signals status; downloaded uses `ink` with the filled icon. The logo stays copper in every
+  theme. No dynamic colour, no light theme.
+- Themes: a fixed list, picked per profile in Settings › Look and feel › Theme (no custom themes, no colour
+  picker). The default, VibeyFin, is true black. Each theme sets the background, surfaces, lines, text tint and
+  state colour; the white `action`, `scrim` over artwork and the black player are the same in every theme.
+  Every theme has a generated high-contrast variant, used when the system asks for more contrast.
+- Colours: both apps draw `bg`, `surface-*`, `line*`, `ink*` and the brand roles from the theme's values (iOS
+  through `Brand`, an observable palette, so a new theme applies in place; Android through
+  `VibeyFinTokens.Colors`, a `CompositionLocal`). The player and the system chrome keep Apple's semantic colours
+  on iOS. Android builds an explicit M3 dark `ColorScheme` from the `android` column of `tokens.json` (`primary`
+  is `action`, the state colour is `tertiary`). iOS AccentColor is `ink`; the state colour is applied explicitly.
+  Text over artwork sits on `scrim`.
 - Type: system fonts (SF Pro Dynamic Type styles on iOS, the M3 type scale on Android). Only
   `brand-display` (Archivo Condensed) is bundled, for the wordmark, the hero title without a Logo
   image and onboarding.
@@ -129,7 +136,8 @@ apps share are in `guardrails.md`; which Jellyfin field drives which UI is in `j
   in the `themes` list of `tokens.json` that overrides only the roles it changes (the role values at the top are the
   default theme's; `color.themes` is the artifact's platform list, not these), and the profile's `themeId` picks it.
   Spacing, radius and size are hand-written in `app/theme` and `Theme.swift`; `DesignTokensTest` and
-  `scripts/check-swift-tokens.sh` fail when they drift. A contrast test covers every theme on both platforms.
+  `scripts/check-swift-tokens.sh` fail when they drift. A contrast test covers every theme and its high-contrast
+  variant on both platforms.
 - Netflix patterns stay: "Who's watching?" profile grid, hero billboard, rows of posters.
 
 ## Working agreement

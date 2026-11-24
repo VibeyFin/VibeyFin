@@ -140,6 +140,18 @@ extension View {
     }
 }
 
+extension View {
+    /// An inset grouped list in the theme's colours: the page on `bg`, with Apple's grouped backgrounds hidden.
+    func themedList() -> some View {
+        scrollContentBackground(.hidden).background(Brand.bg)
+    }
+
+    /// The rows of a grouped list on the theme's `surface-1`. A row that sets its own background keeps it.
+    func themedRows() -> some View {
+        listRowBackground(Brand.surface1)
+    }
+}
+
 extension Text {
     /// A screen's own title, drawn in the content (tab roots and pushed screens that don't use the
     /// navigation bar title). Dynamic Type `.largeTitle`, bold.

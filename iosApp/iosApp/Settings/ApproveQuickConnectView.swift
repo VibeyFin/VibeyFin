@@ -9,12 +9,13 @@ struct ApproveQuickConnectView: View {
     var body: some View {
         Group {
             if let state = model.state {
-                List { sections(state) }
+                List { sections(state).themedRows() }
                     .listStyle(.insetGrouped)
+                    .themedList()
                     .scrollDismissesKeyboard(.interactively)
             } else {
                 ZStack {
-                    Color(.systemGroupedBackground).ignoresSafeArea()
+                    Brand.bg.ignoresSafeArea()
                     ProgressView().accessibilityLabel(Strings.shared.loadingPage)
                 }
             }

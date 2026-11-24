@@ -16,7 +16,7 @@ struct SettingsEntryView: View {
             // A spinner meanwhile, so the wait never reads as an empty page.
             if model.state?.locked ?? true {
                 ZStack {
-                    Color(.systemGroupedBackground).ignoresSafeArea()
+                    Brand.bg.ignoresSafeArea()
                     ProgressView().accessibilityLabel(Strings.shared.loadingPage)
                 }
             } else if sizeClass == .regular {
@@ -76,7 +76,7 @@ struct SettingsSplitView: View {
                 }
         } detail: {
             ZStack {
-                Color(.systemGroupedBackground).ignoresSafeArea()
+                Brand.bg.ignoresSafeArea()
                 if let link = selectedLink {
                     // A link inside a page pushes over the detail.
                     NavigationStack {

@@ -77,7 +77,7 @@ struct OfflineBannerView: View {
             }
             .padding(.horizontal, Space.s4)
             .padding(.vertical, Space.s2)
-            .background(Color(.secondarySystemBackground))
+            .background(Brand.surface1)
             .accessibilityElement(children: .combine)
         }
     }

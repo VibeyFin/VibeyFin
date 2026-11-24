@@ -11,7 +11,7 @@ struct SkeletonBlock: View {
     var cornerRadius: CGFloat = Radius.artwork
 
     var body: some View {
-        Color(.tertiarySystemBackground)
+        Brand.surface2
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .skeletonShimmer()
     }

@@ -1,15 +1,19 @@
 package app.vibeyfin.app.theme
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 
-internal var activeThemeColors: ThemeColors by mutableStateOf(ThemePalettes.byId(null))
+/** The active theme's colours, provided by [VibeyFinTheme]. */
+val LocalThemeColors: ProvidableCompositionLocal<ThemeColors> = staticCompositionLocalOf { ThemePalettes.byId(null) }
 
 /** What screens read: the active theme's colours, and the `android` values of the other token groups. */
 object VibeyFinTokens {
-    val Colors: ThemeColors get() = activeThemeColors
+    val Colors: ThemeColors
+        @Composable @ReadOnlyComposable
+        get() = LocalThemeColors.current
 
     object Space {
         val s1 = 4.dp

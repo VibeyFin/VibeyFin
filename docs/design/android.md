@@ -52,7 +52,7 @@ A Jetpack Compose app that follows Material 3. Use the `android` theme and `m3-*
 ## Don't
 
 - Don't use iOS shapes or glyphs: no `‹` chevrons, `…` overflow, action sheets, or glass / blur chrome.
-- Don't use Material You dynamic color or a light theme.
+- Don't use Material You dynamic color or a light theme. Themes are the fixed list in `design/tokens.json`; `VibeyFinTokens.Colors` is a `CompositionLocal`, so a new theme (or the high-contrast variant, Android 14+ contrast above standard) applies without recreating the activity, and the window background follows it.
 - Don't use swipe-to-act on list rows for primary actions — long-press and `⋮` instead.
 - Don't intercept back to show "Press again to exit".
 - Don't run downloads without a visible notification.

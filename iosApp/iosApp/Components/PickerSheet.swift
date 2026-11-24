@@ -51,7 +51,7 @@ struct PickerSheetView: View {
                 }
                 .padding(.horizontal, Space.s3)
                 .frame(height: 44)
-                .background(Capsule().fill(Color(.tertiarySystemBackground)))
+                .background(Capsule().fill(Brand.surface2))
                 .padding(.horizontal, Space.s4)
             }
             if loading {
@@ -61,6 +61,7 @@ struct PickerSheetView: View {
                         .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
                 .scrollDisabled(true)
                 .skeleton()
             } else if let message {
@@ -82,10 +83,11 @@ struct PickerSheetView: View {
                     .accessibilityAddTraits(row.selected ? [.isButton, .isSelected] : .isButton)
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.systemBackground))
+        .background(Brand.bg)
         .presentationDetents([.medium, .large])
     }
 }

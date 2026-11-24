@@ -24,7 +24,7 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 0) {
                 // The same header as the other tabs: the page name and the profile, no logo.
                 TabHeader(title: Strings.shared.home)
