@@ -27,17 +27,7 @@ class SettingsMappingTest {
         val root = pages.getValue(SettingsPageId.Root).drawn { it in pages }
 
         assertEquals(
-            listOf(
-                null,
-                Strings.playbackSection,
-                Strings.settingsGroupHome,
-                Strings.settingsGroupLookAndFeel,
-                Strings.notificationsTitle,
-                Strings.settingsGroupKids,
-                Strings.settingsGroupDevice,
-                Strings.tabDownloads,
-                Strings.settingsGroupAdvanced,
-            ),
+            listOf(Strings.settingsGroupProfile, Strings.settingsGroupWatching, Strings.settingsGroupHomeAndLook, null, null),
             root.sections.map { it.title },
         )
         assertTrue(links(root).all { it in pages })
@@ -55,10 +45,10 @@ class SettingsMappingTest {
     }
 
     @Test
-    fun `without a profile the profile links are hidden`() {
+    fun `without a profile only the device's page is linked`() {
         val root = settingsPages(SettingsValues(hasProfile = false)).getValue(SettingsPageId.Root).drawn { true }
 
-        assertTrue(links(root).isEmpty())
+        assertEquals(listOf(SettingsPageId.ThisDevice), links(root))
     }
 
     @Test
@@ -101,7 +91,7 @@ class SettingsMappingTest {
 
     @Test
     fun `the subtitle preview follows the page's own rows`() {
-        val page = settingsPages(SettingsValues(hasProfile = true, captionsFollowSystem = false, subtitleSize = 3, subtitleBackground = 2)).getValue(SettingsPageId.AudioSubtitles)
+        val page = settingsPages(SettingsValues(hasProfile = true, captionsFollowSystem = false, subtitleSize = 3, subtitleBackground = 2)).getValue(SettingsPageId.SubtitleStyle)
         val style = page.subtitlePreviewStyle()
 
         assertEquals(false, style.followSystem)
@@ -134,7 +124,7 @@ class SettingsMappingTest {
 
     @Test
     fun `the subtitle preview is a section of its own above the toggle`() {
-        val page = pages.getValue(SettingsPageId.AudioSubtitles).visibleOnly()
+        val page = pages.getValue(SettingsPageId.SubtitleStyle).visibleOnly()
         val preview = page.sections.indexOfFirst { s -> s.items.any { it.key == SettingKey.SubtitlePreview } }
 
         assertEquals(listOf(SettingKey.SubtitlePreview), page.sections[preview].items.map { it.key })

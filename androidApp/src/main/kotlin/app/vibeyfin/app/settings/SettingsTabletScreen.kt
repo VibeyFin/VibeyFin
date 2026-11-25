@@ -1,5 +1,6 @@
 package app.vibeyfin.app.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,11 +25,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.vibeyfin.app.components.BackButton
 import app.vibeyfin.app.components.BackButtonSpace
 import app.vibeyfin.app.components.FloatingBackButton
 import app.vibeyfin.app.navigation.verticalPageScroll
+import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.pageInsetsPadding
 import app.vibeyfin.app.theme.screenMargin
+import app.vibeyfin.ui.settings.LinkItem
 import app.vibeyfin.ui.settings.SettingKey
 import app.vibeyfin.ui.settings.SettingsPageId
 import app.vibeyfin.ui.settings.SettingsUiState
@@ -58,9 +62,18 @@ fun SettingsTabletScreen(
 ) {
     // The open row is kept, not its page: two root rows can lead to the same page
     var saved by rememberSaveable { mutableStateOf<SettingKey?>(null) }
+    // The pages opened inside the right pane from the selected row's page, deepest last, by id; joined so rotation keeps them
+    var trail by rememberSaveable { mutableStateOf("") }
+    val opened: List<SettingsPageId> = trail.split(TRAIL_SEPARATOR).filter { it.isNotEmpty() }.map { pageIdOrRoot(it) }
     val selected = selectedLink(saved, state.pages)
     val root = state.pages[SettingsPageId.Root]
-    val detail = selected?.let { state.pages[it.target] }
+    val detail = (opened.lastOrNull() ?: selected?.target)?.let { state.pages[it] }
+    val openInPane: (LinkItem) -> Unit = { link ->
+        if (state.pages[link.target]?.sheet == true) onOpen(link.target) else trail = (opened + link.target).joinToString(TRAIL_SEPARATOR) { it.name }
+    }
+    val back: () -> Unit = { trail = opened.dropLast(1).joinToString(TRAIL_SEPARATOR) { it.name } }
+
+    BackHandler(enabled = opened.isNotEmpty(), onBack = back)
     val hasPage: (SettingsPageId) -> Boolean = { it in state.pages }
     val margin = screenMargin()
 
@@ -81,7 +94,10 @@ fun SettingsTabletScreen(
                             onToggle,
                             onChoose,
                             onAction,
-                            onOpen = { saved = it.key },
+                            onOpen = {
+                                saved = it.key
+                                trail = ""
+                            },
                             onSearch = { onSearch(SettingsPageId.Root, it) },
                         )
                     }
@@ -92,7 +108,15 @@ fun SettingsTabletScreen(
                     Modifier.weight(1f).fillMaxHeight().verticalPageScroll(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Spacer(Modifier.height(BackButtonSpace))
+                    if (opened.isEmpty()) {
+                        Spacer(Modifier.height(BackButtonSpace))
+                    } else {
+                        // A page opened from the one beside the list: its own way back, in the pane
+                        Box(Modifier.widthIn(max = DetailMaxWidth).fillMaxWidth().padding(horizontal = margin)) {
+                            BackButton(back, Modifier.padding(top = VibeyFinTokens.Space.s2))
+                        }
+                        Spacer(Modifier.height(VibeyFinTokens.Space.s2))
+                    }
 
                     if (detail?.id == SettingsPageId.Seerr) {
                         // Seerr's page is its own screen, drawn here beside the list
@@ -110,12 +134,12 @@ fun SettingsTabletScreen(
                                 detail,
                                 hasPage,
                                 Modifier.widthIn(max = DetailMaxWidth).fillMaxWidth().padding(horizontal = margin),
-                                // A link inside the page (a language list) opens its picker sheet over both panes
+                                // A link inside the page opens its page here; a language list opens its picker sheet over both panes
                                 selectedLink = null,
                                 onToggle,
                                 onChoose,
                                 onAction,
-                                onOpen = { onOpen(it.target) },
+                                onOpen = openInPane,
                                 homeRows = homeRows,
                             )
                         }
@@ -127,3 +151,5 @@ fun SettingsTabletScreen(
         }
     }
 }
+
+private const val TRAIL_SEPARATOR: String = ","

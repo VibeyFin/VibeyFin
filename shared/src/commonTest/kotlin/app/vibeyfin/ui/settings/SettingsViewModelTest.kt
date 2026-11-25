@@ -143,9 +143,8 @@ class SettingsViewModelTest {
         assertEquals(Strings.seerrNotSetUp, row.value)
         assertEquals(SettingsPageId.Seerr, row.target)
         assertTrue(SettingsPageId.Seerr in viewModel.uiState.value.pages)
-        // Its group, Requests, sits between Notifications and Kids and PIN.
-        val titles = viewModel.uiState.value.page(SettingsPageId.Root).sections.mapNotNull { it.title }
-        assertEquals(listOf(Strings.notificationsTitle, Strings.settingsGroupPlugins, Strings.settingsGroupKids), titles.subList(3, 6))
+        // Under Plugins.
+        assertTrue(viewModel.uiState.value.page(SettingsPageId.Root).sections.any { section -> section.title == Strings.settingsGroupPlugins && section.items.any { it.key == SettingKey.Seerr } })
     }
 
     @Test
@@ -166,15 +165,15 @@ class SettingsViewModelTest {
     fun `the language row needs a second language to be shown`() = runTest {
         app.signedIn()
 
-        assertFalse(viewModel(appLanguages = listOf(AppLanguage("en", "English"))).uiState.first { !it.locked }.rootKeys().contains(SettingKey.AppLanguage))
-        assertTrue(viewModel(appLanguages = twoLanguages).uiState.first { !it.locked }.rootKeys().contains(SettingKey.AppLanguage))
+        assertFalse(viewModel(appLanguages = listOf(AppLanguage("en", "English"))).uiState.first { !it.locked }.keysOn(SettingsPageId.ThisDevice).contains(SettingKey.AppLanguage))
+        assertTrue(viewModel(appLanguages = twoLanguages).uiState.first { !it.locked }.keysOn(SettingsPageId.ThisDevice).contains(SettingKey.AppLanguage))
     }
 
     @Test
     fun `the language row lists Device language first and each language by its own name`() = runTest {
         app.signedIn()
 
-        val row = viewModel(appLanguages = twoLanguages).uiState.first { it.rootKeys().contains(SettingKey.AppLanguage) }.item(SettingKey.AppLanguage) as ChoiceItem
+        val row = viewModel(appLanguages = twoLanguages).uiState.first { it.keysOn(SettingsPageId.ThisDevice).contains(SettingKey.AppLanguage) }.item(SettingKey.AppLanguage) as ChoiceItem
 
         assertEquals(listOf(Strings.languageDeviceDefault, "English", "Deutsch"), row.options.map { it.label })
         assertEquals(DEVICE_LANGUAGE, row.value)
@@ -184,7 +183,7 @@ class SettingsViewModelTest {
     fun `picking a language saves it and selects its row`() = runTest {
         app.signedIn()
         val viewModel = viewModel(appLanguages = twoLanguages)
-        viewModel.uiState.first { it.rootKeys().contains(SettingKey.AppLanguage) }
+        viewModel.uiState.first { it.keysOn(SettingsPageId.ThisDevice).contains(SettingKey.AppLanguage) }
 
         viewModel.onChoose(SettingKey.AppLanguage, 2)
 
@@ -506,35 +505,34 @@ class SettingsViewModelTest {
     @Test
     fun `the root has its groups in the designed order`() = runTest {
         app.signedIn()
-        val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
+        val root = viewModel(seerr = app.seerr, appVersion = "1.0").uiState.first { it.hasProfile && SettingKey.Seerr in it.rootKeys() }.page(SettingsPageId.Root)
 
         assertEquals(
             listOf(
-                Strings.playbackSection,
-                Strings.settingsGroupHome,
-                Strings.settingsGroupLookAndFeel,
-                Strings.notificationsTitle,
-                Strings.settingsGroupKids,
-                Strings.settingsGroupDevice,
-                Strings.tabDownloads,
-                Strings.settingsGroupAdvanced,
+                SettingKey.ProfileCard, SettingKey.KidsProfile,
+                SettingKey.Skipping, SettingKey.AudioSubtitles, SettingKey.Quality,
+                SettingKey.Featured, SettingKey.HomeRows, SettingKey.Theme,
+                SettingKey.Notifications, SettingKey.DownloadsPage,
+                SettingKey.Seerr,
+                SettingKey.ThisDevicePage, SettingKey.AdvancedPage,
             ),
+            root.keys(),
+        )
+        assertEquals(
+            listOf(Strings.settingsGroupProfile, Strings.settingsGroupWatching, Strings.settingsGroupHomeAndLook, Strings.settingsGroupPlugins),
             root.sections.mapNotNull { it.title },
         )
-        assertFalse(root.keys().contains(SettingKey.QuickConnect))
     }
 
     @Test
-    fun `Look and feel links to the Theme page and names the profile's theme`() = runTest {
+    fun `Home and look links to Featured and Home rows and the Theme with its name`() = runTest {
         app.signedIn()
         app.profileSettings.setThemeId("forest")
         val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
 
-        val lookAndFeel = root.sections.single { it.title == Strings.settingsGroupLookAndFeel }
-        val link = lookAndFeel.items.single() as LinkItem
-        assertEquals(SettingKey.Theme, link.key)
-        assertEquals(SettingsPageId.Theme, link.target)
-        assertEquals(Strings.themeName("forest"), link.value)
+        val group = root.sections.single { it.title == Strings.settingsGroupHomeAndLook }
+        assertEquals(listOf(SettingKey.Featured, SettingKey.HomeRows, SettingKey.Theme), group.items.map { it.key })
+        assertEquals(Strings.themeName("forest"), (group.items.last() as LinkItem).value)
     }
 
     @Test
@@ -580,54 +578,68 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `the root Playback group links to Quality and Audio and subtitles and Skipping only`() = runTest {
+    fun `the root Watching group links to the Player and Audio and subtitles and Streaming quality`() = runTest {
         app.signedIn()
         val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
 
-        val playback = root.sections.single { it.title == Strings.playbackSection }
-        assertTrue(playback.items.all { it is LinkItem })
+        val watching = root.sections.single { it.title == Strings.settingsGroupWatching }
+        assertEquals(listOf(SettingKey.Skipping, SettingKey.AudioSubtitles, SettingKey.Quality), watching.items.map { it.key })
+        assertEquals(Strings.qualityLabel(0), (watching.items.last() as LinkItem).value)
+    }
+
+    @Test
+    fun `the Player page links to its parts and ends with the reset`() = runTest {
+        app.signedIn()
+        val player = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Skipping)
+
         assertEquals(
-            listOf(SettingKey.Quality, SettingKey.AudioSubtitles, SettingKey.Skipping),
-            playback.items.map { it.key },
+            listOf(
+                SettingKey.SeekingPage,
+                SettingKey.AutoplayPage,
+                SettingKey.SpeedResumePage,
+                SettingKey.PictureControlsPage,
+                SettingKey.GesturesScreenPage,
+                SettingKey.BufferingPage,
+                SettingKey.ResetPlayer,
+            ),
+            player.keys(),
         )
-        assertFalse(root.keys().contains(SettingKey.BufferAhead))
     }
 
     @Test
     fun `the stats overlay lives in Advanced`() = runTest {
         app.signedIn()
-        val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
+        val state = viewModel().uiState.first { it.hasProfile }
 
-        val holding = root.sections.filter { section -> section.items.any { it.key == SettingKey.ShowStats } }
-        assertEquals(listOf(Strings.settingsGroupAdvanced), holding.map { it.title })
+        assertTrue(SettingKey.ShowStats in state.keysOn(SettingsPageId.Advanced))
+        assertFalse(SettingKey.ShowStats in state.rootKeys())
     }
 
     @Test
-    fun `skip and auto skip still watching and buffering sit on the Skipping page`() = runTest {
+    fun `each part of the player has its own page`() = runTest {
         app.signedIn()
         val viewModel = viewModel()
-        val skipping = viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.Skipping)
+        val state = viewModel.uiState.first { it.hasProfile }
 
+        assertEquals(listOf(SettingKey.SkipBack, SettingKey.SkipForward, SettingKey.SeekControls, SettingKey.AutoSkip), state.page(SettingsPageId.Seeking).keys())
         assertEquals(
-            listOf(
-                SettingKey.SkipBack, SettingKey.SkipForward, SettingKey.SeekControls, SettingKey.AutoSkip,
-                SettingKey.AutoPlayNext, SettingKey.UpNextCountdown, SettingKey.UpNextTiming, SettingKey.BingeThreshold,
-                SettingKey.DefaultSpeed, SettingKey.OfferedSpeeds, SettingKey.ResumeRewind, SettingKey.VideoFit,
-                SettingKey.ControlsHide, SettingKey.TimeDisplay, SettingKey.ScrubPreviews,
-                SettingKey.PictureInPicture, SettingKey.SwipeGestures, SettingKey.DimWhenPaused, SettingKey.BufferAhead,
-                SettingKey.ResetPlayer,
-            ),
-            skipping.keys(),
+            listOf(SettingKey.AutoPlayNext, SettingKey.UpNextCountdown, SettingKey.UpNextTiming, SettingKey.BingeThreshold),
+            state.page(SettingsPageId.Autoplay).keys(),
         )
+        assertEquals(listOf(SettingKey.DefaultSpeed, SettingKey.OfferedSpeeds, SettingKey.ResumeRewind), state.page(SettingsPageId.SpeedResume).keys())
+        assertEquals(
+            listOf(SettingKey.VideoFit, SettingKey.ControlsHide, SettingKey.TimeDisplay, SettingKey.ScrubPreviews),
+            state.page(SettingsPageId.PictureControls).keys(),
+        )
+        assertEquals(listOf(SettingKey.SwipeGestures, SettingKey.DimWhenPaused, SettingKey.PictureInPicture), state.page(SettingsPageId.GesturesScreen).keys())
+        assertEquals(listOf(SettingKey.BufferAhead), state.page(SettingsPageId.Buffering).keys())
 
         viewModel.onChoose(SettingKey.SkipBack, 30)
         viewModel.onToggle(SettingKey.AutoSkip, true)
         viewModel.onChoose(SettingKey.BufferAhead, 60)
-        val changed = viewModel.uiState.first { it.value(SettingKey.BufferAhead) == 60 }.page(SettingsPageId.Skipping)
-        val items = changed.sections.flatMap { it.items }.associateBy { it.key }
-        assertEquals(30, (items.getValue(SettingKey.SkipBack) as ChoiceItem).value)
-        assertTrue((items.getValue(SettingKey.AutoSkip) as ToggleItem).checked)
-        assertEquals(60, (items.getValue(SettingKey.BufferAhead) as ChoiceItem).value)
+        val changed = viewModel.uiState.first { it.value(SettingKey.BufferAhead) == 60 }
+        assertEquals(30, changed.value(SettingKey.SkipBack))
+        assertTrue(changed.checked(SettingKey.AutoSkip))
     }
 
     @Test
@@ -729,11 +741,11 @@ class SettingsViewModelTest {
         app.signedIn()
         app.profileSettings.setCaptionsFollowSystem(false)
         val viewModel = viewModel()
-        val state = viewModel.uiState.first { it.hasProfile && SettingKey.SubtitlePosition in it.page(SettingsPageId.AudioSubtitles).keys() }
+        val state = viewModel.uiState.first { it.hasProfile && SettingKey.SubtitlePosition in it.page(SettingsPageId.SubtitleStyle).keys() }
 
         assertEquals(5, (state.item(SettingKey.SubtitleColor) as ChoiceItem).options.size)
         assertEquals(4, (state.item(SettingKey.SubtitleBackground) as ChoiceItem).options.size)
-        assertTrue(SettingKey.SubtitleOpacity in state.page(SettingsPageId.AudioSubtitles).keys())
+        assertTrue(SettingKey.SubtitleOpacity in state.page(SettingsPageId.SubtitleStyle).keys())
 
         viewModel.onChoose(SettingKey.SubtitleOpacity, 50)
         viewModel.onToggle(SettingKey.SubtitleBold, true)
@@ -745,7 +757,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `the root can be searched and finds rows on every page under their page's title`() = runTest {
+    fun `the root can be searched and finds rows on every page under the path to it`() = runTest {
         app.signedIn()
         val viewModel = viewModel()
         assertEquals("", viewModel.uiState.first { it.hasProfile }.pages.getValue(SettingsPageId.Root).search)
@@ -753,8 +765,8 @@ class SettingsViewModelTest {
         viewModel.onSearch(SettingsPageId.Root, "speed")
         val root = viewModel.uiState.first { it.pages.getValue(SettingsPageId.Root).search == "speed" }.page(SettingsPageId.Root)
 
-        val player = root.sections.single { it.title == Strings.skippingTitle }
-        assertEquals(listOf(SettingKey.DefaultSpeed, SettingKey.OfferedSpeeds), player.items.map { it.key })
+        val speed = root.sections.single { it.title == "${Strings.skippingTitle} › ${Strings.speedAndResumeTitle}" }
+        assertEquals(listOf(SettingKey.DefaultSpeed, SettingKey.OfferedSpeeds), speed.items.map { it.key })
         assertTrue(root.sections.none { section -> section.items.any { it.key == SettingKey.Quality } })
     }
 
@@ -972,21 +984,24 @@ class SettingsViewModelTest {
 
     @Test
     fun `device settings show without a profile and profile settings do not`() = runTest {
-        val signedOut = viewModel().uiState.first().page(SettingsPageId.Root)
-        assertTrue(SettingKey.AlwaysAsk in signedOut.keys())
-        assertEquals(emptyList(), signedOut.keys() - setOf(SettingKey.AlwaysAsk, SettingKey.OfflineMode, SettingKey.About))
+        val signedOut = viewModel(appVersion = "1.0").uiState.first().page(SettingsPageId.Root)
+        assertEquals(listOf(SettingKey.ThisDevicePage, SettingKey.AdvancedPage), signedOut.keys())
 
         app.signedIn()
-        val signedIn = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
-        assertTrue(SettingKey.AlwaysAsk in signedIn.keys())
-        assertTrue(SettingKey.ShowStats in signedIn.keys())
-        assertTrue(SettingKey.Featured in signedIn.keys())
-        assertTrue(SettingKey.HomeRows in signedIn.keys())
-        assertTrue(SettingKey.DownloadOverMobile in signedIn.keys())
-        assertTrue(SettingKey.StorageLimit in signedIn.keys())
+        val signedIn = viewModel().uiState.first { it.hasProfile }
+        assertTrue(SettingKey.AlwaysAsk in signedIn.keysOn(SettingsPageId.ThisDevice))
+        assertTrue(SettingKey.ShowStats in signedIn.keysOn(SettingsPageId.Advanced))
+        assertTrue(SettingKey.DownloadOverMobile in signedIn.keysOn(SettingsPageId.Downloads))
+        assertTrue(SettingKey.StorageLimit in signedIn.keysOn(SettingsPageId.Downloads))
     }
 
-    private fun SettingsUiState.items(id: SettingsPageId) = page(id).sections.flatMap { it.items }
+    @Test
+    fun `the root holds only links`() = runTest {
+        app.signedIn()
+        val root = viewModel(seerr = app.seerr, appVersion = "1.0").uiState.first { it.hasProfile && SettingKey.Seerr in it.rootKeys() }.page(SettingsPageId.Root)
+
+        assertTrue(root.sections.flatMap { it.items }.all { it is LinkItem })
+    }
 
     @Test
     fun `the profile page shows the server name and addresses`() = runTest {
@@ -1144,7 +1159,7 @@ class SettingsViewModelTest {
 
         assertTrue((state.items(SettingsPageId.Quality).single() as ChoiceItem).asPage)
         assertFalse((state.items(SettingsPageId.Quality).single() as ChoiceItem).themePreviews)
-        val skipping = state.items(SettingsPageId.Skipping).filterIsInstance<ChoiceItem>()
+        val skipping = state.items(SettingsPageId.Seeking).filterIsInstance<ChoiceItem>()
         assertTrue(skipping.isNotEmpty())
         assertTrue(skipping.none { it.asPage })
     }
@@ -1161,26 +1176,27 @@ class SettingsViewModelTest {
         val viewModel = viewModel()
         val styleKeys = setOf(SettingKey.SubtitleSize, SettingKey.SubtitleColor, SettingKey.SubtitleBackground, SettingKey.ResetSubtitles)
 
-        val system = viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.AudioSubtitles).keys()
+        val system = viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.SubtitleStyle).keys()
         assertTrue(SettingKey.CaptionsFollowSystem in system)
         assertTrue(SettingKey.SubtitlePreview in system)
         assertTrue(system.none { it in styleKeys })
 
         viewModel.onToggle(SettingKey.CaptionsFollowSystem, false)
-        val custom = viewModel.uiState.first { !it.page(SettingsPageId.AudioSubtitles).keys().none { k -> k in styleKeys } }
-            .page(SettingsPageId.AudioSubtitles).keys()
+        val custom = viewModel.uiState.first { !it.page(SettingsPageId.SubtitleStyle).keys().none { k -> k in styleKeys } }
+            .page(SettingsPageId.SubtitleStyle).keys()
         assertTrue(custom.containsAll(styleKeys))
     }
 
     @Test
-    fun `the subtitle style follows the languages with its preview as a titled section of its own before the toggle`() = runTest {
+    fun `the subtitle style is a page of its own linked after the languages with its preview first`() = runTest {
         app.signedIn()
-        val page = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.AudioSubtitles).visibleOnly()
-        val preview = page.sections.indexOfFirst { s -> s.items.any { it.key == SettingKey.SubtitlePreview } }
-        assertTrue(preview > page.sections.indexOfFirst { s -> s.items.any { it.key == SettingKey.RememberTracks } })
-        assertEquals(listOf(SettingKey.SubtitlePreview), page.sections[preview].items.map { it.key })
-        assertEquals(Strings.subtitleStyleGroup, page.sections[preview].title)
-        assertEquals(SettingKey.CaptionsFollowSystem, page.sections[preview + 1].items.first().key)
+        val state = viewModel().uiState.first { it.hasProfile }
+        val audio = state.page(SettingsPageId.AudioSubtitles).visibleOnly()
+        assertEquals(SettingKey.SubtitleStylePage, audio.sections.last().items.single().key)
+
+        val style = state.page(SettingsPageId.SubtitleStyle).visibleOnly()
+        assertEquals(listOf(SettingKey.SubtitlePreview), style.sections.first().items.map { it.key })
+        assertEquals(SettingKey.CaptionsFollowSystem, style.sections[1].items.first().key)
     }
 
     @Test
@@ -1712,7 +1728,11 @@ class SettingsViewModelTest {
         assertTrue(viewModel.uiState.first { SettingKey.ChangePin in it.kidsKeys() }.kidsProfile)
     }
 
-    private fun SettingsUiState.rootKeys() = pages.getValue(SettingsPageId.Root).visibleOnly().sections.flatMap { it.items }.map { it.key }
+    private fun SettingsUiState.rootKeys() = keysOn(SettingsPageId.Root)
+
+    private fun SettingsUiState.keysOn(id: SettingsPageId) = pages.getValue(id).visibleOnly().sections.flatMap { it.items }.map { it.key }
+
+    private fun SettingsUiState.items(id: SettingsPageId) = page(id).sections.flatMap { it.items }
 
     @Test
     fun `a signed-in profile has its pages from the moment the ViewModel exists`() = runTest {
@@ -1782,7 +1802,8 @@ class SettingsViewModelTest {
 
     @Test
     fun `the app version shows with nobody signed in`() = runTest {
-        assertTrue(SettingKey.About in viewModel(appVersion = "1.0").uiState.first { !it.locked }.rootKeys())
+        assertTrue(SettingKey.About in viewModel(appVersion = "1.0").uiState.first { !it.locked }.keysOn(SettingsPageId.Advanced))
+        assertTrue(SettingKey.AdvancedPage in viewModel(appVersion = "1.0").uiState.first { !it.locked }.rootKeys())
     }
 
     // Runs [block] against a [SlowDatabase], letting its reads through until the block is done.

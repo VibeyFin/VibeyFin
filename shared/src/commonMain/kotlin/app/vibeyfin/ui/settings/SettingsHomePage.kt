@@ -99,20 +99,16 @@ fun homeRowsPage(v: SettingsValues): SettingsPage = SettingsPage(
     ),
 )
 
-/** The Home group of the root page: links to the Featured page and the Home rows page, each with a short summary. */
-internal fun homeSection(v: SettingsValues): SettingsSection = SettingsSection(
-    Strings.settingsGroupHome,
-    footer = null,
-    items = listOf(
-        LinkItem(
-            SettingKey.Featured,
-            Strings.featuredTitle,
-            target = SettingsPageId.Featured,
-            value = heroItemOptions().firstOrNull { it.value == v.homeHeroItems }?.label,
-            visible = v.hasProfile,
-        ),
-        LinkItem(SettingKey.HomeRows, Strings.homeRowsTitle, target = SettingsPageId.HomeRows, visible = v.hasProfile),
+/** The root's links to the Featured page and the Home rows page; Featured says how many titles it features. */
+internal fun homeLinks(v: SettingsValues): List<LinkItem> = listOf(
+    LinkItem(
+        SettingKey.Featured,
+        Strings.featuredTitle,
+        target = SettingsPageId.Featured,
+        value = heroItemOptions().firstOrNull { it.value == v.homeHeroItems }?.label,
+        visible = v.hasProfile,
     ),
+    LinkItem(SettingKey.HomeRows, Strings.homeRowsTitle, target = SettingsPageId.HomeRows, visible = v.hasProfile),
 )
 
 /** The hero above Continue watching: how many titles, where from, its size and pace. Its other rows show only while it is on. */

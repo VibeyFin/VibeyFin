@@ -785,6 +785,17 @@ object Strings {
     val settingsGroupKids: String get() = text("settings_group_kids")
     val settingsGroupLookAndFeel: String get() = text("settings_group_look_and_feel")
     val settingsGroupPlugins: String get() = text("settings_group_plugins")
+    val settingsGroupProfile: String get() = text("settings_group_profile")
+    val settingsGroupWatching: String get() = text("settings_group_watching")
+    val settingsGroupHomeAndLook: String get() = text("settings_group_home_and_look")
+    val seekingTitle: String get() = text("seeking_title")
+    val speedAndResumeTitle: String get() = text("speed_and_resume_title")
+    val pictureAndControlsTitle: String get() = text("picture_and_controls_title")
+    val gesturesAndScreenTitle: String get() = text("gestures_and_screen_title")
+
+    /** "On" or "Off", the value a root link shows for a switch that sums up its page. */
+    fun onOff(on: Boolean): String = if (on) text("settings_value_on") else text("settings_value_off")
+
     val themeTitle: String get() = text("theme_title")
     val themePageHelp: String get() = text("theme_page_help")
     val themeContrastFooter: String get() = text("theme_contrast_footer")

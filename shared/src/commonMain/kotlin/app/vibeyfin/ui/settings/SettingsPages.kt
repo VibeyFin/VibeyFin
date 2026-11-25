@@ -135,7 +135,11 @@ private fun otherPages(values: SettingsValues): List<SettingsPage> = listOf(
     homeGenresPage(values),
     homeRowsPage(values),
     featuredPage(values),
-)
+    subtitleStylePage(values),
+    thisDevicePage(values),
+    downloadsPage(values),
+    advancedPage(values),
+) + playerSubPages(values)
 
 /** The Seerr page's place in the tree. Its content is each app's own Seerr screen ([app.vibeyfin.ui.seerr.SeerrSettingsViewModel]). */
 fun seerrPage(): SettingsPage = SettingsPage(SettingsPageId.Seerr, Strings.seerr, emptyList())
@@ -426,9 +430,17 @@ fun audioSubtitlesPage(v: SettingsValues): SettingsPage {
                     ),
                 ),
             ),
-        ) + subtitleStyleSections(v),
+            SettingsSection(
+                title = null,
+                footer = null,
+                items = listOf(LinkItem(SettingKey.SubtitleStylePage, Strings.subtitleStyleGroup, target = SettingsPageId.SubtitleStyle, visible = profile)),
+            ),
+        ),
     )
 }
+
+/** How subtitles look, with the preview first. */
+fun subtitleStylePage(v: SettingsValues): SettingsPage = SettingsPage(SettingsPageId.SubtitleStyle, Strings.subtitleStyleGroup, subtitleStyleSections(v))
 
 /**
  * The checklist of languages for [id] ([SettingsPageId.AudioLanguage] or [SettingsPageId.SubtitleLanguage]), filtered by what is
@@ -500,7 +512,7 @@ private fun subtitleStyleSections(v: SettingsValues): List<SettingsSection> {
     return listOf(
         // The preview is a card of its own under the group's title, not a row of the toggle's card.
         SettingsSection(
-            Strings.subtitleStyleGroup,
+            title = null,
             footer = null,
             items = listOf(
                 CustomItem(SettingKey.SubtitlePreview, Strings.subtitlePreviewSample, kind = CustomKind.SubtitlePreview, visible = profile),

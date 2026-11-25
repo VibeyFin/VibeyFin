@@ -19,59 +19,83 @@ data class PlayerSettingsValues(
     val scrubPreviews: Boolean = true,
 )
 
-/** Skipping, autoplay, playback, controls, picture in picture, gestures, the screen and buffering, for the profile. */
+/** The Player page: a link to each part of the player's settings, then the reset for all of them. */
 fun skippingPage(v: SettingsValues): SettingsPage = SettingsPage(
     SettingsPageId.Skipping,
     Strings.skippingTitle,
     listOf(
-        skippingSection(v),
-        autoplaySection(v),
-        playbackSection(v),
-        controlsSection(v),
         SettingsSection(
             title = null,
-            Strings.pictureInPictureHelp,
+            footer = null,
             items = listOf(
-                ToggleItem(SettingKey.PictureInPicture, Strings.pictureInPicture, checked = v.pictureInPicture, visible = v.hasProfile),
-            ),
-        ),
-        SettingsSection(
-            Strings.swipeGesturesGroup,
-            Strings.swipeGesturesHelp,
-            items = listOf(
-                ToggleItem(SettingKey.SwipeGestures, Strings.swipeGestures, checked = v.swipeGestures, visible = v.hasProfile),
-            ),
-        ),
-        SettingsSection(
-            Strings.screenGroup,
-            Strings.dimWhenPausedHelp,
-            items = listOf(
-                ChoiceItem(
-                    SettingKey.DimWhenPaused,
-                    Strings.dimWhenPaused,
-                    value = v.dimWhenPausedMinutes,
-                    options = ProfileSettings.DIM_WHEN_PAUSED_CHOICES.map { SettingOption(it, dimWhenPausedLabel(it)) },
-                    visible = v.hasProfile,
-                ),
-            ),
-        ),
-        SettingsSection(
-            Strings.bufferingGroup,
-            Strings.bufferAheadHelp,
-            items = listOf(
-                ChoiceItem(
-                    SettingKey.BufferAhead,
-                    Strings.bufferAhead,
-                    value = v.bufferAheadSeconds,
-                    options = ProfileSettings.BUFFER_AHEAD_CHOICES.map { SettingOption(it, bufferLabel(it)) },
-                    visible = v.hasProfile,
-                ),
+                LinkItem(SettingKey.SeekingPage, Strings.seekingTitle, target = SettingsPageId.Seeking, visible = v.hasProfile),
+                LinkItem(SettingKey.AutoplayPage, Strings.autoplayGroup, target = SettingsPageId.Autoplay, visible = v.hasProfile),
+                LinkItem(SettingKey.SpeedResumePage, Strings.speedAndResumeTitle, target = SettingsPageId.SpeedResume, visible = v.hasProfile),
+                LinkItem(SettingKey.PictureControlsPage, Strings.pictureAndControlsTitle, target = SettingsPageId.PictureControls, visible = v.hasProfile),
+                LinkItem(SettingKey.GesturesScreenPage, Strings.gesturesAndScreenTitle, target = SettingsPageId.GesturesScreen, visible = v.hasProfile),
+                LinkItem(SettingKey.BufferingPage, Strings.bufferingGroup, target = SettingsPageId.Buffering, visible = v.hasProfile),
             ),
         ),
         SettingsSection(
             title = null,
             footer = Strings.resetPlayerFooter,
             items = listOf(ActionItem(SettingKey.ResetPlayer, Strings.resetPlayer, visible = v.hasProfile)),
+        ),
+    ),
+)
+
+/** The player's sub-pages, each one part of what the Player page links to. */
+fun playerSubPages(v: SettingsValues): List<SettingsPage> = listOf(
+    SettingsPage(SettingsPageId.Seeking, Strings.seekingTitle, listOf(skippingSection(v))),
+    SettingsPage(SettingsPageId.Autoplay, Strings.autoplayGroup, listOf(autoplaySection(v))),
+    SettingsPage(SettingsPageId.SpeedResume, Strings.speedAndResumeTitle, listOf(speedResumeSection(v))),
+    SettingsPage(SettingsPageId.PictureControls, Strings.pictureAndControlsTitle, listOf(pictureSection(v), controlsSection(v))),
+    SettingsPage(
+        SettingsPageId.GesturesScreen,
+        Strings.gesturesAndScreenTitle,
+        listOf(
+            SettingsSection(
+                Strings.swipeGesturesGroup,
+                Strings.swipeGesturesHelp,
+                items = listOf(ToggleItem(SettingKey.SwipeGestures, Strings.swipeGestures, checked = v.swipeGestures, visible = v.hasProfile)),
+            ),
+            SettingsSection(
+                Strings.screenGroup,
+                Strings.dimWhenPausedHelp,
+                items = listOf(
+                    ChoiceItem(
+                        SettingKey.DimWhenPaused,
+                        Strings.dimWhenPaused,
+                        value = v.dimWhenPausedMinutes,
+                        options = ProfileSettings.DIM_WHEN_PAUSED_CHOICES.map { SettingOption(it, dimWhenPausedLabel(it)) },
+                        visible = v.hasProfile,
+                    ),
+                ),
+            ),
+            SettingsSection(
+                title = null,
+                Strings.pictureInPictureHelp,
+                items = listOf(ToggleItem(SettingKey.PictureInPicture, Strings.pictureInPicture, checked = v.pictureInPicture, visible = v.hasProfile)),
+            ),
+        ),
+    ),
+    SettingsPage(
+        SettingsPageId.Buffering,
+        Strings.bufferingGroup,
+        listOf(
+            SettingsSection(
+                title = null,
+                Strings.bufferAheadHelp,
+                items = listOf(
+                    ChoiceItem(
+                        SettingKey.BufferAhead,
+                        Strings.bufferAhead,
+                        value = v.bufferAheadSeconds,
+                        options = ProfileSettings.BUFFER_AHEAD_CHOICES.map { SettingOption(it, bufferLabel(it)) },
+                        visible = v.hasProfile,
+                    ),
+                ),
+            ),
         ),
     ),
 )
@@ -158,9 +182,9 @@ private fun autoplaySection(v: SettingsValues): SettingsSection {
 }
 
 // The default speed offers only what the menu offers.
-private fun playbackSection(v: SettingsValues): SettingsSection = SettingsSection(
-    Strings.playbackSection,
-    Strings.videoFitHelp,
+private fun speedResumeSection(v: SettingsValues): SettingsSection = SettingsSection(
+    title = null,
+    footer = null,
     items = listOf(
         ChoiceItem(
             SettingKey.DefaultSpeed,
@@ -183,6 +207,13 @@ private fun playbackSection(v: SettingsValues): SettingsSection = SettingsSectio
             options = ProfileSettings.RESUME_REWIND_CHOICES.map { SettingOption(it, Strings.resumeRewindLabel(it)) },
             visible = v.hasProfile,
         ),
+    ),
+)
+
+private fun pictureSection(v: SettingsValues): SettingsSection = SettingsSection(
+    title = null,
+    Strings.videoFitHelp,
+    items = listOf(
         ChoiceItem(
             SettingKey.VideoFit,
             Strings.videoFitTitle,

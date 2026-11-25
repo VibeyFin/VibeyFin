@@ -84,7 +84,7 @@ class SettingsModelTest {
 
     @Test
     fun `where the style cannot apply the subtitle controls show disabled with a note`() {
-        val page = audioSubtitlesPage(SettingsValues(hasProfile = true, subtitleStyleApplies = false)).visibleOnly()
+        val page = subtitleStylePage(SettingsValues(hasProfile = true, subtitleStyleApplies = false)).visibleOnly()
         val items = page.sections.flatMap { it.items }
         assertEquals(styleKeys, items.filter { it.key in styleKeys }.map { it.key }.toSet())
         assertTrue(items.filter { it.key in styleKeys }.none { it.enabled })
@@ -94,7 +94,7 @@ class SettingsModelTest {
 
     @Test
     fun `where the style applies none of its rows is disabled and there is no note`() {
-        val page = audioSubtitlesPage(SettingsValues(hasProfile = true, captionsFollowSystem = false)).visibleOnly()
+        val page = subtitleStylePage(SettingsValues(hasProfile = true, captionsFollowSystem = false)).visibleOnly()
         assertTrue(page.sections.flatMap { it.items }.filter { it.key in styleKeys || it.key == SettingKey.SubtitlePreview }.all { it.enabled })
         assertTrue(page.sections.none { it.footer == Strings.subtitleStyleIosNote })
     }
