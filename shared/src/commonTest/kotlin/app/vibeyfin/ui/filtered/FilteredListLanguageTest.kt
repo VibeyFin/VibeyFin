@@ -40,7 +40,7 @@ class FilteredListLanguageTest {
         app.close()
     }
 
-    private fun viewModel(filter: HomeFilter) = viewModels.track(FilteredListViewModel(filter, app.library, app.connection, app.watchChanges))
+    private fun viewModel(filter: HomeFilter) = viewModels.track(FilteredListViewModel(filter, app.library, app.connection, app.watchChanges, app.profileSettings))
 
     private fun FakeServer.listOf(all: List<String>, pageSize: Int) = on("GET", "/Items") { request ->
         val start = request.query["startIndex"]!!.toInt()

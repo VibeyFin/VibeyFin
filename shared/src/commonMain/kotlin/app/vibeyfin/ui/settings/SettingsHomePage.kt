@@ -37,6 +37,10 @@ data class HomeSettingsValues(
     val tabs: List<HomeRowEntry> = emptyList(),
     /** The tab the app opens on. */
     val startTab: AppTab = AppTab.Home,
+    /** The server's libraries of films and shows, for the Libraries page; null while they are read. */
+    val libraries: List<FilterOption>? = null,
+    /** The libraries the profile hid, by id. */
+    val hiddenLibraryIds: Set<String> = emptySet(),
 )
 
 /** The row a row's own page is about: its [title], its [look], and what the page [offer]s for it. */
@@ -161,6 +165,13 @@ internal fun homeLinks(v: SettingsValues): List<LinkItem> = listOf(
     ),
     LinkItem(SettingKey.HomeRows, Strings.homeRowsTitle, target = SettingsPageId.HomeRows, visible = v.hasProfile),
     LinkItem(SettingKey.Tabs, Strings.tabsTitle, target = SettingsPageId.Tabs, value = v.home.startTab.label(), visible = v.hasProfile),
+    LinkItem(
+        SettingKey.Libraries,
+        Strings.librariesTitle,
+        target = SettingsPageId.Libraries,
+        value = v.home.hiddenLibraryIds.size.let { if (it == 0) Strings.librariesAllShown else Strings.librariesHidden(it) },
+        visible = v.hasProfile,
+    ),
 )
 
 /** The hero above Continue watching: how many titles, where from, its size and pace. Its other rows show only while it is on. */
@@ -356,4 +367,17 @@ fun AppTab.label(): String = when (this) {
     AppTab.Search -> Strings.tabSearch
     AppTab.Library -> Strings.tabLibrary
     AppTab.Downloads -> Strings.tabDownloads
+}
+
+/** One switch per library of films and shows; the last one shown can't be turned off. */
+fun librariesPage(v: SettingsValues): SettingsPage {
+    val libraries: List<FilterOption>? = v.home.libraries
+    val shownCount: Int = libraries.orEmpty().count { it.id !in v.home.hiddenLibraryIds }
+    val items: List<SettingItem> = libraries?.map { library ->
+        val shown: Boolean = library.id !in v.home.hiddenLibraryIds
+
+        ToggleItem(SettingKey.LibraryOption, library.name, checked = shown, code = library.id, visible = v.hasProfile, enabled = !shown || shownCount > 1)
+    } ?: listOf(InfoItem(SettingKey.LibraryOption, Strings.chooseGenresLoading, value = "", visible = v.hasProfile))
+
+    return SettingsPage(SettingsPageId.Libraries, Strings.librariesTitle, listOf(SettingsSection(title = null, footer = Strings.librariesFooter, items = items)))
 }

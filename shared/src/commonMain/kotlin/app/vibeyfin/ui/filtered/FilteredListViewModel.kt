@@ -17,6 +17,7 @@ import app.vibeyfin.domain.HomeFilter
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.NamedValue
 import app.vibeyfin.domain.PageSort
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SortOrder
 import app.vibeyfin.domain.TypeFilter
 import app.vibeyfin.domain.VideoQuality
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -156,6 +158,7 @@ class FilteredListViewModel(
     private val library: LibraryRepository,
     connection: ConnectionManager,
     changes: WatchChanges,
+    private val profileSettings: ProfileSettings,
 ) : ViewModel() {
     /** The name at the top of the page. */
     val title: String
@@ -164,6 +167,10 @@ class FilteredListViewModel(
     private val content = MutableStateFlow(ChildrenUiState())
     private val listFailure = MutableStateFlow<ApiError?>(null)
     private val filters = MutableStateFlow(FilterSet())
+
+    // How the page opens and what Clear puts back: the Library tab opens on the first shown library while any is hidden
+    private var opening = FilterSet()
+    private var hiddenLibraries: Set<String> = emptySet()
     private val openSheet = MutableStateFlow<OpenSheet?>(null)
     private var genres: List<FilterOption>? = null
     private var choices: FilterChoices? = null
@@ -188,7 +195,12 @@ class FilteredListViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FilteredListUiState(chips = chipsFor(filters.value)))
 
     init {
-        loadFirstPage()
+        viewModelScope.launch {
+            hiddenLibraries = profileSettings.hiddenLibraryIds.first().orEmpty()
+            opening = openingFilters()
+            filters.value = opening
+            loadFirstPage()
+        }
         if (filter == HomeFilter.MyList) viewModelScope.launch { changes.favorites.collect(::onFavoriteChanged) }
     }
 
@@ -233,7 +245,7 @@ class FilteredListViewModel(
             ListChipKind.Collections -> applyFilters(withType(current, TypeFilter.Collections))
 
             // Clear drops every filter and the order: the page is as it opened.
-            ListChipKind.Clear -> applyFilters(FilterSet())
+            ListChipKind.Clear -> applyFilters(opening)
 
             ListChipKind.Sort -> open(ListSheetKind.Sort)
 
@@ -331,7 +343,7 @@ class FilteredListViewModel(
             FilterChoices(
                 values = loadedValues.valueOrNull() ?: FilterValues(),
                 studios = loadedStudios.valueOrNull().orEmpty(),
-                libraries = loadedLibraries.valueOrNull().orEmpty(),
+                libraries = loadedLibraries.valueOrNull().orEmpty().filter { it.id !in hiddenLibraries },
             ),
         )
 
@@ -475,7 +487,7 @@ class FilteredListViewModel(
     private fun chipsFor(set: FilterSet): List<ListChip> = buildList {
         val collections = set.type == TypeFilter.Collections
         val sort = set.sortOn(filter)
-        val count = set.filtersSheetCount()
+        val count = set.filtersSheetCount() - if (opening.library != null && set.library == opening.library) 1 else 0
 
         if (filter.offersTypeFilter) {
             add(ListChip(ListChipKind.Movies, Strings.filterMovies, active = set.type == TypeFilter.Movies))
@@ -488,7 +500,7 @@ class FilteredListViewModel(
             add(ListChip(ListChipKind.People, set.person?.let { Strings.peopleChip(it.name) } ?: Strings.peopleButton, active = set.person != null))
         }
         // Once anything is narrowed or reordered, one button puts the page back as it opened.
-        if (set != FilterSet()) add(ListChip(ListChipKind.Clear, Strings.clearFilters, active = false))
+        if (set != opening) add(ListChip(ListChipKind.Clear, Strings.clearFilters, active = false))
     }
 
     private fun sheetFor(open: OpenSheet, set: FilterSet): ListSheet {
@@ -566,7 +578,8 @@ class FilteredListViewModel(
 
             ListSheetKind.Tag -> anyRow(Strings.filterAny, set.tags.isEmpty()) + values.tags.map { ListSheetRow(it, it, selected = it in set.tags) }
 
-            ListSheetKind.Library -> anyRow(Strings.allLibraries, set.library == null) + loaded?.libraries.orEmpty().map { it.row(selected = it.id == set.library?.id) }
+            ListSheetKind.Library -> (if (opening.library == null) anyRow(Strings.allLibraries, set.library == null) else emptyList()) +
+                loaded?.libraries.orEmpty().map { it.row(selected = it.id == set.library?.id) }
 
             ListSheetKind.Runtime -> anyRow(Strings.filterAny, set.runtime == null) + RUNTIME_LIMITS.map { ListSheetRow(runtimeId(it), runtimeLabel(it), selected = set.runtime == it) }
 
@@ -640,7 +653,15 @@ class FilteredListViewModel(
         }
     }
 
-    private fun listEmptyText(set: FilterSet): String = if (set != FilterSet()) Strings.nothingMatchesFilters else Strings.emptyFolder
+    private fun listEmptyText(set: FilterSet): String = if (set != opening) Strings.nothingMatchesFilters else Strings.emptyFolder
+
+    private suspend fun openingFilters(): FilterSet {
+        if (filter != HomeFilter.Library || hiddenLibraries.isEmpty()) return FilterSet()
+
+        val first: FilterOption? = library.videoLibraries().valueOrNull()?.firstOrNull { it.id !in hiddenLibraries }
+
+        return FilterSet(library = first?.let { NamedValue(it.id, it.name) })
+    }
 
     private fun anyRow(label: String, selected: Boolean): List<ListSheetRow> = listOf(ListSheetRow("", label, selected = selected))
 

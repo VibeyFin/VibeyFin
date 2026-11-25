@@ -6,6 +6,7 @@ import app.vibeyfin.data.api.BaseItemDto
 import app.vibeyfin.data.api.ItemsResultDto
 import app.vibeyfin.data.api.JellyfinApi
 import app.vibeyfin.data.api.NameValueDto
+import app.vibeyfin.data.api.SearchHintsDto
 import app.vibeyfin.data.api.collectionsOf
 import app.vibeyfin.data.api.episodesOfSeason
 import app.vibeyfin.data.api.filteredItems
@@ -35,6 +36,8 @@ import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.domain.model.Person
 import app.vibeyfin.domain.model.SearchKind
 import app.vibeyfin.domain.model.SearchResult
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -81,33 +84,23 @@ class LibraryRepository(private val connection: ConnectionManager, private val c
     }
 
     /** Movies, shows, episodes, people and collections whose name matches [term], best match first. */
-    suspend fun search(term: String): ApiResult<List<SearchResult>> = call { api, userId ->
-        api.searchHints(userId, term, SEARCH_LIMIT).map { result ->
-            result.hints.mapNotNull { hint ->
-                val kind = when (hint.type) {
-                    "Movie" -> SearchKind.Movie
-                    "Series" -> SearchKind.Show
-                    "Episode" -> SearchKind.Episode
-                    "Person" -> SearchKind.Person
-                    "BoxSet" -> SearchKind.Collection
-                    else -> return@mapNotNull null
-                }
-                SearchResult(
-                    id = hint.id,
-                    title = hint.name.orEmpty(),
-                    kind = kind,
-                    subtitle = when (kind) {
-                        SearchKind.Episode -> listOfNotNull(hint.seriesName, episodeCode(hint.seasonNumber, hint.episodeNumber)).joinToString(" \u00B7 ").ifBlank { null }
-                        SearchKind.Person -> null
-                        else -> hint.productionYear?.toString()
-                    },
-                    imageUrl = hint.primaryImageTag?.let { itemImageUrl(api.baseUrl, hint.id, "Primary", it, POSTER_WIDTH) },
-                    backdropUrl = hint.backdropImageTag?.let { itemImageUrl(api.baseUrl, hint.backdropImageItemId ?: hint.id, "Backdrop", it, BACKDROP_WIDTH) },
-                    aspectRatio = hint.primaryImageAspectRatio?.toFloat()?.takeIf { it > 0f }
-                        ?: if (kind == SearchKind.Episode) WIDE else TALL,
-                )
-            }
+    suspend fun search(term: String, hiddenLibraryIds: Set<String> = emptySet()): ApiResult<List<SearchResult>> = call { api, userId ->
+        if (hiddenLibraryIds.isEmpty()) return@call api.searchHints(userId, term, SEARCH_LIMIT).map { it.toResults(api.baseUrl) }
+        // The server searches one library at a time: each shown library is asked on its own, and people and collections, which
+        // belong to none, once
+        val shown: List<FilterOption> = when (val all = videoLibraries()) {
+            is ApiResult.Failure -> return@call all
+            is ApiResult.Success -> all.value.filter { it.id !in hiddenLibraryIds }
         }
+        val answers: List<ApiResult<SearchHintsDto>> = coroutineScope {
+            val perLibrary = shown.map { library -> async { api.searchHints(userId, term, SEARCH_LIMIT, LIBRARY_KINDS, parentId = library.id) } }
+            val others = async { api.searchHints(userId, term, SEARCH_LIMIT, OTHER_KINDS) }
+
+            perLibrary.map { it.await() } + others.await()
+        }
+
+        answers.filterIsInstance<ApiResult.Failure>().firstOrNull()
+            ?: ApiResult.Success(answers.flatMap { (it as ApiResult.Success).value.toResults(api.baseUrl) }.distinctBy { it.id })
     }
 
     /** People whose name matches [term], for the Library page's People filter; nothing for a blank term. */
@@ -256,6 +249,9 @@ class LibraryRepository(private val connection: ConnectionManager, private val c
 
     companion object {
         const val PAGE_SIZE = 60
+
+        private const val LIBRARY_KINDS = "Movie,Series,Episode"
+        private const val OTHER_KINDS = "Person,BoxSet"
 
         /** A search asks for this many matches in all, across every kind. */
         const val SEARCH_LIMIT = 40
@@ -495,4 +491,30 @@ internal fun episodeCode(season: Int?, episode: Int?): String? = when {
     season != null && episode != null -> "S$season E$episode"
     episode != null -> "E$episode"
     else -> null
+}
+
+// Search hints as the screens show them; kinds the app has no page for are left out
+private fun SearchHintsDto.toResults(baseUrl: String): List<SearchResult> = hints.mapNotNull { hint ->
+    val kind = when (hint.type) {
+        "Movie" -> SearchKind.Movie
+        "Series" -> SearchKind.Show
+        "Episode" -> SearchKind.Episode
+        "Person" -> SearchKind.Person
+        "BoxSet" -> SearchKind.Collection
+        else -> return@mapNotNull null
+    }
+    SearchResult(
+        id = hint.id,
+        title = hint.name.orEmpty(),
+        kind = kind,
+        subtitle = when (kind) {
+            SearchKind.Episode -> listOfNotNull(hint.seriesName, episodeCode(hint.seasonNumber, hint.episodeNumber)).joinToString(" \u00B7 ").ifBlank { null }
+            SearchKind.Person -> null
+            else -> hint.productionYear?.toString()
+        },
+        imageUrl = hint.primaryImageTag?.let { itemImageUrl(baseUrl, hint.id, "Primary", it, POSTER_WIDTH) },
+        backdropUrl = hint.backdropImageTag?.let { itemImageUrl(baseUrl, hint.backdropImageItemId ?: hint.id, "Backdrop", it, BACKDROP_WIDTH) },
+        aspectRatio = hint.primaryImageAspectRatio?.toFloat()?.takeIf { it > 0f }
+            ?: if (kind == SearchKind.Episode) WIDE else TALL,
+    )
 }

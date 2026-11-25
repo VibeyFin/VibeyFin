@@ -8,6 +8,7 @@ import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.OfflineLibrary
 import app.vibeyfin.domain.OfflineMode
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SearchHistory
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrRepository
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -139,6 +141,7 @@ class SearchViewModel(
     private val offlineLibrary: OfflineLibrary,
     private val seerr: SeerrConnection,
     private val seerrRepository: SeerrRepository,
+    private val profileSettings: ProfileSettings,
 ) : ViewModel() {
     private val content = MutableStateFlow(SearchUiState())
     private val failures = MutableStateFlow(SearchFailures())
@@ -259,7 +262,7 @@ class SearchViewModel(
         // Seerr is asked alongside the library and answers on its own: the library's groups never wait for it.
         coroutineScope {
             seerrJob = launch { searchSeerr(term) }
-            when (val result = library.search(term)) {
+            when (val result = library.search(term, profileSettings.hiddenLibraryIds.first().orEmpty())) {
                 is ApiResult.Success -> {
                     content.update { it.copy(loading = false, groups = result.value.grouped(), searched = term) }
                     failures.update { it.copy(search = null) }

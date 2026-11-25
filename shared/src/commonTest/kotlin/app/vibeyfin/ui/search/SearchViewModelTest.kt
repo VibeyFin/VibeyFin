@@ -5,6 +5,8 @@ import app.vibeyfin.domain.model.SearchKind
 import app.vibeyfin.testing.Reply
 import app.vibeyfin.testing.TestApp
 import app.vibeyfin.testing.ViewModelTracker
+import app.vibeyfin.testing.itemJson
+import app.vibeyfin.testing.itemsJson
 import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.home.HomeExit
 import io.ktor.http.HttpStatusCode
@@ -40,7 +42,7 @@ class SearchViewModelTest {
         app.close()
     }
 
-    private fun viewModel() = viewModels.track(SearchViewModel(app.library, app.searchHistory, app.connection, app.offline, app.offlineLibrary, app.seerr, app.seerrRepository))
+    private fun viewModel() = viewModels.track(SearchViewModel(app.library, app.searchHistory, app.connection, app.offline, app.offlineLibrary, app.seerr, app.seerrRepository, app.profileSettings))
 
     private fun hints(vararg items: String) = """{"SearchHints":[${items.joinToString(",")}],"TotalRecordCount":${items.size}}"""
 
@@ -82,6 +84,28 @@ class SearchViewModelTest {
         assertEquals("Neon Show · S1 E4", state.groups[2].results.single().subtitle)
         assertNull(state.groups[3].results.single().subtitle)
         assertTrue(state.groups[0].results.single().imageUrl!!.contains("/Items/m1/Images/Primary?tag=t"))
+    }
+
+    @Test
+    fun withALibraryHiddenSearchAsksEachShownLibraryAndPeopleOnTheirOwn() = runTest {
+        val server = app.signedIn()
+        server.on("GET", "/UserViews", Reply.json(itemsJson(itemJson("lib-m", "Movies", type = "CollectionFolder", isFolder = true, collectionType = "movies"), itemJson("lib-s", "Shows", type = "CollectionFolder", isFolder = true, collectionType = "tvshows"))))
+        server.on("GET", "/Search/Hints") { request ->
+            when (request.query["parentId"]) {
+                "lib-s" -> Reply.json(hints(hint("s1", "Neon Show", "Series")))
+                null -> Reply.json(hints(hint("p1", "Neon Person", "Person")))
+                else -> Reply.json(hints(hint("m1", "Neon Movie", "Movie")))
+            }
+        }
+        app.profileSettings.setHiddenLibraryIds(setOf("lib-m"))
+        val viewModel = viewModel()
+
+        viewModel.onQueryChange("neon")
+        val state = viewModel.uiState.first { it.searched == "neon" && !it.loading }
+
+        assertEquals(setOf("s1", "p1"), state.groups.flatMap { it.results }.map { it.id }.toSet())
+        val asked = app.jellyfin.requestsTo("GET", "/Search/Hints").map { it.query["parentId"] to it.query["includeItemTypes"] }.toSet()
+        assertEquals(setOf("lib-s" to "Movie,Series,Episode", null to "Person,BoxSet"), asked)
     }
 
     @Test

@@ -915,6 +915,13 @@ object Strings {
     val homeRowsRenameSave: String get() = text("home_rows_rename_save")
     val homeRowsReset: String get() = text("home_rows_reset")
     val tabsTitle: String get() = text("tabs_title")
+    val librariesTitle: String get() = text("libraries_title")
+    val librariesFooter: String get() = text("libraries_footer")
+    val librariesAllShown: String get() = text("libraries_all_shown")
+
+    /** "2 hidden", the summary of the libraries a profile hid. */
+    fun librariesHidden(count: Int): String = plural("libraries_hidden", count)
+
     val tabsFooter: String get() = text("tabs_footer")
     val startTab: String get() = text("start_tab")
     val tabsReset: String get() = text("tabs_reset")

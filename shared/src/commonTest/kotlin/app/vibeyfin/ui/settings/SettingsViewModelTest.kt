@@ -514,7 +514,7 @@ class SettingsViewModelTest {
             listOf(
                 SettingKey.ProfileCard, SettingKey.KidsProfile,
                 SettingKey.Skipping, SettingKey.AudioSubtitles, SettingKey.Quality,
-                SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.Theme,
+                SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.Libraries, SettingKey.Theme,
                 SettingKey.Notifications, SettingKey.DownloadsPage,
                 SettingKey.Seerr,
                 SettingKey.ThisDevicePage, SettingKey.AdvancedPage,
@@ -535,13 +535,13 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `Home and look links to Featured Home rows Tabs and the Theme with its name`() = runTest {
+    fun `Home and look links to Featured Home rows Tabs Libraries and the Theme with its name`() = runTest {
         app.signedIn()
         app.profileSettings.setThemeId("forest")
         val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
 
         val group = root.sections.single { it.title == Strings.settingsGroupHomeAndLook }
-        assertEquals(listOf(SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.Theme), group.items.map { it.key })
+        assertEquals(listOf(SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.Libraries, SettingKey.Theme), group.items.map { it.key })
         assertEquals(Strings.themeName("forest"), (group.items.last() as LinkItem).value)
     }
 
@@ -948,6 +948,22 @@ class SettingsViewModelTest {
         assertFalse(rows.last().canMoveDown)
         assertFalse(rows.last().canRename)
         assertTrue(rows.all { it.shown })
+    }
+
+    @Test
+    fun `the libraries page hides a library for the profile and keeps the last shown one on`() = runTest {
+        val server = app.signedIn()
+        server.on("GET", "/UserViews", Reply.json(itemsJson(itemJson("lib-m", "Movies", type = "CollectionFolder", isFolder = true, collectionType = "movies"), itemJson("lib-s", "Shows", type = "CollectionFolder", isFolder = true, collectionType = "tvshows"))))
+        val viewModel = viewModel()
+        val page = viewModel.uiState.first { state -> state.pages[SettingsPageId.Libraries]?.sections?.flatMap { it.items }?.size == 2 }.pages.getValue(SettingsPageId.Libraries)
+        assertEquals(listOf("Movies", "Shows"), page.sections.flatMap { it.items }.map { it.title })
+
+        viewModel.onToggleOption(SettingKey.LibraryOption, "lib-m", false)
+
+        assertEquals(setOf("lib-m"), app.profileSettings.hiddenLibraryIds.first { it == setOf("lib-m") })
+        val after = viewModel.uiState.first { state -> (state.pages[SettingsPageId.Libraries]?.item(SettingKey.LibraryOption) as ToggleItem?)?.checked == false }
+        val shows = after.pages.getValue(SettingsPageId.Libraries).sections.flatMap { it.items }.filterIsInstance<ToggleItem>().single { it.code == "lib-s" }
+        assertFalse(shows.enabled)
     }
 
     @Test
