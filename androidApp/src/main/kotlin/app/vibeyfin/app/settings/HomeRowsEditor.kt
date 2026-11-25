@@ -1,6 +1,7 @@
 package app.vibeyfin.app.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.ui.zIndex
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.settings.HomeRowEntry
+import app.vibeyfin.ui.settings.HomeRowLookEntry
 import kotlin.math.abs
 
 /** Home's rows for the Home rows page, with what changing them does. */
@@ -56,6 +58,10 @@ class HomeRowsEditing(
     val onRename: (String, String) -> Unit,
     /** The rows were dragged into this order, every row's id. */
     val onReorder: (List<String>) -> Unit,
+    /** A row was tapped: its own page is about it now. */
+    val onOpenRow: (String) -> Unit,
+    /** The row whose own page is open, for its preview. */
+    val look: HomeRowLookEntry?,
 )
 
 /**
@@ -64,7 +70,7 @@ class HomeRowsEditing(
  * is let go. The menu's Move up and Move down do the same for TalkBack, which can't drag.
  */
 @Composable
-internal fun HomeRowsEditor(editing: HomeRowsEditing) {
+internal fun HomeRowsEditor(editing: HomeRowsEditing, onOpenRow: (String) -> Unit) {
     val order: SnapshotStateList<HomeRowEntry> = remember { mutableStateListOf() }
     val heights: MutableMap<String, Int> = remember { mutableMapOf() }
     var renaming by remember { mutableStateOf<HomeRowEntry?>(null) }
@@ -121,6 +127,7 @@ internal fun HomeRowsEditor(editing: HomeRowsEditing) {
                     row,
                     editing,
                     onRename = { renaming = row },
+                    onOpen = { onOpenRow(row.id) },
                     handle = Modifier.pointerInput(row.id) {
                         detectDragGestures(
                             onDragStart = {
@@ -149,21 +156,21 @@ internal fun HomeRowsEditor(editing: HomeRowsEditing) {
 }
 
 @Composable
-private fun HomeRowLine(row: HomeRowEntry, editing: HomeRowsEditing, onRename: () -> Unit, handle: Modifier, modifier: Modifier) {
+private fun HomeRowLine(row: HomeRowEntry, editing: HomeRowsEditing, onRename: () -> Unit, onOpen: () -> Unit, handle: Modifier, modifier: Modifier) {
     var menuOpen by remember { mutableStateOf(false) }
 
     RowFrame(modifier) {
         Icon(Icons.Filled.Menu, contentDescription = null, tint = VibeyFinTokens.Colors.inkMuted, modifier = handle.size(VibeyFinTokens.Space.s5))
-        // The title and the switch toggle the row; the handle and the menu do not
+        // The title opens the row's own page; the switch shows or hides it
         Row(
-            Modifier.weight(1f).toggleable(value = row.shown, role = Role.Switch) { editing.onShow(row.id, it) },
+            Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s4),
         ) {
             RowText(row.title, help = null, Modifier.weight(1f))
             Switch(
                 checked = row.shown,
-                onCheckedChange = null,
+                onCheckedChange = { editing.onShow(row.id, it) },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = VibeyFinTokens.Colors.onSpark,
                     checkedTrackColor = VibeyFinTokens.Colors.spark,

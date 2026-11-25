@@ -2,10 +2,13 @@ import SwiftUI
 import Shared
 
 /// Every row of Home, dragged by its handle to reorder (the page's list is in edit mode), with a switch to show it and a menu to move or
-/// rename it; renaming asks for the name in an alert. The menu's Move up and Move down do the same for VoiceOver.
+/// rename it; renaming asks for the name in an alert. The menu's Move up and Move down do the same for VoiceOver. Tapping a row's title
+/// opens its own page.
 struct HomeRowsEditor: View {
     let rows: [HomeRowEntry]
     @ObservedObject var model: SettingsObservable
+    /// A row's title was tapped: its page is about it now and should open.
+    let onOpenRow: (String) -> Void
 
     @State private var renaming: HomeRowEntry?
     @State private var name = ""
@@ -13,10 +16,21 @@ struct HomeRowsEditor: View {
     var body: some View {
         ForEach(rows, id: \.id) { row in
             HStack(spacing: Space.s3) {
-                Toggle(isOn: Binding(get: { row.shown }, set: { model.showHomeRow(row.id, $0) })) {
-                    Text(row.title).foregroundStyle(.primary)
+                // A button, not a link: the list is in edit mode, where links don't open
+                Button { onOpenRow(row.id) } label: {
+                    HStack {
+                        Text(row.title).foregroundStyle(.primary)
+                        Spacer(minLength: Space.s2)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
                 }
-                .tint(Brand.spark)
+                .buttonStyle(.borderless)
+                Toggle(row.title, isOn: Binding(get: { row.shown }, set: { model.showHomeRow(row.id, $0) }))
+                    .labelsHidden()
+                    .tint(Brand.spark)
                 Menu {
                     Button(Strings.shared.homeRowsMoveUp.titleCased()) { model.moveHomeRow(row.id, up: true) }.disabled(!row.canMoveUp)
                     Button(Strings.shared.homeRowsMoveDown.titleCased()) { model.moveHomeRow(row.id, up: false) }.disabled(!row.canMoveDown)

@@ -95,6 +95,7 @@ import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.home.HomeUiState
 import app.vibeyfin.ui.home.HomeViewModel
 import app.vibeyfin.ui.home.SeeAll
+import app.vibeyfin.ui.home.scale
 import app.vibeyfin.ui.seerr.SeerrHomeUiState
 import app.vibeyfin.ui.seerr.SeerrHomeViewModel
 import app.vibeyfin.ui.seerr.SeerrListKind
@@ -114,6 +115,8 @@ fun HomeRoute(
     onOpenSeerr: (SeerrTitle) -> Unit = {},
     onSeerrSeeAll: (SeerrListKind) -> Unit = {},
     onMyRequests: () -> Unit = {},
+    // A row's See all, with how much wider than usual its grid's posters are
+    onSeeAll: (SeeAll, Float) -> Unit = { _, _ -> },
     viewModel: HomeViewModel = koinViewModel(),
     seerrModel: SeerrHomeViewModel = koinViewModel(),
 ) {
@@ -172,13 +175,7 @@ fun HomeRoute(
         onMyRequests = onMyRequests,
         onRetryContinue = viewModel::onRetryContinue,
         onRetryRow = viewModel::onRetryRow,
-        onSeeAll = { target ->
-            when (target) {
-                is SeeAll.Library -> onOpen(target.library)
-                is SeeAll.Genre -> onOpenList(target.filter)
-                SeeAll.MyList -> onOpenList(HomeFilter.MyList)
-            }
-        },
+        onSeeAll = onSeeAll,
         onCategory = viewModel::onCategory,
         onPickOption = viewModel::onPickOption,
         onDismissSheet = viewModel::onDismissSheet,
@@ -206,7 +203,7 @@ fun HomeScreen(
     onRefresh: () -> Unit,
     onRetryContinue: () -> Unit,
     onRetryRow: (String) -> Unit,
-    onSeeAll: (SeeAll) -> Unit,
+    onSeeAll: (SeeAll, Float) -> Unit,
     onCategory: (CategoryKind) -> Unit,
     onPickOption: (String) -> Unit,
     onDismissSheet: () -> Unit,
@@ -366,7 +363,7 @@ private fun Content(
     onRefresh: () -> Unit,
     onRetryContinue: () -> Unit,
     onRetryRow: (String) -> Unit,
-    onSeeAll: (SeeAll) -> Unit,
+    onSeeAll: (SeeAll, Float) -> Unit,
     seerr: SeerrHomeUiState,
     onOpenSeerr: (SeerrTitle) -> Unit,
     onSeerrSeeAll: (SeerrListKind) -> Unit,
@@ -418,11 +415,13 @@ private fun Content(
             state.layout.forEach { block ->
                 when (block) {
                     is HomeBlock.ContinueWatching -> fullWidth(key = "continue") {
-                        ContinueWatching(state.continueRow, margin, onPlay, onDetails, onLongPress, onRetryContinue, title = block.title)
+                        ContinueWatching(state.continueRow, margin, onPlay, onDetails, onLongPress, onRetryContinue, title = block.title, widthScale = block.look.size.scale)
                     }
 
-                    HomeBlock.Requests -> seerr.requests?.let { row ->
-                        fullWidth(key = "seerr-requests", contentType = SEERR_ROW) { SeerrRowSection(row, margin, onOpenSeerr, onSeeAll = onMyRequests) }
+                    is HomeBlock.Requests -> seerr.requests?.let { row ->
+                        fullWidth(key = "seerr-requests", contentType = SEERR_ROW) {
+                            SeerrRowSection(row, margin, onOpenSeerr, onSeeAll = onMyRequests, widthScale = block.look.size.scale)
+                        }
                     }
 
                     HomeBlock.Placeholder -> repeat(PLACEHOLDER_ROWS) { index ->
@@ -430,20 +429,29 @@ private fun Content(
                     }
 
                     is HomeBlock.Row -> fullWidth(key = block.row.id, contentType = MEDIA_ROW) {
-                        MediaRowSection(block.row, margin, onOpen, onSeeAll, onRetry = { onRetryRow(block.row.id) })
+                        MediaRowSection(
+                            block.row,
+                            margin,
+                            onOpen,
+                            onSeeAll = { onSeeAll(it, block.row.look.grid.scale) },
+                            onRetry = { onRetryRow(block.row.id) },
+                            downloadedIds = state.downloadedIds,
+                        )
                     }
 
-                    is HomeBlock.Discover -> seerrDiscover(seerr, block.kind, margin, onOpenSeerr, onSeerrSeeAll)
+                    is HomeBlock.Discover -> seerrDiscover(seerr, block, margin, onOpenSeerr, onSeerrSeeAll)
                 }
             }
         }
     }
 }
 
-private fun LazyGridScope.seerrDiscover(seerr: SeerrHomeUiState, kind: SeerrListKind, margin: Dp, onOpen: (SeerrTitle) -> Unit, onSeeAll: (SeerrListKind) -> Unit) {
-    val row: SeerrRow = seerr.discover.firstOrNull { it.kind == kind } ?: return
+private fun LazyGridScope.seerrDiscover(seerr: SeerrHomeUiState, block: HomeBlock.Discover, margin: Dp, onOpen: (SeerrTitle) -> Unit, onSeeAll: (SeerrListKind) -> Unit) {
+    val row: SeerrRow = seerr.discover.firstOrNull { it.kind == block.kind } ?: return
 
-    fullWidth(key = "seerr-${kind.name}", contentType = SEERR_ROW) { SeerrRowSection(row, margin, onOpen, onSeeAll = { onSeeAll(kind) }) }
+    fullWidth(key = "seerr-${block.kind.name}", contentType = SEERR_ROW) {
+        SeerrRowSection(row, margin, onOpen, onSeeAll = { onSeeAll(block.kind) }, widthScale = block.look.size.scale)
+    }
 }
 
 private fun LazyGridScope.fullWidth(key: String, animate: Boolean = true, contentType: String = key, content: @Composable () -> Unit) {
@@ -464,6 +472,7 @@ internal fun ContinueWatching(
     onLongPress: (ContinueCardState) -> Unit,
     onRetry: () -> Unit,
     title: String = Strings.continueWatching,
+    widthScale: Float = 1f,
 ) {
     // Nothing to show (it came back empty): no title and no gap, like any other row
     if (!row.isVisible) return
@@ -499,7 +508,9 @@ internal fun ContinueWatching(
                         contentPadding = PaddingValues(horizontal = margin),
                         horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
                     ) {
-                        items(row.cards.distinctBy { it.id }, key = { it.id }) { card -> ContinueCard(card, onPlay = { onPlay(card.id) }, onDetails = { onDetails(card.id) }, onLongClick = { onLongPress(card) }) }
+                        items(row.cards.distinctBy { it.id }, key = { it.id }) { card ->
+                            ContinueCard(card, onPlay = { onPlay(card.id) }, onDetails = { onDetails(card.id) }, onLongClick = { onLongPress(card) }, widthScale = widthScale)
+                        }
                     }
                 }
             }

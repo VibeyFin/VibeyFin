@@ -32,6 +32,8 @@ class SettingsModel : PinSheetModel {
 
     fun onRenameHomeRow(id: String, name: String): Unit = host.viewModel.onRenameHomeRow(id, name)
 
+    fun onOpenHomeRow(id: String): Unit = host.viewModel.onOpenHomeRow(id)
+
     /** Tells a row from every other row of its page, also when several share a key. */
     fun rowId(item: SettingItem): String = item.rowId
 

@@ -28,11 +28,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import app.vibeyfin.app.theme.VibeyFinTokens
+import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.ui.common.Placeholders
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.MediaRow
 import app.vibeyfin.ui.home.SeeAll
+import app.vibeyfin.ui.home.cardPicture
+import app.vibeyfin.ui.home.marks
+import app.vibeyfin.ui.home.placeholderPicture
+import app.vibeyfin.ui.home.widthScale
 
 /** A poster's title always takes this many lines in a row, so the row keeps one height as it scrolls. */
 const val POSTER_CAPTION_LINES = 2
@@ -68,7 +73,12 @@ fun MediaRowSection(
     tileWidth: Dp = VibeyFinTokens.Size.posterWidth,
     // The placeholder tile the loading row is drawn from: tall for posters, wide for clips such as extras
     placeholder: MediaItem = Placeholders.posterTile,
+    // The profile's finished downloads, for the downloaded mark when the row's look shows it
+    downloadedIds: Set<String> = emptySet(),
 ) {
+    val look: RowLook = row.look
+    val cardWidth: Dp = tileWidth * look.widthScale
+
     Column(verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             // One line, so a long library name never makes the header taller
@@ -97,8 +107,15 @@ fun MediaRowSection(
 
         Crossfade(targetState = phase, animationSpec = tween(ROW_FADE_MS), modifier = Modifier.animateContentSize(tween(ROW_FADE_MS))) { shown ->
             when (shown) {
-                RowPhase.Loading -> SkeletonRow(tileWidth, margin, Modifier.bleed(margin)) { index ->
-                    ArtworkTile(placeholder.copy(id = "placeholder-$index"), onClick = {}, modifier = Modifier.width(tileWidth), captionLines = POSTER_CAPTION_LINES)
+                RowPhase.Loading -> SkeletonRow(cardWidth, margin, Modifier.bleed(margin)) { index ->
+                    ArtworkTile(
+                        placeholder.copy(id = "placeholder-$index"),
+                        onClick = {},
+                        modifier = Modifier.width(cardWidth),
+                        captionLines = if (look.titles) POSTER_CAPTION_LINES else 0,
+                        picture = placeholder.placeholderPicture(look.artwork),
+                        marks = look.marks(placeholder, emptySet()),
+                    )
                 }
 
                 RowPhase.Failed -> LoadError(row.message ?: "", onRetry)
@@ -110,7 +127,14 @@ fun MediaRowSection(
                     horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
                 ) {
                     items(tiles, key = { it.id }, contentType = { "poster" }) { item ->
-                        ArtworkTile(item, onClick = { onOpen(item) }, modifier = Modifier.animateItem().width(tileWidth), captionLines = POSTER_CAPTION_LINES)
+                        ArtworkTile(
+                            item,
+                            onClick = { onOpen(item) },
+                            modifier = Modifier.animateItem().width(cardWidth),
+                            captionLines = if (look.titles) POSTER_CAPTION_LINES else 0,
+                            picture = item.cardPicture(look.artwork),
+                            marks = look.marks(item, downloadedIds),
+                        )
                     }
                 }
             }

@@ -7,12 +7,12 @@ enum TabRoute: Hashable {
     case settings
     case settingsPage(SettingsPageId)
     /// What is inside a library, folder, series or season; `title` shows while it loads.
-    case children(parentId: String, title: String)
+    case children(parentId: String, title: String, gridScale: Float = 1)
     case item(itemId: String)
     /// A cast member's page.
     case person(personId: String)
     /// A category page: `kind` is `shows`, `movies`, `new` or `genre`; `id` and `name` are the genre's own.
-    case filtered(kind: String, id: String?, name: String?)
+    case filtered(kind: String, id: String?, name: String?, gridScale: Float = 1)
     /// The Seerr page of a title that isn't in the library, by TMDB id.
     case seerrTitle(type: SeerrMediaType, tmdbId: Int32)
     /// A Seerr discover list's See all.
@@ -34,9 +34,20 @@ private extension TabRoute {
         return .filtered(kind: "shows", id: nil, name: nil)
     }
 
+    /// A Home row's See all: the library's page, My List or the genre's page, its grid as the row's look says.
+    static func seeAll(_ target: SeeAll, gridScale: Float) -> TabRoute? {
+        if let library = target as? SeeAllLibrary {
+            return .children(parentId: library.library.id, title: library.library.title, gridScale: gridScale)
+        }
+        if let genre = target as? SeeAllGenre {
+            return .filtered(kind: "genre", id: genre.filter.id, name: genre.filter.name, gridScale: gridScale)
+        }
+        return target is SeeAllMyList ? .filtered(kind: "mylist", id: nil, name: nil, gridScale: gridScale) : nil
+    }
+
     /// The shared filter a category page is built from.
     func filter() -> HomeFilter? {
-        guard case .filtered(let kind, let id, let name) = self else { return nil }
+        guard case .filtered(let kind, let id, let name, _) = self else { return nil }
         switch kind {
         case "movies": return HomeFilterMovies.shared
         case "new": return HomeFilterNew.shared
@@ -166,7 +177,10 @@ struct TabShell: View {
                         onOpenList: { homePath.append(TabRoute.opening($0)) },
                         onOpenSeerr: { openSeerr($0, in: $homePath) },
                         onSeerrSeeAll: { homePath.append(.seerrList(kind: $0)) },
-                        onMyRequests: { homePath.append(.myRequests) }
+                        onMyRequests: { homePath.append(.myRequests) },
+                        onSeeAll: { target, scale in
+                            if let route = TabRoute.seeAll(target, gridScale: scale) { homePath.append(route) }
+                        }
                     )
                     .navigationBarBackButtonHidden(true)
                     .backMenuTitle(Strings.shared.tabHome.titleCased())
@@ -441,17 +455,19 @@ struct TabShell: View {
         switch route {
         case .settings, .settingsPage:
             settingsDestination(route, in: path)
-        case .children(let parentId, let title):
+        case .children(let parentId, let title, let gridScale):
             ChildrenView(parentId: parentId, title: title, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onExit: onExit)
+                .environment(\.gridScale, CGFloat(gridScale))
         case .item(let itemId):
             // On iOS 18 the page zooms out of the poster that was tapped.
             ItemView(itemId: itemId, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onOpenPerson: { path.wrappedValue.append(.person(personId: $0)) }, onExit: onExit, onOpenSeerr: { openSeerr($0, in: path) })
                 .zoomDestination(itemId)
         case .person(let personId):
             PersonView(personId: personId, onOpen: { open($0, in: path) }, onExit: onExit)
-        case .filtered:
+        case .filtered(_, _, _, let gridScale):
             if let filter = route.filter() {
                 FilteredListView(filter: filter, onOpen: { open($0, in: path) }, onExit: onExit)
+                    .environment(\.gridScale, CGFloat(gridScale))
             }
         case .seerrTitle, .seerrList, .myRequests:
             seerrDestination(route, in: path)

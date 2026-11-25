@@ -21,6 +21,8 @@ struct HomeView: View {
     var onSeerrSeeAll: (SeerrListKind) -> Void = { _ in }
     /// My requests' See all.
     var onMyRequests: () -> Void = {}
+    /// A row's See all, with how much wider than usual its grid's posters are.
+    var onSeeAll: (SeeAll, Float) -> Void = { _, _ in }
 
     var body: some View {
         ZStack {
@@ -165,45 +167,40 @@ struct HomeView: View {
                 canDownload: state.canDownload,
                 onDownload: { model.download($0) },
                 onDownloadAction: { model.act($0, $1) },
-                title: continueBlock.title
+                title: continueBlock.title,
+                widthScale: CGFloat(continueBlock.look.size.scale)
             )
-        } else if block is HomeBlockRequests {
+        } else if let requestsBlock = block as? HomeBlockRequests {
             if let requests = seerr.state?.requests {
-                SeerrRowView(row: requests, onOpen: onOpenSeerr, onSeeAll: onMyRequests).transition(.opacity)
+                SeerrRowView(row: requests, onOpen: onOpenSeerr, onSeeAll: onMyRequests, widthScale: CGFloat(requestsBlock.look.size.scale))
+                    .transition(.opacity)
             }
         } else if let discover = block as? HomeBlockDiscover {
-            seerrDiscover(discover.kind)
+            seerrDiscover(discover)
         } else if block is HomeBlockPlaceholder {
             // Until the libraries are known two grey rows hold the place, so the rows that replace them don't push the rows below.
             RowPlaceholder()
             RowPlaceholder()
         } else if let rowBlock = block as? HomeBlockRow {
-            mediaRow(rowBlock.row)
+            mediaRow(rowBlock.row, state: state)
         }
     }
 
-    private func mediaRow(_ row: MediaRow) -> some View {
+    private func mediaRow(_ row: MediaRow, state: HomeUiState) -> some View {
         MediaRowView(
             row: row,
             onOpen: onOpen,
-            onSeeAll: { seeAll in
-                if let library = seeAll as? SeeAllLibrary {
-                    onOpen(library.library)
-                } else if let genre = seeAll as? SeeAllGenre {
-                    onOpenList(genre.filter)
-                } else if seeAll is SeeAllMyList {
-                    onOpenList(HomeFilterMyList.shared)
-                }
-            },
-            onRetry: { model.retryRow(row.id) }
+            onSeeAll: { onSeeAll($0, row.look.grid.scale) },
+            onRetry: { model.retryRow(row.id) },
+            downloadedIds: state.downloadedIds
         )
         .transition(.opacity)
     }
 
     @ViewBuilder
-    private func seerrDiscover(_ kind: SeerrListKind) -> some View {
-        if let row = seerr.state?.discover.first(where: { $0.kind == kind }) {
-            SeerrRowView(row: row, onOpen: onOpenSeerr, onSeeAll: { onSeerrSeeAll(kind) })
+    private func seerrDiscover(_ block: HomeBlockDiscover) -> some View {
+        if let row = seerr.state?.discover.first(where: { $0.kind == block.kind }) {
+            SeerrRowView(row: row, onOpen: onOpenSeerr, onSeeAll: { onSeerrSeeAll(block.kind) }, widthScale: CGFloat(block.look.size.scale))
                 .transition(.opacity)
         }
     }

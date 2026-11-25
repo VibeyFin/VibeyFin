@@ -134,6 +134,7 @@ private fun otherPages(values: SettingsValues): List<SettingsPage> = listOf(
     speedsPage(values),
     homeGenresPage(values),
     homeRowsPage(values),
+    homeRowPage(values),
     featuredPage(values),
     subtitleStylePage(values),
     thisDevicePage(values),

@@ -1,10 +1,19 @@
 package app.vibeyfin.ui.settings
 
+import app.vibeyfin.domain.CardSize
 import app.vibeyfin.domain.FilterOption
+import app.vibeyfin.domain.GridDensity
 import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.RowArtwork
+import app.vibeyfin.domain.RowLook
+import app.vibeyfin.domain.RowLookOffer
+import app.vibeyfin.i18n.Formats
 import app.vibeyfin.ui.common.Strings
+import app.vibeyfin.ui.home.CardMarks
+import app.vibeyfin.ui.home.WIDE_CARD_SCALE
+import app.vibeyfin.ui.home.scale
 import app.vibeyfin.ui.seerr.SeerrListKind
 import app.vibeyfin.ui.seerr.homeRowId
 import app.vibeyfin.ui.seerr.title
@@ -20,7 +29,36 @@ data class HomeSettingsValues(
     val genres: List<FilterOption>? = null,
     /** Home's rows as the profile arranged them, for the Home rows page. */
     val rows: List<HomeRowEntry> = emptyList(),
+    /** The row whose own page is open; null before one is. */
+    val row: HomeRowLookEntry? = null,
 )
+
+/** The row a row's own page is about: its [title], its [look], and what the page [offer]s for it. */
+data class HomeRowLookEntry(val id: String, val title: String, val look: RowLook, val offer: RowLookOffer) {
+    /** The preview's sample cards are wide: Continue watching's always are, other rows' when their artwork is. */
+    val previewWide: Boolean get() = offer == RowLookOffer.SizeAndCount || (offer == RowLookOffer.Everything && look.artwork != RowArtwork.Poster)
+
+    /** The sample cards' width as a share of a medium poster's. */
+    val previewWidthScale: Float get() = look.size.scale * if (previewWide) WIDE_CARD_SCALE else 1f
+
+    /** What the preview's sample card at [index] shows, so each mark the row shows appears on one of them. */
+    fun previewMarks(index: Int): CardMarks = when (offer) {
+        RowLookOffer.Everything -> CardMarks(
+            showsTitle = look.titles,
+            progress = PREVIEW_PROGRESS.takeIf { look.progress && index == 0 },
+            watched = look.watched && index == 1,
+            downloaded = look.downloaded && index == 0,
+            rating = Strings.ratingTag(PREVIEW_RATING).takeIf { look.rating },
+        )
+
+        RowLookOffer.SizeAndCount -> CardMarks(showsTitle = true, progress = PREVIEW_PROGRESS, watched = false, downloaded = false, rating = null)
+
+        RowLookOffer.SizeOnly -> CardMarks(showsTitle = true, progress = null, watched = false, downloaded = false, rating = null)
+    }
+}
+
+private const val PREVIEW_PROGRESS: Float = 0.45f
+private const val PREVIEW_RATING: Double = 7.8
 
 /**
  * One row of the Home rows page: its [title] (the profile's [name], or the default), whether it is [shown], and what its menu offers.
@@ -178,3 +216,79 @@ private fun genreRowOptions(): List<SettingOption> = ProfileSettings.HOME_GENRE_
 
     SettingOption(value, label)
 }
+
+/** One row's look: its artwork, size, count and See all grid, and what its cards show, under a preview each app draws. */
+fun homeRowPage(v: SettingsValues): SettingsPage {
+    val row: HomeRowLookEntry? = v.home.row
+    val look: RowLook = row?.look ?: RowLook()
+    val offer: RowLookOffer? = row?.offer
+    val shown: Boolean = v.hasProfile && offer != null
+    val everything: Boolean = shown && offer == RowLookOffer.Everything
+    val counted: Boolean = shown && offer != RowLookOffer.SizeOnly
+
+    return SettingsPage(
+        SettingsPageId.HomeRow,
+        row?.title ?: Strings.homeRowsTitle,
+        listOf(
+            SettingsSection(title = null, footer = null, items = listOf(CustomItem(SettingKey.HomeRowPreview, Strings.homeRowPreview, kind = CustomKind.RowLookPreview, visible = shown))),
+            SettingsSection(
+                Strings.homeRowArtwork,
+                footer = Strings.homeRowArtworkFooter,
+                items = listOf(ChoiceItem(SettingKey.RowArtwork, Strings.homeRowArtwork, value = look.artwork.ordinal, options = artworkOptions(), asPage = true, visible = everything)),
+            ),
+            SettingsSection(
+                title = null,
+                footer = null,
+                items = listOf(
+                    ChoiceItem(SettingKey.RowCardSize, Strings.homeRowCardSize, value = look.size.ordinal, options = sizeOptions(), visible = shown),
+                    ChoiceItem(SettingKey.RowCount, Strings.homeRowCount, value = look.count, options = countOptions(), visible = counted),
+                    ChoiceItem(SettingKey.RowGrid, Strings.homeRowGrid, value = look.grid.ordinal, options = gridOptions(), visible = everything),
+                ),
+            ),
+            SettingsSection(
+                Strings.homeRowOnCards,
+                footer = null,
+                items = listOf(
+                    ToggleItem(SettingKey.RowTitles, Strings.homeRowTitles, checked = look.titles, visible = everything),
+                    ToggleItem(SettingKey.RowProgress, Strings.homeRowProgress, checked = look.progress, visible = everything),
+                    ToggleItem(SettingKey.RowWatched, Strings.homeRowWatched, checked = look.watched, visible = everything),
+                    ToggleItem(SettingKey.RowDownloaded, Strings.homeRowDownloaded, checked = look.downloaded, visible = everything),
+                    ToggleItem(SettingKey.RowRating, Strings.homeRowRating, checked = look.rating, visible = everything),
+                ),
+            ),
+            SettingsSection(title = null, footer = null, items = listOf(ActionItem(SettingKey.ResetHomeRow, Strings.homeRowReset, visible = shown))),
+        ),
+    )
+}
+
+private fun artworkOptions(): List<SettingOption> = RowArtwork.entries.map { artwork ->
+    val label: String = when (artwork) {
+        RowArtwork.Poster -> Strings.homeRowArtworkPoster
+        RowArtwork.Landscape -> Strings.homeRowArtworkLandscape
+        RowArtwork.Thumb -> Strings.homeRowArtworkThumb
+    }
+
+    SettingOption(artwork.ordinal, label)
+}
+
+private fun sizeOptions(): List<SettingOption> = CardSize.entries.map { size ->
+    val label: String = when (size) {
+        CardSize.Small -> Strings.homeRowSizeSmall
+        CardSize.Medium -> Strings.homeRowSizeMedium
+        CardSize.Large -> Strings.homeRowSizeLarge
+    }
+
+    SettingOption(size.ordinal, label)
+}
+
+private fun gridOptions(): List<SettingOption> = GridDensity.entries.map { grid ->
+    val label: String = when (grid) {
+        GridDensity.Compact -> Strings.homeRowGridCompact
+        GridDensity.Standard -> Strings.homeRowGridStandard
+        GridDensity.Large -> Strings.homeRowGridLarge
+    }
+
+    SettingOption(grid.ordinal, label)
+}
+
+private fun countOptions(): List<SettingOption> = RowLook.COUNT_CHOICES.map { SettingOption(it, Formats.current.integer(it.toLong())) }

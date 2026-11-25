@@ -19,7 +19,8 @@ fun rootPage(v: SettingsValues, others: List<SettingsPage> = emptyList()): Setti
 private fun searchSections(query: String, root: List<SettingsSection>, others: List<SettingsPage>): List<SettingsSection> {
     val paths: Map<SettingsPageId, String> = pagePaths(root, others)
     val found: List<SettingsSection> = others
-        .filter { !it.sheet }
+        // A row's own page is about whichever row was opened last, so it is no place to send a search
+        .filter { !it.sheet && it.id != SettingsPageId.HomeRow }
         .sortedBy { page -> paths[page.id] ?: page.title }
         .mapNotNull { page -> matching(paths[page.id] ?: page.title, page.sections.flatMap { it.items }, query) }
 

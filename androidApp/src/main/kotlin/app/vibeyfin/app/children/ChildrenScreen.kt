@@ -60,6 +60,7 @@ import app.vibeyfin.app.downloads.DownloadConfirmDialog
 import app.vibeyfin.app.downloads.RemoveConfirmDialog
 import app.vibeyfin.app.downloads.rememberDownloadNotificationPermission
 import app.vibeyfin.app.navigation.LocalBottomBarPadding
+import app.vibeyfin.app.navigation.LocalGridScale
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.pageInsetsPadding
 import app.vibeyfin.app.theme.screenMargin
@@ -154,7 +155,7 @@ fun ChildrenScreen(
     val pinned = controls != null
     val collectionPage = state.collection != null || collectionHint
     val wideScreen: Boolean = LocalConfiguration.current.screenWidthDp >= 600
-    val tileMinWidth: Dp = posterMinWidth(isRoot, wideScreen)
+    val tileMinWidth: Dp = posterMinWidth(isRoot, wideScreen) * LocalGridScale.current
     val tiles: Int = placeholderGridCount(tileMinWidth, MediaAspect.POSTER, screenMargin())
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -326,7 +327,7 @@ private fun ItemGrid(
         state = gridState,
         // The old list stays, dimmed, until the new one is in: nothing jumps
         modifier = Modifier.fillMaxSize().alpha(if (state.refreshing) 0.45f else 1f),
-        columns = GridCells.Adaptive(posterMinWidth(isRoot, wide)),
+        columns = GridCells.Adaptive(posterMinWidth(isRoot, wide) * LocalGridScale.current),
         verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s4),
         horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
         contentPadding = PaddingValues(bottom = LocalBottomBarPadding.current),

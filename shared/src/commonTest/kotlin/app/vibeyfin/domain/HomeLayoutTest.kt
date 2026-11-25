@@ -62,6 +62,27 @@ class HomeLayoutTest {
     }
 
     @Test
+    fun aRowsLookIsSavedWithItAndTodaysLookIsNotWrittenOut() {
+        val look = RowLook(artwork = RowArtwork.Thumb, size = CardSize.Large, count = 50, grid = GridDensity.Compact, titles = false, rating = true)
+        val rows: List<HomeRowSetting> = HomeLayout.setLook(available.map { HomeRowSetting(it) }, HomeLayout.MY_LIST, look)
+
+        val saved: String = HomeLayout.serialize(rows)
+
+        assertEquals(look, HomeLayout.parse(saved).single { it.id == HomeLayout.MY_LIST }.look)
+        assertEquals(RowLook(), HomeLayout.parse(saved).single { it.id == HomeLayout.CONTINUE }.look)
+        assertEquals(1, Regex("look").findAll(saved).count())
+    }
+
+    @Test
+    fun eachRowOffersWhatItCanShow() {
+        assertEquals(RowLookOffer.SizeAndCount, rowLookOffer(HomeLayout.CONTINUE))
+        assertEquals(RowLookOffer.SizeOnly, rowLookOffer(HomeLayout.TRENDING))
+        assertEquals(RowLookOffer.SizeOnly, rowLookOffer(HomeLayout.REQUESTS))
+        assertEquals(RowLookOffer.Everything, rowLookOffer("latest:movies"))
+        assertEquals(RowLookOffer.Everything, rowLookOffer(HomeLayout.GENRES))
+    }
+
+    @Test
     fun brokenTextReadsAsNothingSaved() {
         assertEquals(emptyList(), HomeLayout.parse("{not json"))
     }

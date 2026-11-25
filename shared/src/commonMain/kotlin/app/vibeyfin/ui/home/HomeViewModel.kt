@@ -9,6 +9,7 @@ import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.Download
 import app.vibeyfin.domain.DownloadRepository
+import app.vibeyfin.domain.DownloadState
 import app.vibeyfin.domain.DownloadTarget
 import app.vibeyfin.domain.FilterOption
 import app.vibeyfin.domain.FilterSet
@@ -20,6 +21,7 @@ import app.vibeyfin.domain.OfflineMode
 import app.vibeyfin.domain.PageSort
 import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.SearchHistory
 import app.vibeyfin.domain.WatchChanges
 import app.vibeyfin.domain.WatchRepository
@@ -132,6 +134,9 @@ data class HomeUiState(
     val removePrompt: RemovePrompt? = null,
 ) {
     val actionLabel: String get() = if (canUndo) Strings.undo else Strings.tryAgain
+
+    /** The titles downloaded in full, for the downloaded mark on a row's cards. */
+    val downloadedIds: Set<String> get() = downloads.filterValues { it.state == DownloadState.Done }.keys
 }
 
 /**
@@ -166,6 +171,8 @@ sealed interface HeroNav {
 // How many recently added titles, and how many favourites, the hero is picked from.
 private const val HERO_CANDIDATES = 40
 private const val MILLIS_PER_SECOND = 1_000L
+
+private fun rowCounts(stored: String?): Map<String, Int> = HomeLayout.parse(stored.orEmpty()).associate { it.id to it.look.count }
 
 // Back online, Home is read again at once and then after each of these, until the server answers.
 private val BACK_ONLINE_WAITS: List<Duration> = listOf(1.seconds, 2.seconds, 4.seconds, 8.seconds)
@@ -453,6 +460,10 @@ class HomeViewModel(
                 }
             }
         }
+        // A row set to hold more or fewer titles is read again.
+        viewModelScope.launch {
+            profileSettings.homeRowLayout.map(::rowCounts).distinctUntilChanged().drop(1).collect { onRefresh() }
+        }
         // Back online after being offline: everything is read again, and again until the server answers, since a network that has just
         // come back often can't reach it yet.
         viewModelScope.launch {
@@ -679,7 +690,7 @@ class HomeViewModel(
     // True when the server answered.
     private suspend fun loadContinue(first: Boolean): Boolean {
         if (first) continueRow.value = ContinueSource(loading = true)
-        val result = watch.continueWatching()
+        val result = watch.continueWatching(rowCount(HomeLayout.CONTINUE))
         continueLoadedAt = clock.now()
         continueAnswered.value = true
         when (result) {
@@ -717,7 +728,7 @@ class HomeViewModel(
     }
 
     private suspend fun loadLatest(lib: MediaItem, quiet: Boolean) {
-        val result = library.latest(lib.id, hideWatched = profileSettings.hidesWatchedInRows())
+        val result = library.latest(lib.id, limit = rowCount(latestId(lib)), hideWatched = profileSettings.hidesWatchedInRows())
         latestRows.updateRow(latestId(lib)) { row ->
             when (result) {
                 is ApiResult.Success -> row.copy(items = result.value, loading = false, error = null)
@@ -758,7 +769,7 @@ class HomeViewModel(
     }
 
     private suspend fun loadGenreRow(filter: HomeFilter.Genre, quiet: Boolean) {
-        val result = library.filteredPage(filter, FilterSet(sort = PageSort.Rating, watched = WatchedFilter.Unwatched.takeIf { profileSettings.hidesWatchedInRows() }), limit = LibraryRepository.ROW_LIMIT)
+        val result = library.filteredPage(filter, FilterSet(sort = PageSort.Rating, watched = WatchedFilter.Unwatched.takeIf { profileSettings.hidesWatchedInRows() }), limit = rowCount(HomeLayout.GENRES))
         genreRows.updateRow(genreId(filter)) { row ->
             when (result) {
                 is ApiResult.Success -> row.copy(items = result.value.items, loading = false, error = null)
@@ -848,7 +859,7 @@ class HomeViewModel(
 
     // What is on My List, newest additions first; the row is hidden while it is empty.
     private suspend fun loadMyList(quiet: Boolean) {
-        val result = library.filteredPage(HomeFilter.MyList, FilterSet(sort = PageSort.Added), limit = LibraryRepository.ROW_LIMIT)
+        val result = library.filteredPage(HomeFilter.MyList, FilterSet(sort = PageSort.Added), limit = rowCount(HomeLayout.MY_LIST))
         myListRow.update { row ->
             val base = row ?: RowSource(MY_LIST_ID, SeeAll.MyList)
             when (result) {
@@ -883,6 +894,9 @@ class HomeViewModel(
     private fun failed(row: RowSource, error: ApiError, quiet: Boolean): RowSource = if (quiet && row.items.isNotEmpty()) row.copy(loading = false) else row.copy(items = emptyList(), loading = false, error = error)
 
     private fun latestId(lib: MediaItem) = HomeLayout.latest(lib.id)
+
+    // How many titles row [id] holds, as the profile set its look.
+    private suspend fun rowCount(id: String): Int = rowCounts(profileSettings.homeRowLayout.first())[id] ?: RowLook.DEFAULT_COUNT
 
     private fun genreId(filter: HomeFilter.Genre) = "genre:${filter.id}"
 

@@ -4,6 +4,8 @@ import app.vibeyfin.domain.HomeFilter
 import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.RowArtwork
+import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.testing.ConnectionRefused
@@ -194,6 +196,20 @@ class HomeRowsViewModelTest {
             listOf("genre:g-drama", "genre:g-thriller", "genre:g-action", HomeLayout.MY_LIST, "latest:lib-m", HomeLayout.REQUESTS, *HomeLayout.DISCOVER_ROWS.toTypedArray()),
             state.layout.keys(),
         )
+    }
+
+    @Test
+    fun eachRowAsksForAsManyTitlesAsItsLookHoldsAndCarriesItsLook() = runTest {
+        server()
+        val look = RowLook(count = 50, artwork = RowArtwork.Thumb)
+        app.profileSettings.setHomeRowLayout(listOf(HomeRowSetting("latest:lib-m", look = look), HomeRowSetting(HomeLayout.GENRES, look = RowLook(count = 10))))
+
+        val state = viewModel().uiState.first { it.rows.size == 7 && it.rows.none { row -> row.loading } }
+
+        assertEquals("50", app.jellyfin.requestsTo("GET", "/Items/Latest").single { it.query["parentId"] == "lib-m" }.query["limit"])
+        assertEquals("20", app.jellyfin.requestsTo("GET", "/Items/Latest").single { it.query["parentId"] == "lib-s" }.query["limit"])
+        assertEquals(look, state.layout.filterIsInstance<HomeBlock.Row>().single { it.row.id == "latest:lib-m" }.row.look)
+        assertEquals(setOf(RowLook(count = 10)), state.layout.filterIsInstance<HomeBlock.Row>().filter { it.row.seeAll is SeeAll.Genre }.map { it.row.look }.toSet())
     }
 
     @Test

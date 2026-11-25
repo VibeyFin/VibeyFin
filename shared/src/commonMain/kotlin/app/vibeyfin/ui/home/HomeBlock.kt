@@ -2,6 +2,7 @@ package app.vibeyfin.ui.home
 
 import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.HomeRowSetting
+import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.seerr.SeerrListKind
@@ -12,18 +13,18 @@ sealed interface HomeBlock {
     /** Tells the blocks apart for the screens' lists. */
     val key: String
 
-    /** Continue watching, under its [title] (the profile's own name for it, or the default). */
-    data class ContinueWatching(val title: String) : HomeBlock {
+    /** Continue watching, under its [title] (the profile's own name for it, or the default), its cards as [look] says. */
+    data class ContinueWatching(val title: String, val look: RowLook = RowLook()) : HomeBlock {
         override val key: String get() = HomeLayout.CONTINUE
     }
 
     /** Seerr's row of the profile's own requests, when Seerr is set up; the screen draws it from Seerr's own state. */
-    data object Requests : HomeBlock {
+    data class Requests(val look: RowLook = RowLook()) : HomeBlock {
         override val key: String get() = HomeLayout.REQUESTS
     }
 
     /** One of Seerr's discover rows, when Seerr is set up; the screen draws it from Seerr's own state. */
-    data class Discover(val kind: SeerrListKind) : HomeBlock {
+    data class Discover(val kind: SeerrListKind, val look: RowLook = RowLook()) : HomeBlock {
         override val key: String get() = kind.homeRowId
     }
 
@@ -46,17 +47,19 @@ internal fun homeBlocks(arranged: List<HomeRowSetting>, rows: List<MediaRow>, lo
 
     return arranged.filterNot { it.hidden }.flatMap { setting ->
         when (setting.id) {
-            HomeLayout.CONTINUE -> listOf(HomeBlock.ContinueWatching(setting.name ?: Strings.continueWatching))
-            HomeLayout.REQUESTS -> listOf(HomeBlock.Requests)
-            in HomeLayout.DISCOVER_ROWS -> SeerrListKind.entries.filter { it.homeRowId == setting.id }.map { HomeBlock.Discover(it) }
-            HomeLayout.GENRES -> rows.filter { it.seeAll is SeeAll.Genre }.map { HomeBlock.Row(it) }
+            HomeLayout.CONTINUE -> listOf(HomeBlock.ContinueWatching(setting.name ?: Strings.continueWatching, setting.look))
+            HomeLayout.REQUESTS -> listOf(HomeBlock.Requests(setting.look))
+            in HomeLayout.DISCOVER_ROWS -> SeerrListKind.entries.filter { it.homeRowId == setting.id }.map { HomeBlock.Discover(it, setting.look) }
+            HomeLayout.GENRES -> rows.filter { it.seeAll is SeeAll.Genre }.map { HomeBlock.Row(it.copy(look = setting.look)) }
             HomeLayout.MY_LIST -> if (placeholder) listOf(HomeBlock.Placeholder) else named(rows, setting)
             else -> named(rows, setting)
         }
     }
 }
 
-private fun named(rows: List<MediaRow>, setting: HomeRowSetting): List<HomeBlock> = rows.filter { it.id == setting.id }.map { row -> HomeBlock.Row(setting.name?.let { row.copy(title = it) } ?: row) }
+private fun named(rows: List<MediaRow>, setting: HomeRowSetting): List<HomeBlock> = rows.filter { it.id == setting.id }.map { row ->
+    HomeBlock.Row(row.copy(title = setting.name ?: row.title, look = setting.look))
+}
 
 /** The libraries that get a Recently added row on Home: those that hold video, the first [MAX_LATEST_ROWS]. */
 fun homeLibraryRows(libraries: List<MediaItem>): List<MediaItem> = libraries.filter { it.holdsVideo }.take(MAX_LATEST_ROWS)

@@ -19,6 +19,7 @@ struct ContinueCardTile: View {
     var canDownload = false
     var onDownload: () -> Void = {}
     var onDownloadAction: (DownloadAction) -> Void = { _ in }
+    var widthScale: CGFloat = 1
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
@@ -65,7 +66,7 @@ struct ContinueCardTile: View {
                 }
             }
         }
-        .frame(width: Size.thumbWidth, alignment: .leading)
+        .frame(width: Size.thumbWidth * widthScale, alignment: .leading)
         // Long press on the picture: the same actions as the "…".
         .contextMenu {
             if showsMenu {
@@ -147,6 +148,7 @@ struct ContinueRowView: View {
     var onDownloadAction: (String, DownloadAction) -> Void = { _, _ in }
     /// The row's title: the profile's own name for it, or the default.
     var title: String = Strings.shared.continueWatching
+    var widthScale: CGFloat = 1
 
     var body: some View {
         // Nothing to show (it came back empty): no title and no gap, like any other row.
@@ -179,7 +181,8 @@ struct ContinueRowView: View {
                                 download: downloads[card.id],
                                 canDownload: canDownload,
                                 onDownload: { onDownload(card.id) },
-                                onDownloadAction: { onDownloadAction(card.id, $0) }
+                                onDownloadAction: { onDownloadAction(card.id, $0) },
+                                widthScale: widthScale
                             )
                         }
                     }

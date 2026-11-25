@@ -363,7 +363,7 @@ shows a short value only when one value sums up its page.
 - **Watching**: **Player** (Seeking, Autoplay, Speed and resume, Picture and controls, Gestures and screen, Buffering, then Reset
   player settings), **Audio and subtitles** (languages, when subtitles show, Remember tracks, then **Subtitle style** with its
   preview), **Streaming quality** (its value: the cap, "Maximum").
-- **Home and look**: **Featured** (its value: how many titles), **Home rows** (the drag-to-reorder list, the genre rows, watched
+- **Home and look**: **Featured** (its value: how many titles), **Home rows** (the drag-to-reorder list, each row opening its own look page, the genre rows, watched
   titles), **Theme** (its value: the theme's name).
 - **Notifications** (its value: On or Off) and **Downloads** (mobile data, storage limit, delete files).
 - **Plugins**: **Seerr** (its value: where the profile stands with Seerr).

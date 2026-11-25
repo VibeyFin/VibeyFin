@@ -3,9 +3,44 @@ package app.vibeyfin.domain
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** One row of Home as the profile arranged it: shown or [hidden], and its own [name] instead of the default title. */
+/** One row of Home as the profile arranged it: shown or [hidden], its own [name] instead of the default title, and its [look]. */
 @Serializable
-data class HomeRowSetting(val id: String, val hidden: Boolean = false, val name: String? = null)
+data class HomeRowSetting(val id: String, val hidden: Boolean = false, val name: String? = null, val look: RowLook = RowLook())
+
+/** Which picture a row's cards show: the tall poster, the wide backdrop, or the wide Thumb (which often carries the title's logo). */
+@Serializable
+enum class RowArtwork { Poster, Landscape, Thumb }
+
+@Serializable
+enum class CardSize { Small, Medium, Large }
+
+/** How many posters fit across the row's See all page. */
+@Serializable
+enum class GridDensity { Compact, Standard, Large }
+
+/** How a row of Home looks; each value's default is today's Home. */
+@Serializable
+data class RowLook(
+    val artwork: RowArtwork = RowArtwork.Poster,
+    val size: CardSize = CardSize.Medium,
+    val count: Int = DEFAULT_COUNT,
+    val grid: GridDensity = GridDensity.Standard,
+    val titles: Boolean = true,
+    val progress: Boolean = true,
+    val watched: Boolean = true,
+    val downloaded: Boolean = false,
+    val rating: Boolean = false,
+) {
+    companion object {
+        const val DEFAULT_COUNT: Int = 20
+
+        /** How many titles a row can hold. */
+        val COUNT_CHOICES: List<Int> = listOf(10, DEFAULT_COUNT, 30, 50)
+    }
+}
+
+/** What a row's own page offers: the library-like rows offer everything, Continue watching its size and count, Seerr's rows their size. */
+enum class RowLookOffer { Everything, SizeAndCount, SizeOnly }
 
 /**
  * The order of Home's rows, stored per profile as JSON. Rows are known by id: Continue watching, Seerr's own requests, My List,
@@ -99,6 +134,16 @@ object HomeLayout {
         if (row.id == id) row.copy(name = name.trim().ifEmpty { null }) else row
     }
 
+    /** [rows] with [id] looking as [look] says. */
+    fun setLook(rows: List<HomeRowSetting>, id: String, look: RowLook): List<HomeRowSetting> = rows.map { if (it.id == id) it.copy(look = look) else it }
+
     /** [rows] with [id] shown or hidden. */
     fun show(rows: List<HomeRowSetting>, id: String, shown: Boolean): List<HomeRowSetting> = rows.map { if (it.id == id) it.copy(hidden = !shown) else it }
+}
+
+/** What the page of Home's row [id] offers. */
+fun rowLookOffer(id: String): RowLookOffer = when (id) {
+    HomeLayout.CONTINUE -> RowLookOffer.SizeAndCount
+    in HomeLayout.SEERR_ROWS -> RowLookOffer.SizeOnly
+    else -> RowLookOffer.Everything
 }

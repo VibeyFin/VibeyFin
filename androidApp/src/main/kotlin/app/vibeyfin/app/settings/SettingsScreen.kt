@@ -104,7 +104,15 @@ fun SettingsRoute(
     val page = state.pages[pageId]
 
     if (!twoPane) LaunchedEffect(pageId, state.locked) { if (!state.locked) viewModel.onPageOpened(pageId) }
-    val homeRows = HomeRowsEditing(state.homeRows, viewModel::onMoveHomeRow, viewModel::onShowHomeRow, viewModel::onRenameHomeRow, viewModel::onReorderHomeRows)
+    val homeRows = HomeRowsEditing(
+        state.homeRows,
+        viewModel::onMoveHomeRow,
+        viewModel::onShowHomeRow,
+        viewModel::onRenameHomeRow,
+        viewModel::onReorderHomeRows,
+        viewModel::onOpenHomeRow,
+        state.homeRowLook,
+    )
 
     if (state.locked) {
         // Nothing of Settings shows until the PIN is right, or is found not needed; a spinner, so the wait never reads as an empty page
@@ -289,7 +297,14 @@ internal fun SettingsPageBody(
             } else if (themes != null) {
                 ThemePickerGrid(themes) { onChoose(themes.key, it) }
             } else if (homeRows != null && section.items.singleOrNull()?.let { it is CustomItem && it.kind == CustomKind.HomeRowsEditor } == true) {
-                SectionCard { HomeRowsEditor(homeRows) }
+                SectionCard {
+                    HomeRowsEditor(homeRows) { id ->
+                        homeRows.onOpenRow(id)
+                        onOpen(LinkItem(SettingKey.HomeRowsEditor, page.title, target = SettingsPageId.HomeRow))
+                    }
+                }
+            } else if (section.items.singleOrNull()?.let { it is CustomItem && it.kind == CustomKind.RowLookPreview } == true) {
+                homeRows?.look?.let { RowLookPreview(it) }
             } else {
                 SectionCard {
                     section.items.forEach { item ->
@@ -366,8 +381,8 @@ private fun ItemRow(
 
             CustomKind.PinDots -> PinDotsItemRow(item.title, item.help)
 
-            // Drawn above as a section of its own, with the rows it needs
-            CustomKind.HomeRowsEditor -> Unit
+            // Drawn above as sections of their own, with what they need
+            CustomKind.HomeRowsEditor, CustomKind.RowLookPreview -> Unit
         }
     }
 }

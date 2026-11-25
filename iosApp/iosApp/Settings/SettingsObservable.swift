@@ -99,6 +99,10 @@ final class SettingsObservable: ObservableObject {
         model.onRenameHomeRow(id: id, name: name)
     }
 
+    func openHomeRow(_ id: String) {
+        model.onOpenHomeRow(id: id)
+    }
+
     func rowId(_ item: SettingItem) -> String {
         model.rowId(item: item)
     }

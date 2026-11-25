@@ -38,6 +38,7 @@ struct SeerrRowView: View {
     let row: SeerrRow
     let onOpen: (SeerrTitle) -> Void
     let onSeeAll: () -> Void
+    var widthScale: CGFloat = 1
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s3) {
@@ -53,7 +54,7 @@ struct SeerrRowView: View {
             }
             .screenMargin()
             if row.loading {
-                SkeletonRow(tileWidth: 112) { SeerrPosterTile(title: Placeholders.shared.seerrTitle) }
+                SkeletonRow(tileWidth: 112 * widthScale) { SeerrPosterTile(title: Placeholders.shared.seerrTitle) }
             } else {
                 HorizontalRow {
                     LazyHStack(alignment: .top, spacing: Space.s3) {
@@ -64,7 +65,7 @@ struct SeerrRowView: View {
                                 meta: row.showsDates ? Strings.shared.seerrReleaseDay(date: title.releaseDate) : nil,
                                 plainInLibrary: row.kind != nil
                             )
-                            .frame(width: 112)
+                            .frame(width: 112 * widthScale)
                         }
                     }
                 }

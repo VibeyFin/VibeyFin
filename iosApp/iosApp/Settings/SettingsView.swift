@@ -12,6 +12,8 @@ struct SettingsPageView: View {
     var selection: Binding<SettingKey?>?
     /// The page open as a picker sheet over this one (a language list), if any.
     @State private var sheetPage: SettingsPageId?
+    /// A row of the Home rows page was tapped and its own page opens over this one.
+    @State private var openingRow = false
 
     var body: some View {
         let page = model.page(pageId)
@@ -42,6 +44,7 @@ struct SettingsPageView: View {
             model.start()
             model.pageOpened(pageId)
         }
+        .navigationDestination(isPresented: $openingRow) { SettingsPageView(pageId: .homerow, model: model, onExit: onExit) }
         // A language was picked from the sheet: it closes.
         .onChange(of: model.state?.closePage) { _, page in
             guard let page, page == sheetPage else { return }
@@ -120,9 +123,16 @@ struct SettingsPageView: View {
         let items = model.items(of: section)
         if let editor = items.first as? CustomItem, items.count == 1, editor.kind == .homerowseditor {
             Section {
-                HomeRowsEditor(rows: model.state?.homeRows ?? [], model: model)
+                HomeRowsEditor(rows: model.state?.homeRows ?? [], model: model) { id in
+                    model.openHomeRow(id)
+                    openingRow = true
+                }
             } footer: {
                 if let footer = section.footer { Text(footer) }
+            }
+        } else if let preview = items.first as? CustomItem, items.count == 1, preview.kind == .rowlookpreview {
+            if let entry = model.state?.homeRowLook {
+                Section { RowLookPreview(entry: entry) }
             }
         } else if let themes = items.first as? ChoiceItem, items.count == 1, themes.themePreviews {
             Section {

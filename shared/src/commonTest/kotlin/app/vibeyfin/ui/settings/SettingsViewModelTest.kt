@@ -13,6 +13,8 @@ import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.PinResult
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.RowArtwork
+import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.ServerRepository
 import app.vibeyfin.domain.SubtitleMode
@@ -946,6 +948,50 @@ class SettingsViewModelTest {
         assertFalse(rows.last().canRename)
         assertTrue(rows.all { it.shown })
     }
+
+    @Test
+    fun `a rows own page shows its look and each change is saved to that row alone`() = runTest {
+        homeRowsServer()
+        val viewModel = viewModel()
+        viewModel.homeRowEntries { it.size == 4 }
+
+        viewModel.onOpenHomeRow("latest:lib-m")
+        val page = viewModel.uiState.first { it.pages[SettingsPageId.HomeRow]?.title == Strings.recentlyAddedIn("Movies") }.pages.getValue(SettingsPageId.HomeRow)
+        assertEquals(RowArtwork.Poster.ordinal, (page.item(SettingKey.RowArtwork) as ChoiceItem).value)
+
+        viewModel.onChoose(SettingKey.RowArtwork, RowArtwork.Thumb.ordinal)
+        viewModel.onChoose(SettingKey.RowCount, 50)
+        viewModel.onToggle(SettingKey.RowRating, true)
+
+        val saved = savedLook("latest:lib-m") { it.rating }
+        assertEquals(RowLook(artwork = RowArtwork.Thumb, count = 50, rating = true), saved)
+        assertEquals(RowLook(), savedLook(HomeLayout.MY_LIST) { true })
+        assertEquals(RowLook(artwork = RowArtwork.Thumb, count = 50, rating = true), viewModel.uiState.first { it.homeRowLook?.look?.rating == true }.homeRowLook?.look)
+
+        viewModel.onAction(SettingKey.ResetHomeRow)
+        assertEquals(RowLook(), savedLook("latest:lib-m") { !it.rating })
+    }
+
+    @Test
+    fun `continue watchings page offers its size and count and seerrs rows their size`() = runTest {
+        homeRowsServer()
+        val viewModel = viewModel()
+        viewModel.homeRowEntries { it.size == 4 }
+
+        viewModel.onOpenHomeRow(HomeLayout.CONTINUE)
+        val page = viewModel.uiState.first { it.pages[SettingsPageId.HomeRow]?.title == Strings.continueWatching }.pages.getValue(SettingsPageId.HomeRow)
+
+        assertEquals(
+            listOf(SettingKey.HomeRowPreview, SettingKey.RowCardSize, SettingKey.RowCount, SettingKey.ResetHomeRow),
+            page.visibleOnly().sections.flatMap { it.items }.map { it.key },
+        )
+    }
+
+    private suspend fun savedLook(id: String, until: (RowLook) -> Boolean): RowLook = app.profileSettings.homeRowLayout
+        .first { stored -> HomeLayout.parse(stored.orEmpty()).firstOrNull { it.id == id }?.look?.let(until) ?: until(RowLook()) }
+        .let { stored -> HomeLayout.parse(stored.orEmpty()).firstOrNull { it.id == id }?.look ?: RowLook() }
+
+    private fun SettingsPage.item(key: SettingKey): SettingItem = sections.flatMap { it.items }.first { it.key == key }
 
     @Test
     fun `moving hiding and renaming a row is saved for the profile and reset puts it back`() = runTest {

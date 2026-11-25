@@ -6,11 +6,13 @@ import app.vibeyfin.data.api.ApiResult
 import app.vibeyfin.dev.DevFlagToggle
 import app.vibeyfin.dev.DevFlags
 import app.vibeyfin.domain.AuthRepository
+import app.vibeyfin.domain.CardSize
 import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.DevicePreferences
 import app.vibeyfin.domain.DownloadRepository
 import app.vibeyfin.domain.FilterOption
+import app.vibeyfin.domain.GridDensity
 import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.Language
@@ -23,6 +25,8 @@ import app.vibeyfin.domain.ProfilePolicy
 import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.ProfileValues
+import app.vibeyfin.domain.RowArtwork
+import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.ServerRepository
@@ -33,6 +37,7 @@ import app.vibeyfin.domain.model.Account
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.domain.model.ProfileRef
 import app.vibeyfin.domain.model.Server
+import app.vibeyfin.domain.rowLookOffer
 import app.vibeyfin.i18n.AppLanguage
 import app.vibeyfin.i18n.Texts
 import app.vibeyfin.ui.common.KidsGuard
@@ -70,6 +75,8 @@ data class SettingsUiState(
     val confirmResetAll: Boolean = false,
     /** Home's rows for the Home rows page's editor ([CustomKind.HomeRowsEditor]), in the profile's order. */
     val homeRows: List<HomeRowEntry> = emptyList(),
+    /** The row whose own page is open, for its preview ([CustomKind.RowLookPreview]). */
+    val homeRowLook: HomeRowLookEntry? = null,
     /** The connected server's id, for the native app to open "Who's watching?" there after Switch profile or Sign out. Empty when disconnected. */
     val serverId: String = "",
     /** A kids profile is signed in; its pages leave out Advanced, Sign out and Notifications. */
@@ -125,6 +132,7 @@ class SettingsViewModel(
     private val confirmResetAll = MutableStateFlow(false)
     private val genres = MutableStateFlow<List<FilterOption>?>(null)
     private val homeLibraries = MutableStateFlow<List<MediaItem>>(emptyList())
+    private val openRow = MutableStateFlow<String?>(null)
     private var genreLoad: Job? = null
     private val pin = PinGate(pins, auth, viewModelScope)
     private val kidsGuard = KidsGuard(profileSettings)
@@ -218,6 +226,7 @@ class SettingsViewModel(
         live(confirmResetAll),
         live(genres),
         live(homeLibraries),
+        live(openRow),
         (devFlags?.toggleChanges ?: flowOf(emptyList<DevFlagToggle>())) to (devFlags?.toggles() ?: emptyList<DevFlagToggle>()),
     )
 
@@ -274,18 +283,7 @@ class SettingsViewModel(
             subtitleOpacity = settings[ProfileSettingDefinitions.SubtitleOpacity],
             subtitleBold = settings[ProfileSettingDefinitions.SubtitleBold],
             subtitlePosition = settings[ProfileSettingDefinitions.SubtitlePosition],
-            home = HomeSettingsValues(
-                heroSource = settings[ProfileSettingDefinitions.HeroSource],
-                heroHeight = settings[ProfileSettingDefinitions.HeroHeight],
-                heroAdvanceSeconds = settings[ProfileSettingDefinitions.HeroAdvanceSeconds],
-                genreIds = ProfileSettings.homeGenreIds(settings[ProfileSettingDefinitions.HomeGenreIds]),
-                genres = v[GENRES].cast(),
-                rows = homeRowEntries(
-                    arrangedHomeRows(settings[ProfileSettingDefinitions.HomeRowLayout], v[HOME_LIBRARIES].cast()),
-                    v[HOME_LIBRARIES].cast<List<MediaItem>>().associate { HomeLayout.latest(it.id) to it.title },
-                    seerr = seerrStatus(v[SEERR] as SeerrState) != null,
-                ),
-            ),
+            home = homeValues(settings, v),
             player = PlayerSettingsValues(
                 seekControls = settings[ProfileSettingDefinitions.SeekControls],
                 autoPlayNext = settings[ProfileSettingDefinitions.AutoPlayNext],
@@ -316,6 +314,7 @@ class SettingsViewModel(
             confirmPurgeDownloads = v[CONFIRM_PURGE_DOWNLOADS] as Boolean,
             confirmResetAll = v[CONFIRM_RESET_ALL] as Boolean,
             homeRows = values.home.rows,
+            homeRowLook = values.home.row,
             serverId = connected?.server?.id.orEmpty(),
             kidsProfile = kids == true,
             pinPrompt = v[PIN_PROMPT] as PinPrompt?,
@@ -406,6 +405,16 @@ class SettingsViewModel(
                     requestNotificationPermission.value = value
                 }
 
+                SettingKey.RowTitles -> editLook { it.copy(titles = value) }
+
+                SettingKey.RowProgress -> editLook { it.copy(progress = value) }
+
+                SettingKey.RowWatched -> editLook { it.copy(watched = value) }
+
+                SettingKey.RowDownloaded -> editLook { it.copy(downloaded = value) }
+
+                SettingKey.RowRating -> editLook { it.copy(rating = value) }
+
                 SettingKey.RememberTracks -> saveLanguages({ it.copy(rememberTracks = value) }) { languagePreferences.setRememberTracks(value) }
 
                 else -> Unit
@@ -449,6 +458,43 @@ class SettingsViewModel(
 
     /** Shows or hides Home's row [id]. */
     fun onShowHomeRow(id: String, shown: Boolean) = editHomeRows { HomeLayout.show(it, id, shown) }
+
+    private fun homeValues(settings: ProfileValues, v: List<Any?>): HomeSettingsValues {
+        val arranged: List<HomeRowSetting> = arrangedHomeRows(settings[ProfileSettingDefinitions.HomeRowLayout], v[HOME_LIBRARIES].cast())
+        val rowEntries: List<HomeRowEntry> = homeRowEntries(
+            arranged,
+            v[HOME_LIBRARIES].cast<List<MediaItem>>().associate { HomeLayout.latest(it.id) to it.title },
+            seerr = seerrStatus(v[SEERR] as SeerrState) != null,
+        )
+
+        return HomeSettingsValues(
+            heroSource = settings[ProfileSettingDefinitions.HeroSource],
+            heroHeight = settings[ProfileSettingDefinitions.HeroHeight],
+            heroAdvanceSeconds = settings[ProfileSettingDefinitions.HeroAdvanceSeconds],
+            genreIds = ProfileSettings.homeGenreIds(settings[ProfileSettingDefinitions.HomeGenreIds]),
+            genres = v[GENRES].cast(),
+            rows = rowEntries,
+            row = (v[OPEN_ROW] as String?)?.let { id -> lookEntry(id, arranged, rowEntries) },
+        )
+    }
+
+    /** Home's row [id] was tapped on the Home rows page: its own page is about it from now. */
+    fun onOpenHomeRow(id: String) {
+        openRow.value = id
+    }
+
+    // A change to the look of the row whose page is open.
+    private fun editLook(change: (RowLook) -> RowLook) {
+        val id: String = openRow.value ?: return
+
+        editHomeRows { rows -> HomeLayout.setLook(rows, id, change(rows.firstOrNull { it.id == id }?.look ?: RowLook())) }
+    }
+
+    private fun lookEntry(id: String, arranged: List<HomeRowSetting>, entries: List<HomeRowEntry>): HomeRowLookEntry? {
+        val setting: HomeRowSetting = arranged.firstOrNull { it.id == id } ?: return null
+
+        return HomeRowLookEntry(id, entries.firstOrNull { it.id == id }?.title.orEmpty(), setting.look, rowLookOffer(id))
+    }
 
     /** Gives Home's row [id] its own [name]; a blank one goes back to the row's own title. */
     fun onRenameHomeRow(id: String, name: String) = editHomeRows { HomeLayout.rename(it, id, name) }
@@ -522,6 +568,14 @@ class SettingsViewModel(
                 // In gigabytes; 0 is no limit.
                 SettingKey.AppLanguage -> preferences.setAppLanguage(appLanguages.getOrNull(value - 1)?.tag)
 
+                SettingKey.RowArtwork -> RowArtwork.entries.getOrNull(value)?.let { artwork -> editLook { it.copy(artwork = artwork) } }
+
+                SettingKey.RowCardSize -> CardSize.entries.getOrNull(value)?.let { size -> editLook { it.copy(size = size) } }
+
+                SettingKey.RowCount -> if (value in RowLook.COUNT_CHOICES) editLook { it.copy(count = value) }
+
+                SettingKey.RowGrid -> GridDensity.entries.getOrNull(value)?.let { grid -> editLook { it.copy(grid = grid) } }
+
                 SettingKey.StorageLimit -> {
                     profileSettings.setStorageLimitMb(value * MB_PER_GB)
                     downloads.schedule()
@@ -548,6 +602,8 @@ class SettingsViewModel(
                 SettingKey.ResetPlayer -> profileSettings.resetPlayer()
 
                 SettingKey.ResetHomeRows -> profileSettings.resetHomeRowLayout()
+
+                SettingKey.ResetHomeRow -> editLook { RowLook() }
 
                 // A kids profile has no Reset all row; this keeps a stale tap from reaching it.
                 SettingKey.ResetAll -> if (!kidsGuard.isKidsProfile()) confirmResetAll.value = true
@@ -763,6 +819,7 @@ private const val APP_LANGUAGE = 19
 private const val CONFIRM_RESET_ALL = 21
 private const val GENRES = 22
 private const val HOME_LIBRARIES = 23
-private const val DEV_TOGGLES = 24
+private const val OPEN_ROW = 24
+private const val DEV_TOGGLES = 25
 
 private const val MB_PER_GB = 1_000L

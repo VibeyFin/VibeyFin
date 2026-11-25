@@ -110,6 +110,7 @@ import app.vibeyfin.domain.model.SeerrTitle
 import app.vibeyfin.ui.banner.AppBannerViewModel
 import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.home.HomeViewModel
+import app.vibeyfin.ui.home.SeeAll
 import app.vibeyfin.ui.item.Trailer
 import app.vibeyfin.ui.notifications.NotificationOpenViewModel
 import app.vibeyfin.ui.notifications.NotificationRoute
@@ -339,25 +340,31 @@ private fun NavGraphBuilder.details(navController: NavHostController, leave: (Ho
     sharedComposable<Children> { entry ->
         val route = entry.toRoute<Children>()
 
-        ChildrenRoute(
-            parentId = route.parentId,
-            title = route.title,
-            collectionHint = route.collection,
-            imageHint = route.imageUrl,
-            onBack = { navController.popBackStack() },
-            onOpen = open,
-            onOpenSeries = { seriesId -> navController.navigate(Item(seriesId)) },
-            onExit = leave,
-        )
+        CompositionLocalProvider(LocalGridScale provides route.gridScale) {
+            ChildrenRoute(
+                parentId = route.parentId,
+                title = route.title,
+                collectionHint = route.collection,
+                imageHint = route.imageUrl,
+                onBack = { navController.popBackStack() },
+                onOpen = open,
+                onOpenSeries = { seriesId -> navController.navigate(Item(seriesId)) },
+                onExit = leave,
+            )
+        }
     }
 
     sharedComposable<FilteredList> { entry ->
-        FilteredListRoute(
-            filter = entry.toRoute<FilteredList>().toFilter(),
-            onBack = { navController.popBackStack() },
-            onOpen = open,
-            onExit = leave,
-        )
+        val route = entry.toRoute<FilteredList>()
+
+        CompositionLocalProvider(LocalGridScale provides route.gridScale) {
+            FilteredListRoute(
+                filter = route.toFilter(),
+                onBack = { navController.popBackStack() },
+                onOpen = open,
+                onExit = leave,
+            )
+        }
     }
 
     sharedComposable<Item> { entry ->
@@ -634,6 +641,7 @@ private fun NavGraphBuilder.tabGraphs(
                     onPlay = { itemId -> navController.navigate(Player(itemId)) },
                     onDetails = { itemId -> navController.navigate(Item(itemId)) },
                     onOpenList = { navController.navigate(it.toRoute()) },
+                    onSeeAll = { target, gridScale -> navController.navigate(target.toRoute(gridScale)) },
                 )
             }
         }
@@ -796,3 +804,6 @@ private fun NavDestination.isInProfile() = !(hasRoute<Startup>() || hasRoute<Ser
 
 /** Whether the app is offline now, for the pages inside the nav graph, which is built once and must not capture it. */
 val LocalAppOffline: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+
+/** How much wider than usual a poster grid's smallest poster is: a Home row's See all sets it from the row's grid density. */
+val LocalGridScale: ProvidableCompositionLocal<Float> = compositionLocalOf { 1f }
