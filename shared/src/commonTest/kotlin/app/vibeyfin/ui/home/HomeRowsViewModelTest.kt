@@ -1,6 +1,7 @@
 package app.vibeyfin.ui.home
 
 import app.vibeyfin.domain.HomeFilter
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.testing.FakeServer
@@ -151,6 +152,27 @@ class HomeRowsViewModelTest {
     }
 
     @Test
+    fun theProfileCanChooseItsGenresAndTheirRowsFollowItsOrder() = runTest {
+        server()
+        app.profileSettings.setHomeGenreRows(ProfileSettings.HOME_GENRES_CHOSEN)
+        app.profileSettings.setHomeGenreIds("g-comedy,g-drama,g-gone")
+
+        val rows = viewModel().rowsLoaded(4)
+
+        assertEquals(listOf("Comedy", "Drama"), rows.filter { it.id.startsWith("genre:") }.map { it.title })
+    }
+
+    @Test
+    fun choosingGenresWithNoneChosenShowsNoGenreRows() = runTest {
+        server()
+        app.profileSettings.setHomeGenreRows(ProfileSettings.HOME_GENRES_CHOSEN)
+
+        val rows = viewModel().rowsLoaded(2)
+
+        assertTrue(rows.none { it.id.startsWith("genre:") })
+    }
+
+    @Test
     fun theProfileCanTurnTheGenreRowsOff() = runTest {
         server()
         app.profileSettings.setHomeGenreRows(-1)
@@ -257,6 +279,55 @@ class HomeRowsViewModelTest {
             if (genre == null) Reply.json(itemsJson(itemJson("star", "Star", backdropTag = "b", logoTag = "l"))) else Reply.json(itemsJson(itemJson("top-$genre", "Top $genre")))
         },
     )
+
+    private fun heroRequests() = app.jellyfin.requestsTo("GET", "/Items").filter { it.query["fields"] == "Genres" }
+
+    @Test
+    fun aHeroFromMyListAsksOnlyForMyList() = runTest {
+        heroServer()
+        app.profileSettings.setHeroSource(ProfileSettings.HERO_FROM_MY_LIST)
+
+        viewModel().rowsLoaded(7)
+
+        assertTrue(heroRequests().isNotEmpty())
+        assertTrue(heroRequests().all { it.query["filters"] == "IsFavorite" })
+    }
+
+    @Test
+    fun aHeroFromRecentlyAddedNeverAsksForMyList() = runTest {
+        heroServer()
+        app.profileSettings.setHeroSource(ProfileSettings.HERO_FROM_NEW)
+
+        viewModel().uiState.first { it.heroes.isNotEmpty() }
+
+        assertTrue(heroRequests().none { it.query["filters"] == "IsFavorite" })
+    }
+
+    @Test
+    fun aHeroFromUnwatchedTitlesAsksForUnwatchedOnes() = runTest {
+        heroServer()
+        app.profileSettings.setHeroSource(ProfileSettings.HERO_FROM_UNWATCHED)
+
+        viewModel().uiState.first { it.heroes.isNotEmpty() }
+
+        assertTrue(heroRequests().isNotEmpty())
+        assertTrue(heroRequests().all { it.query["filters"].orEmpty().contains("IsUnplayed") })
+    }
+
+    @Test
+    fun theHerosHeightAndPaceFollowTheProfile() = runTest {
+        heroServer()
+        val viewModel = viewModel()
+        val before = viewModel.uiState.first { it.heroes.isNotEmpty() }
+        assertEquals(8_000L, before.heroAdvanceMillis)
+        assertEquals(ProfileSettings.HERO_STANDARD, before.heroHeight)
+
+        app.profileSettings.setHeroAdvanceSeconds(0)
+        app.profileSettings.setHeroHeight(ProfileSettings.HERO_TALL)
+
+        val after = viewModel.uiState.first { it.heroAdvanceMillis == 0L && it.heroHeight == ProfileSettings.HERO_TALL }
+        assertEquals(0L, after.heroAdvanceMillis)
+    }
 
     @Test
     fun theHeroCandidatesAreAskedForWithTheirGenres() = runTest {

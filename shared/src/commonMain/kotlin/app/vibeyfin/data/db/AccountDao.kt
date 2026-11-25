@@ -240,6 +240,30 @@ abstract class AccountDao {
     @Query("UPDATE account_settings SET subtitlePosition = :value WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun setSubtitlePosition(serverId: String, userId: String, value: Int)
 
+    @Query("SELECT heroSource FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHeroSource(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET heroSource = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHeroSource(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT heroHeight FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHeroHeight(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET heroHeight = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHeroHeight(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT heroAdvanceSeconds FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHeroAdvanceSeconds(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET heroAdvanceSeconds = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHeroAdvanceSeconds(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT homeGenreIds FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHomeGenreIds(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET homeGenreIds = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHomeGenreIds(serverId: String, userId: String, value: String)
+
     @Query(
         "UPDATE account_settings SET captionsFollowSystem = 1, subtitleSize = 1, subtitleTextColor = 0, subtitleBackground = 1, " +
             "subtitleOpacity = 100, subtitleBold = 0, subtitlePosition = 0 WHERE serverId = :serverId AND userId = :userId",

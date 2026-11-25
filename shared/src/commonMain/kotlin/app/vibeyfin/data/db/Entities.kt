@@ -237,6 +237,14 @@ class AccountSettingsEntity(
     /** How high subtitles sit, one of SUBTITLE_POSITION_CHOICES. */
     @ColumnInfo(defaultValue = "0")
     val subtitlePosition: Int = 0,
+    @ColumnInfo(defaultValue = "0")
+    val heroSource: Int = 0,
+    @ColumnInfo(defaultValue = "1")
+    val heroHeight: Int = 1,
+    @ColumnInfo(defaultValue = "8")
+    val heroAdvanceSeconds: Int = 8,
+    @ColumnInfo(defaultValue = "")
+    val homeGenreIds: String = "",
     /** The id of the colour theme the profile uses. */
     @ColumnInfo(defaultValue = "vibeyfin")
     val themeId: String = ThemeIds.DEFAULT,

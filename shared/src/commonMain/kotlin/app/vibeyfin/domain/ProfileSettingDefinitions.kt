@@ -277,6 +277,33 @@ object ProfileSettingDefinitions {
         write = { dao, a, v -> dao.setSubtitlePosition(a.serverId, a.userId, v) },
     )
 
+    val HeroSource = ProfileSetting(
+        default = ProfileSettings.HERO_FROM_NEW_AND_MY_LIST,
+        accepts = { it in ProfileSettings.HERO_SOURCE_CHOICES },
+        read = { dao, a -> dao.observeHeroSource(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setHeroSource(a.serverId, a.userId, v) },
+    )
+
+    val HeroHeight = ProfileSetting(
+        default = ProfileSettings.HERO_STANDARD,
+        accepts = { it in ProfileSettings.HERO_HEIGHT_CHOICES },
+        read = { dao, a -> dao.observeHeroHeight(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setHeroHeight(a.serverId, a.userId, v) },
+    )
+
+    val HeroAdvanceSeconds = ProfileSetting(
+        default = ProfileSettings.DEFAULT_HERO_ADVANCE_SECONDS,
+        accepts = { it in ProfileSettings.HERO_ADVANCE_CHOICES },
+        read = { dao, a -> dao.observeHeroAdvanceSeconds(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setHeroAdvanceSeconds(a.serverId, a.userId, v) },
+    )
+
+    val HomeGenreIds = ProfileSetting(
+        default = "",
+        read = { dao, a -> dao.observeHomeGenreIds(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setHomeGenreIds(a.serverId, a.userId, v) },
+    )
+
     /** The settings on the Player page, which "Reset player settings" puts back. */
     val playerPage: List<ProfileSetting<*>> = listOf(
         SkipBackSeconds, SkipForwardSeconds, SeekControls, AutoSkipSegments, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming, BingeThreshold,
@@ -293,5 +320,6 @@ object ProfileSettingDefinitions {
         SubtitleBackground, NotificationsEnabled, DownloadNotifications, NotificationScope, KidsProfile, PinGateSwitches, DownloadOverMobile, AutoCleanWatched,
         StorageLimitMb, ThemeId, DefaultSpeedPercent, OfferedSpeeds, SeekControls, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming,
         ResumeRewindSeconds, ControlsHideSeconds, ShowTotalTime, VideoFit, ScrubPreviews, SubtitleOpacity, SubtitleBold, SubtitlePosition,
+        HeroSource, HeroHeight, HeroAdvanceSeconds, HomeGenreIds,
     )
 }

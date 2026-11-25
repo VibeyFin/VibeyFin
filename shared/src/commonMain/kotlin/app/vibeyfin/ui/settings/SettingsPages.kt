@@ -91,6 +91,8 @@ data class SettingsValues(
     val subtitleOpacity: Int = ProfileSettings.DEFAULT_SUBTITLE_OPACITY,
     val subtitleBold: Boolean = false,
     val subtitlePosition: Int = ProfileSettings.SUBTITLE_AT_BOTTOM,
+    /** Home's own settings beyond the row counts. */
+    val home: HomeSettingsValues = HomeSettingsValues(),
     /** The player's own settings, on the Player page. */
     val player: PlayerSettingsValues = PlayerSettingsValues(),
     val profileName: String = "",
@@ -130,6 +132,7 @@ private fun otherPages(values: SettingsValues): List<SettingsPage> = listOf(
     SettingsPage(SettingsPageId.QuickConnect, Strings.quickConnect, emptyList()),
     themePage(values),
     speedsPage(values),
+    homeGenresPage(values),
 )
 
 /** The Seerr page's place in the tree. Its content is each app's own Seerr screen ([app.vibeyfin.ui.seerr.SeerrSettingsViewModel]). */

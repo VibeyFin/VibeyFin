@@ -10,9 +10,11 @@ import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.DevicePreferences
 import app.vibeyfin.domain.DownloadRepository
+import app.vibeyfin.domain.FilterOption
 import app.vibeyfin.domain.Language
 import app.vibeyfin.domain.LanguagePreferences
 import app.vibeyfin.domain.LanguagePrefs
+import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.PinGates
 import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.ProfilePolicy
@@ -101,6 +103,7 @@ class SettingsViewModel(
     private val languagePreferences: LanguagePreferences,
     auth: AuthRepository,
     private val downloads: DownloadRepository,
+    private val library: LibraryRepository,
     private val applicationScope: CoroutineScope,
     private val appVersion: String = "",
     private val subtitleStyleApplies: Boolean = true,
@@ -114,6 +117,8 @@ class SettingsViewModel(
     private val confirmSignOut = MutableStateFlow(false)
     private val confirmPurgeDownloads = MutableStateFlow(false)
     private val confirmResetAll = MutableStateFlow(false)
+    private val genres = MutableStateFlow<List<FilterOption>?>(null)
+    private var genreLoad: Job? = null
     private val pin = PinGate(pins, auth, viewModelScope)
     private val kidsGuard = KidsGuard(profileSettings)
 
@@ -149,7 +154,10 @@ class SettingsViewModel(
                     languages.value = emptyList()
                     languageStatus.value = LanguageStatus.Loading
                     searches.value = emptyMap()
+                    genreLoad?.cancel()
+                    genres.value = null
                     if (account != null) loadLanguages()
+                    if (account != null) loadGenres()
                     // A profile met again (after Disconnected) is decided again.
                     unlockedFor.value = null
                     if (account == null) return@collect
@@ -200,6 +208,7 @@ class SettingsViewModel(
         unread(preferences.appLanguage),
         live(language),
         live(confirmResetAll),
+        live(genres),
         (devFlags?.toggleChanges ?: flowOf(emptyList<DevFlagToggle>())) to (devFlags?.toggles() ?: emptyList<DevFlagToggle>()),
     )
 
@@ -256,6 +265,13 @@ class SettingsViewModel(
             subtitleOpacity = settings[ProfileSettingDefinitions.SubtitleOpacity],
             subtitleBold = settings[ProfileSettingDefinitions.SubtitleBold],
             subtitlePosition = settings[ProfileSettingDefinitions.SubtitlePosition],
+            home = HomeSettingsValues(
+                heroSource = settings[ProfileSettingDefinitions.HeroSource],
+                heroHeight = settings[ProfileSettingDefinitions.HeroHeight],
+                heroAdvanceSeconds = settings[ProfileSettingDefinitions.HeroAdvanceSeconds],
+                genreIds = ProfileSettings.homeGenreIds(settings[ProfileSettingDefinitions.HomeGenreIds]),
+                genres = v[GENRES].cast(),
+            ),
             player = PlayerSettingsValues(
                 seekControls = settings[ProfileSettingDefinitions.SeekControls],
                 autoPlayNext = settings[ProfileSettingDefinitions.AutoPlayNext],
@@ -340,6 +356,9 @@ class SettingsViewModel(
         SettingKey.ControlsHide to ProfileSettings::setControlsHideSeconds,
         SettingKey.SubtitleOpacity to ProfileSettings::setSubtitleOpacity,
         SettingKey.SubtitlePosition to ProfileSettings::setSubtitlePosition,
+        SettingKey.HeroSource to ProfileSettings::setHeroSource,
+        SettingKey.HeroHeight to ProfileSettings::setHeroHeight,
+        SettingKey.HeroPace to ProfileSettings::setHeroAdvanceSeconds,
     )
 
     /** A [ToggleItem] was switched. Keys that are not toggles are ignored. */
@@ -391,6 +410,7 @@ class SettingsViewModel(
      * default back to 1x, so playback never starts at a speed the menu doesn't offer. Other keys are ignored.
      */
     fun onToggleOption(key: SettingKey, code: String, value: Boolean) {
+        if (key == SettingKey.GenreOption) return toggleGenre(code, value)
         val percent: Int = code.toIntOrNull()?.takeIf { key == SettingKey.SpeedOption } ?: return
 
         viewModelScope.launch {
@@ -399,6 +419,26 @@ class SettingsViewModel(
 
             profileSettings.setOfferedSpeeds(ProfileSettings.offeredSpeedsValue(changed))
             if (!value && profileSettings.defaultSpeedPercent.first() == percent) profileSettings.setDefaultSpeedPercent(ProfileSettings.DEFAULT_SPEED_PERCENT)
+        }
+    }
+
+    // A genre turned on goes to the end of the chosen ones, so the rows come in the order they were turned on.
+    private fun toggleGenre(id: String, on: Boolean) {
+        viewModelScope.launch {
+            val chosen: List<String> = ProfileSettings.homeGenreIds(profileSettings.homeGenreIds.first().orEmpty())
+            val changed: List<String> = if (on) (chosen - id) + id else chosen - id
+
+            profileSettings.setHomeGenreIds(changed.joinToString(","))
+        }
+    }
+
+    // The server's genres for the Choose genres page, biggest first. A failure leaves the page saying they are being read; reopening
+    // Settings asks again.
+    private fun loadGenres() {
+        genreLoad = viewModelScope.launch {
+            val listed = library.genres()
+
+            if (listed is ApiResult.Success) genres.value = listed.value.sortedWith(compareByDescending<FilterOption> { it.count ?: 0 }.thenBy { it.name.lowercase() })
         }
     }
 
@@ -676,6 +716,7 @@ private const val APP_LANGUAGE = 19
 
 // [APP_LANGUAGE] + 1 is the app's language, read only to draw the pages again
 private const val CONFIRM_RESET_ALL = 21
-private const val DEV_TOGGLES = 22
+private const val GENRES = 22
+private const val DEV_TOGGLES = 23
 
 private const val MB_PER_GB = 1_000L

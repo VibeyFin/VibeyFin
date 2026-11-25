@@ -15,11 +15,13 @@ struct HomeHeroView: View {
     var onLongPressed: () -> Void = {}
 
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.heroHeight) private var heroHeight
     private var wide: Bool { sizeClass == .regular }
+    private var aspectRatio: CGFloat { CGFloat(HomeHeroKt.heroAspectRatio(wide: wide, height: heroHeight)) }
 
     var body: some View {
         // A banner rather than a full poster, so Continue watching stays close to the top: 4:3 on a phone, wider on an iPad.
-        Artwork(url: item.backdropUrl, title: item.title, aspectRatio: CGFloat(wide ? MediaAspect.shared.HERO_WIDE : MediaAspect.shared.HERO), blurHash: item.backdropBlurHash)
+        Artwork(url: item.backdropUrl, title: item.title, aspectRatio: aspectRatio, blurHash: item.backdropBlurHash)
             .overlay {
                 LinearGradient(
                     stops: [.init(color: .clear, location: 0), .init(color: .clear, location: 0.4), .init(color: Brand.scrim, location: 0.75), .init(color: Brand.scrimStrong, location: 1)],
@@ -92,5 +94,17 @@ struct HomeHeroSkeleton: View {
                 .skeleton()
             if dots { Color.clear.frame(height: HomeHeroCarousel.dotsHeight) }
         }
+    }
+}
+
+private struct HeroHeightKey: EnvironmentKey {
+    static let defaultValue: Int32 = ProfileSettings.Companion.shared.HERO_STANDARD
+}
+
+extension EnvironmentValues {
+    /// How tall the hero is, from the profile; the cards and their grey stand-in take their shape from it.
+    var heroHeight: Int32 {
+        get { self[HeroHeightKey.self] }
+        set { self[HeroHeightKey.self] = newValue }
     }
 }

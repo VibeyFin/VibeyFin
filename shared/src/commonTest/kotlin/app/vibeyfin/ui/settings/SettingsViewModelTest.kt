@@ -26,6 +26,8 @@ import app.vibeyfin.testing.TestApp
 import app.vibeyfin.testing.TestLanguages
 import app.vibeyfin.testing.ViewModelTracker
 import app.vibeyfin.testing.authJson
+import app.vibeyfin.testing.itemJson
+import app.vibeyfin.testing.itemsJson
 import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.common.PinReason
 import app.vibeyfin.ui.common.Strings
@@ -100,7 +102,7 @@ class SettingsViewModelTest {
         appLanguages: List<AppLanguage> = emptyList(),
         devFlags: DevFlags? = null,
     ) = viewModels.track(
-        SettingsViewModel(preferences, profileSettings, app.connection, app.servers, pins, app.policy, app.languages, app.auth, app.downloadRepository, applicationScope, appVersion, downloadAlerts = downloadAlerts, seerr = seerr, appLanguages = appLanguages, devFlags = devFlags),
+        SettingsViewModel(preferences, profileSettings, app.connection, app.servers, pins, app.policy, app.languages, app.auth, app.downloadRepository, app.library, applicationScope, appVersion, downloadAlerts = downloadAlerts, seerr = seerr, appLanguages = appLanguages, devFlags = devFlags),
     )
 
     @Test
@@ -331,7 +333,7 @@ class SettingsViewModelTest {
         val viewModel = viewModel()
         viewModel.uiState.first { it.hasProfile }
 
-        for (invalid in listOf(1, 4, 7, 21, -2)) {
+        for (invalid in listOf(1, 4, 7, 21, -3)) {
             viewModel.onChoose(SettingKey.HomeGenreRows, invalid)
             assertEquals(5, app.profileSettings.homeGenreRows.first())
         }
@@ -843,6 +845,65 @@ class SettingsViewModelTest {
 
         assertFalse(viewModel.uiState.first { !it.confirmResetAll }.confirmResetAll)
         assertEquals(30, app.profileSettings.skipBackSeconds.first())
+    }
+
+    @Test
+    fun `the hero's source and size show while it is on and its pace only for a carousel`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        val one = viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.Root).keys()
+        assertTrue(SettingKey.HeroSource in one)
+        assertTrue(SettingKey.HeroHeight in one)
+        assertFalse(SettingKey.HeroPace in one)
+
+        viewModel.onChoose(SettingKey.HomeHeroItems, 3)
+        assertTrue(SettingKey.HeroPace in viewModel.uiState.first { it.value(SettingKey.HomeHeroItems) == 3 }.page(SettingsPageId.Root).keys())
+
+        viewModel.onChoose(SettingKey.HomeHeroItems, 0)
+        val off = viewModel.uiState.first { it.value(SettingKey.HomeHeroItems) == 0 }.page(SettingsPageId.Root).keys()
+        assertFalse(SettingKey.HeroSource in off)
+        assertFalse(SettingKey.HeroPace in off)
+    }
+
+    @Test
+    fun `the hero's choices are saved for the profile`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+
+        viewModel.onChoose(SettingKey.HeroSource, ProfileSettings.HERO_FROM_MY_LIST)
+        viewModel.onChoose(SettingKey.HeroHeight, ProfileSettings.HERO_TALL)
+        viewModel.onChoose(SettingKey.HeroPace, 12)
+
+        assertEquals(ProfileSettings.HERO_FROM_MY_LIST, app.profileSettings.heroSource.first { it == ProfileSettings.HERO_FROM_MY_LIST })
+        assertEquals(ProfileSettings.HERO_TALL, app.profileSettings.heroHeight.first())
+        assertEquals(12, app.profileSettings.heroAdvanceSeconds.first())
+    }
+
+    @Test
+    fun `chosen genres link to a page of the server's genres biggest first and keep the order turned on`() = runTest {
+        val server = app.signedIn()
+        server.on(
+            "GET",
+            "/Genres",
+            Reply.json(itemsJson(itemJson("g-comedy", "Comedy", type = "Genre", movieCount = 2), itemJson("g-drama", "Drama", type = "Genre", movieCount = 9))),
+        )
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+        assertFalse(SettingKey.ChooseGenres in viewModel.uiState.value.page(SettingsPageId.Root).keys())
+
+        viewModel.onChoose(SettingKey.HomeGenreRows, ProfileSettings.HOME_GENRES_CHOSEN)
+        val page = viewModel.uiState.first { (it.page(SettingsPageId.HomeGenres).sections.single().items.first() as? ToggleItem) != null }
+            .page(SettingsPageId.HomeGenres)
+        assertEquals(listOf("Drama", "Comedy"), page.sections.single().items.map { it.title })
+        assertTrue(SettingKey.ChooseGenres in viewModel.uiState.value.page(SettingsPageId.Root).keys())
+
+        viewModel.onToggleOption(SettingKey.GenreOption, "g-comedy", true)
+        viewModel.onToggleOption(SettingKey.GenreOption, "g-drama", true)
+        assertEquals("g-comedy,g-drama", app.profileSettings.homeGenreIds.first { it == "g-comedy,g-drama" })
+
+        viewModel.onToggleOption(SettingKey.GenreOption, "g-comedy", false)
+        assertEquals("g-drama", app.profileSettings.homeGenreIds.first { it == "g-drama" })
     }
 
     @Test

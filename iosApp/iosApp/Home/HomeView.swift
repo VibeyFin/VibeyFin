@@ -40,6 +40,7 @@ struct HomeView: View {
                             // While it is being picked a grey card of the same size stands in, so the hero does not just appear.
                             if state.heroes.isEmpty && state.heroLoading {
                                 HomeHeroSkeleton(dots: state.heroSlots >= 2).screenMargin().transition(.opacity)
+                                    .environment(\.heroHeight, state.heroHeight)
                             }
                             // The featured items, when there are any: full width, under the buttons and above what is being watched.
                             if !state.heroes.isEmpty {
@@ -47,8 +48,10 @@ struct HomeView: View {
                                     items: state.heroes,
                                     onPlay: { model.heroPlay($0) },
                                     onOpen: onDetails,
-                                    onMyList: { model.heroMyList($0) }
+                                    onMyList: { model.heroMyList($0) },
+                                    advanceMillis: state.heroAdvanceMillis
                                 )
+                                .environment(\.heroHeight, state.heroHeight)
                                 .screenMargin()
                             }
                             ContinueRowView(

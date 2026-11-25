@@ -1,5 +1,6 @@
 package app.vibeyfin.ui.home
 
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
 import kotlin.random.Random
@@ -62,5 +63,13 @@ class HomeHeroTest {
         assertEquals(listOf("Movie", "Drama", "Thriller", "Action", "Comedy"), item("x", genres = listOf("Drama", "Thriller", "Action", "Comedy", "Horror")).heroFacts)
         assertEquals(listOf("Movie"), item("y", year = null).heroFacts)
         assertTrue(item("z").copy(kind = ItemKind.Series).heroFacts.first() == "Show")
+    }
+
+    @Test
+    fun theHerosShapeIsTodaysAtStandardAndShorterOrTallerAroundIt() {
+        assertEquals(4f / 3f, heroAspectRatio(wide = false, height = ProfileSettings.HERO_STANDARD))
+        assertEquals(2.6f, heroAspectRatio(wide = true, height = ProfileSettings.HERO_STANDARD))
+        assertTrue(heroAspectRatio(wide = false, height = ProfileSettings.HERO_SHORT) > 4f / 3f)
+        assertTrue(heroAspectRatio(wide = false, height = ProfileSettings.HERO_TALL) < 4f / 3f)
     }
 }

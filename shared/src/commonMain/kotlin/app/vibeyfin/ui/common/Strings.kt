@@ -855,6 +855,39 @@ object Strings {
 
     fun skipSecondsShort(seconds: Int): String = text("skip_seconds_short", "seconds" to seconds)
 
+    // Home settings
+    val heroSourceTitle: String get() = text("hero_source_title")
+
+    /** Where the hero picks from, one of [ProfileSettings.HERO_SOURCE_CHOICES]. */
+    fun heroSourceLabel(source: Int): String = when (source) {
+        ProfileSettings.HERO_FROM_NEW -> text("hero_source_new")
+        ProfileSettings.HERO_FROM_MY_LIST -> text("hero_source_my_list")
+        ProfileSettings.HERO_FROM_UNWATCHED -> text("hero_source_unwatched")
+        else -> text("hero_source_new_and_my_list")
+    }
+
+    val heroHeightTitle: String get() = text("hero_height_title")
+
+    /** A hero height, one of [ProfileSettings.HERO_HEIGHT_CHOICES]. */
+    fun heroHeightLabel(height: Int): String = when (height) {
+        ProfileSettings.HERO_SHORT -> text("hero_height_short")
+        ProfileSettings.HERO_TALL -> text("hero_height_tall")
+        else -> text("hero_height_standard")
+    }
+
+    val heroPaceTitle: String get() = text("hero_pace_title")
+
+    /** How long a hero page shows: "Never" for 0, else "8 s". */
+    fun heroPaceLabel(seconds: Int): String = if (seconds == 0) text("hero_pace_never") else skipSecondsShort(seconds)
+
+    val homeGenreRowsChosen: String get() = text("home_genre_rows_chosen")
+    val chooseGenresTitle: String get() = text("choose_genres_title")
+    val chooseGenresFooter: String get() = text("choose_genres_footer")
+    val chooseGenresLoading: String get() = text("choose_genres_loading")
+
+    /** "3 genres", the summary of the genres chosen for Home. */
+    fun chooseGenresSummary(count: Int): String = plural("choose_genres_summary", count)
+
     // Settings search and reset
     val settingsSearchPrompt: String get() = text("settings_search_prompt")
 

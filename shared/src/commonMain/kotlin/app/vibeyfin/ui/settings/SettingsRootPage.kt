@@ -115,34 +115,6 @@ private fun playbackSection(v: SettingsValues) = SettingsSection(
     ),
 )
 
-private fun homeSection(v: SettingsValues) = SettingsSection(
-    Strings.settingsGroupHome,
-    footer = null,
-    items = listOf(
-        ChoiceItem(
-            SettingKey.HomeHeroItems,
-            Strings.homeHeroItemsTitle,
-            value = v.homeHeroItems,
-            options = heroItemOptions(),
-            visible = v.hasProfile,
-        ),
-        ChoiceItem(
-            SettingKey.HomeGenreRows,
-            Strings.homeGenreRowsTitle,
-            value = v.homeGenreRows,
-            options = genreRowOptions(),
-            visible = v.hasProfile,
-        ),
-        ToggleItem(
-            SettingKey.ShowWatchedInRows,
-            Strings.showWatchedInRowsTitle,
-            Strings.showWatchedInRowsHelp,
-            checked = v.showWatchedInRows,
-            visible = v.hasProfile,
-        ),
-    ),
-)
-
 private fun lookAndFeelSection(v: SettingsValues): SettingsSection = SettingsSection(
     Strings.settingsGroupLookAndFeel,
     footer = null,
@@ -228,17 +200,4 @@ private fun advancedSection(v: SettingsValues): SettingsSection {
 // The sizes the downloads' limit is offered in, gigabytes; 0 is no limit. A size set some other way stays on the list.
 private fun storageLimitOptions(current: Int) = (listOf(0, 5, 10, 20, 50, 100) + current).distinct().sorted().map { gigabytes ->
     SettingOption(gigabytes, if (gigabytes == 0) Strings.storageLimitNone else Strings.storageLimitGb(gigabytes))
-}
-
-private fun heroItemOptions() = ProfileSettings.HOME_HERO_CHOICES.map { value ->
-    SettingOption(value, if (value == 0) Strings.homeHeroItemsOff else Strings.homeHeroItemsCount(value))
-}
-
-private fun genreRowOptions() = ProfileSettings.HOME_GENRE_CHOICES.map { value ->
-    val label = when (value) {
-        ProfileSettings.HOME_GENRES_ALL -> Strings.homeGenreRowsAll
-        ProfileSettings.HOME_GENRES_NONE -> Strings.homeGenreRowsNone
-        else -> Strings.homeGenreRowsTop(value)
-    }
-    SettingOption(value, label)
 }

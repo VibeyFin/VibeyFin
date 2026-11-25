@@ -313,6 +313,30 @@ class ProfileSettings(
     /** Accepts one of [SUBTITLE_POSITION_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setSubtitlePosition(value: Int) = set(ProfileSettingDefinitions.SubtitlePosition, value)
 
+    /** Where the hero picks its titles from, one of [HERO_SOURCE_CHOICES]. Null when nobody is signed in. */
+    val heroSource: Flow<Int?> = observe(ProfileSettingDefinitions.HeroSource)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setHeroSource(value: Int): Unit = set(ProfileSettingDefinitions.HeroSource, value)
+
+    /** How tall the hero is, one of [HERO_HEIGHT_CHOICES]. Null when nobody is signed in. */
+    val heroHeight: Flow<Int?> = observe(ProfileSettingDefinitions.HeroHeight)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setHeroHeight(value: Int): Unit = set(ProfileSettingDefinitions.HeroHeight, value)
+
+    /** Seconds each hero page shows before the carousel moves on; 0 never moves on by itself. Null when nobody is signed in. */
+    val heroAdvanceSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.HeroAdvanceSeconds)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setHeroAdvanceSeconds(value: Int): Unit = set(ProfileSettingDefinitions.HeroAdvanceSeconds, value)
+
+    /** The genres chosen for Home's rows, by id, joined by commas; used when the genre rows are set to Chosen. Null when nobody is signed in. */
+    val homeGenreIds: Flow<String?> = observe(ProfileSettingDefinitions.HomeGenreIds)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setHomeGenreIds(value: String): Unit = set(ProfileSettingDefinitions.HomeGenreIds, value)
+
     /** Puts every setting on the Player page back to its default. Does nothing when nobody is signed in. */
     suspend fun resetPlayer(): Unit = reset(ProfileSettingDefinitions.playerPage)
 
@@ -385,6 +409,37 @@ class ProfileSettings(
 
         /** How high subtitles sit: at the bottom, raised, high. */
         val SUBTITLE_POSITION_CHOICES = listOf(SUBTITLE_AT_BOTTOM, SUBTITLE_RAISED, SUBTITLE_HIGH)
+
+        /** The hero picks from what was added lately and from My List, as before it could be chosen. */
+        const val HERO_FROM_NEW_AND_MY_LIST = 0
+
+        const val HERO_FROM_NEW = 1
+
+        const val HERO_FROM_MY_LIST = 2
+
+        /** The hero picks unwatched titles at random from the whole library, the best rated first. */
+        const val HERO_FROM_UNWATCHED = 3
+
+        val HERO_SOURCE_CHOICES = listOf(HERO_FROM_NEW_AND_MY_LIST, HERO_FROM_NEW, HERO_FROM_MY_LIST, HERO_FROM_UNWATCHED)
+
+        const val HERO_SHORT = 0
+
+        const val HERO_STANDARD = 1
+
+        const val HERO_TALL = 2
+
+        val HERO_HEIGHT_CHOICES = listOf(HERO_SHORT, HERO_STANDARD, HERO_TALL)
+
+        const val DEFAULT_HERO_ADVANCE_SECONDS = 8
+
+        /** How long each hero page shows, in seconds; 0 never moves on by itself. */
+        val HERO_ADVANCE_CHOICES = listOf(0, 5, 8, 12, 20)
+
+        /** Home shows a row for each genre the profile chose ([homeGenreIds]). */
+        const val HOME_GENRES_CHOSEN = -2
+
+        /** The chosen genre ids stored as [value], in the order they were stored, without blanks or repeats. */
+        fun homeGenreIds(value: String): List<String> = value.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
         const val DEFAULT_SPEED_PERCENT = 100
 
@@ -479,6 +534,6 @@ class ProfileSettings(
         val HOME_HERO_CHOICES = listOf(0, 1, 2, 3, 4, 5)
 
         /** The choices, in the order the setting lists them. */
-        val HOME_GENRE_CHOICES = listOf(HOME_GENRES_ALL, 20, 10, 5, 3, HOME_GENRES_NONE)
+        val HOME_GENRE_CHOICES = listOf(HOME_GENRES_ALL, 20, 10, 5, 3, HOME_GENRES_CHOSEN, HOME_GENRES_NONE)
     }
 }

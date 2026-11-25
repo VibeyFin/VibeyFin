@@ -106,6 +106,10 @@ data class HomeUiState(
     val heroLoading: Boolean = false,
     /** How many items the profile's hero features, 0 when it is off. From 2 the grey card keeps room for the page dots. */
     val heroSlots: Int = 0,
+    /** How tall the hero is: [ProfileSettings.HERO_SHORT], [ProfileSettings.HERO_STANDARD] or [ProfileSettings.HERO_TALL]. */
+    val heroHeight: Int = ProfileSettings.HERO_STANDARD,
+    /** How long each page of the hero's carousel shows before it moves on; 0 never moves on by itself. */
+    val heroAdvanceMillis: Long = HERO_ADVANCE_MILLIS,
     /** Set when the hero's Play was tapped and the target is known; the screen opens it and calls `onHeroNavHandled`. */
     val heroNav: HeroNav? = null,
     /** A kids profile: the menu has no Sign out. */
@@ -156,6 +160,7 @@ private const val MAX_LATEST_ROWS = 6
 
 // How many recently added titles, and how many favourites, the hero is picked from.
 private const val HERO_CANDIDATES = 40
+private const val MILLIS_PER_SECOND = 1_000L
 
 // How many genre rows load from the server at the same time; the rest wait their turn, top to bottom.
 private const val GENRE_ROWS_AT_ONCE = 4
@@ -333,14 +338,21 @@ class HomeViewModel(
         )
     }
 
+    // How the hero looks, from the profile: its height and how long each page shows.
+    private val heroLook: Flow<Pair<Int, Long>> = combine(profileSettings.heroHeight, profileSettings.heroAdvanceSeconds) { height, seconds ->
+        (height ?: ProfileSettings.HERO_STANDARD) to (seconds ?: ProfileSettings.DEFAULT_HERO_ADVANCE_SECONDS) * MILLIS_PER_SECOND
+    }
+
     val uiState: StateFlow<HomeUiState> = combine(
         content,
-        profileSettings.kidsProfile,
+        combine(profileSettings.kidsProfile, heroLook) { kids, look -> kids to look },
         profile.pinPrompt,
         downloadParts(connection, downloads, downloadFlow, downloadFlow.canDownload),
         removedNotice,
-    ) { content, kids, prompt, parts, removed ->
+    ) { content, (kids, look), prompt, parts, removed ->
         content.copy(
+            heroHeight = look.first,
+            heroAdvanceMillis = look.second,
             kidsProfile = kids == true,
             pinPrompt = prompt,
             actionMessage = removed ?: content.actionMessage ?: parts.message,
@@ -389,6 +401,18 @@ class HomeViewModel(
         viewModelScope.launch {
             profileSettings.homeGenreRows.filterNotNull().distinctUntilChanged().drop(1).collect {
                 if (connection.state.value is ConnectionState.Connected) loadGenreRows(quiet = true)
+            }
+        }
+        // Other genres were chosen in Settings while Home waits underneath.
+        viewModelScope.launch {
+            profileSettings.homeGenreIds.filterNotNull().distinctUntilChanged().drop(1).collect {
+                if (connection.state.value is ConnectionState.Connected) loadGenreRows(quiet = true)
+            }
+        }
+        // The hero's source changed in Settings: it is picked again from there.
+        viewModelScope.launch {
+            profileSettings.heroSource.filterNotNull().distinctUntilChanged().drop(1).collect {
+                if (connection.state.value is ConnectionState.Connected) loadHeroIfEnabled()
             }
         }
         // Watched titles were hidden or shown again in Settings while Home waits underneath.
@@ -669,13 +693,16 @@ class HomeViewModel(
     private suspend fun loadGenreRows(quiet: Boolean) {
         val listed = library.genres()
         if (listed is ApiResult.Success) genreOptions = listed.value
-        // The profile's setting: every genre, none, or the biggest few.
+        // The profile's setting: every genre, none, the biggest few, or the ones it chose in the order it chose them.
         val limit = profileSettings.homeGenreRows.first() ?: ProfileSettings.HOME_GENRES_ALL
-        val top = (listed as? ApiResult.Success)?.value.orEmpty()
+        val chosen: List<String> = ProfileSettings.homeGenreIds(profileSettings.homeGenreIds.first().orEmpty())
+        val all: List<FilterOption> = (listed as? ApiResult.Success)?.value.orEmpty()
+        val top = all
             .sortedWith(compareByDescending<FilterOption> { it.count ?: 0 }.thenBy { it.name.lowercase() })
             .let { sorted ->
                 when {
                     limit == ProfileSettings.HOME_GENRES_NONE -> emptyList()
+                    limit == ProfileSettings.HOME_GENRES_CHOSEN -> chosen.mapNotNull { id -> all.firstOrNull { it.id == id } }
                     limit > 0 -> sorted.take(limit)
                     else -> sorted
                 }
@@ -759,15 +786,27 @@ class HomeViewModel(
         loadHero(slots)
     }
 
-    // Picks up to [count] featured items from what was added lately and from My List. A failure shows no hero: it is optional.
+    // Picks up to [count] featured items from where the profile's hero picks from. A failure shows no hero: it is optional.
     private suspend fun loadHero(count: Int) {
-        val (added, favourites) = coroutineScope {
-            val added = async { library.filteredPage(HomeFilter.New, FilterSet(sort = PageSort.Added), limit = HERO_CANDIDATES, fields = "Genres") }
-            val favourites = async { library.filteredPage(HomeFilter.MyList, FilterSet(sort = PageSort.Added), limit = HERO_CANDIDATES, fields = "Genres") }
-            added.await() to favourites.await()
+        val source: Int = profileSettings.heroSource.first() ?: ProfileSettings.HERO_FROM_NEW_AND_MY_LIST
+        val results: List<ApiResult<FilteredPage>> = coroutineScope {
+            heroQueries(source).map { (filter, set) -> async { library.filteredPage(filter, set, limit = HERO_CANDIDATES, fields = "Genres") } }.map { it.await() }
         }
-        val candidates = listOf(added, favourites).flatMap { (it as? ApiResult.Success)?.value?.items.orEmpty() }
+        val candidates = results.flatMap { result -> (result as? ApiResult.Success)?.value?.items.orEmpty() }
         hero.value = HeroState(items = pickHeroes(candidates, count, Random.Default), loading = false, ready = true, slots = count)
+    }
+
+    // The lists the hero picks from for [source] (one of ProfileSettings.HERO_SOURCE_CHOICES).
+    private fun heroQueries(source: Int): List<Pair<HomeFilter, FilterSet>> {
+        val added: Pair<HomeFilter, FilterSet> = HomeFilter.New to FilterSet(sort = PageSort.Added)
+        val myList: Pair<HomeFilter, FilterSet> = HomeFilter.MyList to FilterSet(sort = PageSort.Added)
+
+        return when (source) {
+            ProfileSettings.HERO_FROM_NEW -> listOf(added)
+            ProfileSettings.HERO_FROM_MY_LIST -> listOf(myList)
+            ProfileSettings.HERO_FROM_UNWATCHED -> listOf(HomeFilter.Library to FilterSet(sort = PageSort.Rating, watched = WatchedFilter.Unwatched))
+            else -> listOf(added, myList)
+        }
     }
 
     // What is on My List, newest additions first; the row is hidden while it is empty.

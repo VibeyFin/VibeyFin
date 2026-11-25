@@ -404,9 +404,9 @@ private fun Content(
                         val heroes = state.heroes
 
                         if (ids.isEmpty() || heroes.isEmpty()) {
-                            HomeHeroPlaceholder(wideHero, dots = state.heroSlots >= 2)
+                            HomeHeroPlaceholder(wideHero, dots = state.heroSlots >= 2, heroHeight = state.heroHeight)
                         } else {
-                            HomeHeroCarousel(heroes, wideHero, onHeroPlay, onDetails, onHeroMyList)
+                            HomeHeroCarousel(heroes, wideHero, onHeroPlay, onDetails, onHeroMyList, state.heroHeight, state.heroAdvanceMillis)
                         }
                     }
                 }
