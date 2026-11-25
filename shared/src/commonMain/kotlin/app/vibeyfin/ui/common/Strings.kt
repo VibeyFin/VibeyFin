@@ -888,6 +888,22 @@ object Strings {
     /** "3 genres", the summary of the genres chosen for Home. */
     fun chooseGenresSummary(count: Int): String = plural("choose_genres_summary", count)
 
+    val homeRowsTitle: String get() = text("home_rows_title")
+    val homeRowsFooter: String get() = text("home_rows_footer")
+    val homeRowsRequests: String get() = text("home_rows_requests")
+    val homeRowsDiscover: String get() = text("home_rows_discover")
+    val homeRowsGenres: String get() = text("home_rows_genres")
+    val homeRowsMoveUp: String get() = text("home_rows_move_up")
+    val homeRowsMoveDown: String get() = text("home_rows_move_down")
+    val homeRowsRename: String get() = text("home_rows_rename")
+    val homeRowsResetName: String get() = text("home_rows_reset_name")
+    val homeRowsRenameTitle: String get() = text("home_rows_rename_title")
+    val homeRowsRenameSave: String get() = text("home_rows_rename_save")
+    val homeRowsReset: String get() = text("home_rows_reset")
+
+    /** What a screen reader says for a Home row's menu button: "More for My List". */
+    fun homeRowsActions(row: String): String = text("home_rows_actions", "row" to row)
+
     // Settings search and reset
     val settingsSearchPrompt: String get() = text("settings_search_prompt")
 

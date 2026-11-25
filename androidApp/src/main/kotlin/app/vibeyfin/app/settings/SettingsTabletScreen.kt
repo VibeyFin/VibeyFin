@@ -54,6 +54,7 @@ fun SettingsTabletScreen(
     onPageOpened: (SettingsPageId) -> Unit = {},
     onOpen: (SettingsPageId) -> Unit = {},
     onSearch: (SettingsPageId, String) -> Unit = { _, _ -> },
+    homeRows: HomeRowsEditing? = null,
 ) {
     // The open row is kept, not its page: two root rows can lead to the same page
     var saved by rememberSaveable { mutableStateOf<SettingKey?>(null) }
@@ -115,6 +116,7 @@ fun SettingsTabletScreen(
                                 onChoose,
                                 onAction,
                                 onOpen = { onOpen(it.target) },
+                                homeRows = homeRows,
                             )
                         }
                     }

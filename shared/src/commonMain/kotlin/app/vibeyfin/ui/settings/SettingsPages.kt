@@ -133,6 +133,7 @@ private fun otherPages(values: SettingsValues): List<SettingsPage> = listOf(
     themePage(values),
     speedsPage(values),
     homeGenresPage(values),
+    homeRowsPage(values),
 )
 
 /** The Seerr page's place in the tree. Its content is each app's own Seerr screen ([app.vibeyfin.ui.seerr.SeerrSettingsViewModel]). */

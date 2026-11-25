@@ -52,6 +52,7 @@ import app.vibeyfin.ui.settings.SettingItem
 import app.vibeyfin.ui.settings.SettingKey
 import app.vibeyfin.ui.settings.SettingsPage
 import app.vibeyfin.ui.settings.SettingsPageId
+import app.vibeyfin.ui.settings.SettingsUiState
 import app.vibeyfin.ui.settings.SettingsViewModel
 import app.vibeyfin.ui.settings.ToggleItem
 import org.koin.androidx.compose.koinViewModel
@@ -103,6 +104,8 @@ fun SettingsRoute(
     val page = state.pages[pageId]
 
     if (!twoPane) LaunchedEffect(pageId, state.locked) { if (!state.locked) viewModel.onPageOpened(pageId) }
+    val homeRows = HomeRowsEditing(state.homeRows, viewModel::onMoveHomeRow, viewModel::onShowHomeRow, viewModel::onRenameHomeRow)
+
     if (state.locked) {
         // Nothing of Settings shows until the PIN is right, or is found not needed; a spinner, so the wait never reads as an empty page
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -124,6 +127,7 @@ fun SettingsRoute(
             onPageOpened = viewModel::onPageOpened,
             onOpen = open,
             onSearch = viewModel::onSearch,
+            homeRows = homeRows,
         )
     } else if (page == null) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize()) { FloatingBackButton(onBack) } }
@@ -137,6 +141,7 @@ fun SettingsRoute(
             onOpen = open,
             onBack = onBack,
             onSearch = viewModel::onSearch,
+            homeRows = homeRows,
         )
     }
 
@@ -151,6 +156,12 @@ fun SettingsRoute(
         )
     }
 
+    SettingsConfirmations(state, viewModel)
+}
+
+// The questions Settings asks before a step that can't be undone
+@Composable
+private fun SettingsConfirmations(state: SettingsUiState, viewModel: SettingsViewModel) {
     if (state.confirmPurgeDownloads) {
         DangerConfirmDialog(
             title = Strings.purgeDownloadsConfirmTitle,
@@ -209,6 +220,7 @@ fun SettingsPageScreen(
     onBack: () -> Unit,
     hasPage: (SettingsPageId) -> Boolean = { true },
     onSearch: (SettingsPageId, String) -> Unit = { _, _ -> },
+    homeRows: HomeRowsEditing? = null,
 ) {
     val content = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = screenMargin())
 
@@ -224,6 +236,7 @@ fun SettingsPageScreen(
                         page, hasPage, content, selectedLink = null, onToggle, onChoose, onAction,
                         onOpen = { onOpen(it.target) },
                         onSearch = { onSearch(page.id, it) },
+                        homeRows = homeRows,
                     )
                 }
             }
@@ -248,6 +261,7 @@ internal fun SettingsPageBody(
     onAction: (SettingKey) -> Unit,
     onOpen: (LinkItem) -> Unit,
     onSearch: (String) -> Unit = {},
+    homeRows: HomeRowsEditing? = null,
 ) {
     val drawn = page.drawn(hasPage)
     val preview = page.subtitlePreviewStyle()
@@ -274,6 +288,8 @@ internal fun SettingsPageBody(
                 SubtitlePreviewCard(standalone.title, preview)
             } else if (themes != null) {
                 ThemePickerGrid(themes) { onChoose(themes.key, it) }
+            } else if (homeRows != null && section.items.singleOrNull()?.let { it is CustomItem && it.kind == CustomKind.HomeRowsEditor } == true) {
+                SectionCard { HomeRowsEditor(homeRows) }
             } else {
                 SectionCard {
                     section.items.forEach { item ->
@@ -349,6 +365,9 @@ private fun ItemRow(
             CustomKind.SubtitlePreview -> Unit
 
             CustomKind.PinDots -> PinDotsItemRow(item.title, item.help)
+
+            // Drawn above as a section of its own, with the rows it needs
+            CustomKind.HomeRowsEditor -> Unit
         }
     }
 }

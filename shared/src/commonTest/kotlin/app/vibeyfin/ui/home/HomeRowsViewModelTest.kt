@@ -1,6 +1,8 @@
 package app.vibeyfin.ui.home
 
 import app.vibeyfin.domain.HomeFilter
+import app.vibeyfin.domain.HomeLayout
+import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
@@ -123,7 +125,7 @@ class HomeRowsViewModelTest {
 
         val rows = viewModel().rowsLoaded(7)
 
-        assertTrue(rows.none { it.id == "my-list" })
+        assertTrue(rows.none { it.id == HomeLayout.MY_LIST })
     }
 
     @Test
@@ -137,7 +139,7 @@ class HomeRowsViewModelTest {
         }
         app.watchChanges.changed()
 
-        val rows = viewModel.uiState.first { state -> state.rows.any { it.id == "my-list" && it.items.isNotEmpty() } }.rows
+        val rows = viewModel.uiState.first { state -> state.rows.any { it.id == HomeLayout.MY_LIST && it.items.isNotEmpty() } }.rows
         assertEquals("My List", rows.first().title)
     }
 
@@ -149,6 +151,57 @@ class HomeRowsViewModelTest {
         val rows = viewModel().rowsLoaded(5)
 
         assertEquals(listOf("Drama", "Thriller", "Action"), rows.filter { it.id.startsWith("genre:") }.map { it.title })
+    }
+
+    private fun List<HomeBlock>.keys(): List<String> = map { block ->
+        when (block) {
+            is HomeBlock.Row -> block.row.id
+            else -> block.key
+        }
+    }
+
+    @Test
+    fun theLayoutIsTodaysOrderUntilTheProfileArrangesIt() = runTest {
+        server()
+
+        val state = viewModel().uiState.first { it.rows.size == 7 && it.rows.none { row -> row.loading } }
+
+        assertEquals(
+            listOf(HomeLayout.CONTINUE, HomeLayout.REQUESTS, "latest:lib-m", "latest:lib-s", HomeLayout.DISCOVER, "genre:g-drama", "genre:g-thriller", "genre:g-action", "genre:g-comedy", "genre:g-scifi"),
+            state.layout.keys(),
+        )
+    }
+
+    @Test
+    fun theProfilesOrderHiddenRowsAndNamesShapeTheLayout() = runTest {
+        server(myList = Reply.json(itemsJson(itemJson("fav", "Fav"))))
+        app.profileSettings.setHomeGenreRows(3)
+        app.profileSettings.setHomeRowLayout(
+            listOf(
+                HomeRowSetting(HomeLayout.GENRES),
+                HomeRowSetting(HomeLayout.MY_LIST, name = "Keepers"),
+                HomeRowSetting(HomeLayout.CONTINUE, hidden = true),
+                HomeRowSetting("latest:lib-s", hidden = true),
+            ),
+        )
+
+        val state = viewModel().uiState.first { it.layout.any { block -> block is HomeBlock.Row && block.row.title == "Keepers" && !block.row.loading } }
+
+        // Recently added in Movies wasn't arranged, so it sits after My List, the row before it by default.
+        assertEquals(
+            listOf("genre:g-drama", "genre:g-thriller", "genre:g-action", HomeLayout.MY_LIST, "latest:lib-m", HomeLayout.REQUESTS, HomeLayout.DISCOVER),
+            state.layout.keys(),
+        )
+    }
+
+    @Test
+    fun aRenamedContinueRowCarriesItsName() = runTest {
+        server()
+        app.profileSettings.setHomeRowLayout(listOf(HomeRowSetting(HomeLayout.CONTINUE, name = "Pick up")))
+
+        val state = viewModel().uiState.first { it.layout.isNotEmpty() }
+
+        assertEquals("Pick up", (state.layout.first() as HomeBlock.ContinueWatching).title)
     }
 
     @Test

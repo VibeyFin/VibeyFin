@@ -145,5 +145,7 @@ class MigrationTest {
 
     @Test fun version23MigratesToTheCurrentSchema() = assertMigratesFrom(23)
 
-    @Test fun theCurrentVersionOpensAsItIs() = assertMigratesFrom(24)
+    @Test fun version24MigratesToTheCurrentSchema() = assertMigratesFrom(24)
+
+    @Test fun theCurrentVersionOpensAsItIs() = assertMigratesFrom(25)
 }

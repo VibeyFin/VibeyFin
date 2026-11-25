@@ -83,6 +83,18 @@ final class SettingsObservable: ObservableObject {
         model.onSwitch(item: item, value: value)
     }
 
+    func moveHomeRow(_ id: String, up: Bool) {
+        model.onMoveHomeRow(id: id, up: up)
+    }
+
+    func showHomeRow(_ id: String, _ shown: Bool) {
+        model.onShowHomeRow(id: id, shown: shown)
+    }
+
+    func renameHomeRow(_ id: String, _ name: String) {
+        model.onRenameHomeRow(id: id, name: name)
+    }
+
     func rowId(_ item: SettingItem) -> String {
         model.rowId(item: item)
     }

@@ -245,6 +245,9 @@ class AccountSettingsEntity(
     val heroAdvanceSeconds: Int = 8,
     @ColumnInfo(defaultValue = "")
     val homeGenreIds: String = "",
+    /** Home's rows as the profile arranged them, as JSON (`HomeLayout`); empty is today's order with every row shown. */
+    @ColumnInfo(defaultValue = "")
+    val homeRowLayout: String = "",
     /** The id of the colour theme the profile uses. */
     @ColumnInfo(defaultValue = "vibeyfin")
     val themeId: String = ThemeIds.DEFAULT,

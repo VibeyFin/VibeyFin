@@ -9,6 +9,7 @@ import app.vibeyfin.dev.DevFlags
 import app.vibeyfin.domain.AccountRepository
 import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.DevicePreferences
+import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.PinResult
 import app.vibeyfin.domain.ProfileSettings
@@ -904,6 +905,47 @@ class SettingsViewModelTest {
 
         viewModel.onToggleOption(SettingKey.GenreOption, "g-comedy", false)
         assertEquals("g-drama", app.profileSettings.homeGenreIds.first { it == "g-drama" })
+    }
+
+    private suspend fun homeRowsServer() {
+        val server = app.signedIn()
+        server.on("GET", "/UserViews", Reply.json(itemsJson(itemJson("lib-m", "Movies", type = "CollectionFolder", isFolder = true, collectionType = "movies"))))
+    }
+
+    private suspend fun SettingsViewModel.homeRowEntries(until: (List<HomeRowEntry>) -> Boolean): List<HomeRowEntry> = uiState.first { it.hasProfile && until(it.homeRows) }.homeRows
+
+    @Test
+    fun `home rows lists every row in todays order under its title`() = runTest {
+        homeRowsServer()
+        val viewModel = viewModel()
+
+        val rows = viewModel.homeRowEntries { it.size == 4 }
+
+        assertEquals(listOf("Continue watching", Strings.myList, Strings.recentlyAddedIn("Movies"), Strings.homeRowsGenres), rows.map { it.title })
+        assertFalse(rows.first().canMoveUp)
+        assertFalse(rows.last().canMoveDown)
+        assertFalse(rows.last().canRename)
+        assertTrue(rows.all { it.shown })
+    }
+
+    @Test
+    fun `moving hiding and renaming a row is saved for the profile and reset puts it back`() = runTest {
+        homeRowsServer()
+        val viewModel = viewModel()
+        viewModel.homeRowEntries { it.size == 4 }
+
+        viewModel.onMoveHomeRow(HomeLayout.GENRES, up = true)
+        viewModel.homeRowEntries { it[2].id == HomeLayout.GENRES }
+        viewModel.onShowHomeRow(HomeLayout.CONTINUE, shown = false)
+        viewModel.homeRowEntries { !it.first().shown }
+        viewModel.onRenameHomeRow(HomeLayout.MY_LIST, "Keepers")
+
+        val rows = viewModel.homeRowEntries { entries -> entries.any { it.title == "Keepers" } }
+        assertEquals(listOf(HomeLayout.CONTINUE, HomeLayout.MY_LIST, HomeLayout.GENRES, "latest:lib-m"), rows.map { it.id })
+        assertTrue(HomeLayout.parse(app.profileSettings.homeRowLayout.first().orEmpty()).any { it.name == "Keepers" })
+
+        viewModel.onAction(SettingKey.ResetHomeRows)
+        assertEquals("", app.profileSettings.homeRowLayout.first { it == "" })
     }
 
     @Test

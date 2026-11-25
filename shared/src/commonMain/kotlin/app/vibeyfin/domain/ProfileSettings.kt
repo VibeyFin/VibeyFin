@@ -337,6 +337,15 @@ class ProfileSettings(
     /** Does nothing when nobody is signed in. */
     suspend fun setHomeGenreIds(value: String): Unit = set(ProfileSettingDefinitions.HomeGenreIds, value)
 
+    /** Home's rows as the profile arranged them ([HomeLayout]); empty is today's order. Null when nobody is signed in. */
+    val homeRowLayout: Flow<String?> = observe(ProfileSettingDefinitions.HomeRowLayout)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setHomeRowLayout(rows: List<HomeRowSetting>): Unit = set(ProfileSettingDefinitions.HomeRowLayout, HomeLayout.serialize(rows))
+
+    /** Puts Home's rows back in today's order, all shown, with their own titles. Does nothing when nobody is signed in. */
+    suspend fun resetHomeRowLayout(): Unit = set(ProfileSettingDefinitions.HomeRowLayout, "")
+
     /** Puts every setting on the Player page back to its default. Does nothing when nobody is signed in. */
     suspend fun resetPlayer(): Unit = reset(ProfileSettingDefinitions.playerPage)
 

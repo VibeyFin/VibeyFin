@@ -145,6 +145,8 @@ struct ContinueRowView: View {
     var canDownload = false
     var onDownload: (String) -> Void = { _ in }
     var onDownloadAction: (String, DownloadAction) -> Void = { _, _ in }
+    /// The row's title: the profile's own name for it, or the default.
+    var title: String = Strings.shared.continueWatching
 
     var body: some View {
         // Nothing to show (it came back empty): no title and no gap, like any other row.
@@ -155,7 +157,7 @@ struct ContinueRowView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: Space.s3) {
-            Text(Strings.shared.continueWatching.titleCased())
+            Text(title.titleCased())
                 .sectionTitle()
                 .screenMargin()
             if row.loading {

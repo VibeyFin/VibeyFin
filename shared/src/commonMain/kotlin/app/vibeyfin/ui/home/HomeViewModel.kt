@@ -13,6 +13,8 @@ import app.vibeyfin.domain.DownloadTarget
 import app.vibeyfin.domain.FilterOption
 import app.vibeyfin.domain.FilterSet
 import app.vibeyfin.domain.HomeFilter
+import app.vibeyfin.domain.HomeLayout
+import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.PageSort
 import app.vibeyfin.domain.PinLock
@@ -98,6 +100,8 @@ data class HomeUiState(
      * showing (loading, failed or with items) are here.
      */
     val rows: List<MediaRow> = emptyList(),
+    /** Everything under the hero, in the profile's order with its hidden rows left out: what the screens draw, top to bottom. */
+    val layout: List<HomeBlock> = emptyList(),
     /** Where in [rows] the genre rows begin (its size when there are none): Seerr's discover rows go just before them. */
     val firstGenreRow: Int = 0,
     /** The featured items above Continue watching, in the order they page; empty until they are picked, and when nothing qualifies. */
@@ -155,9 +159,6 @@ sealed interface HeroNav {
     data class Details(val itemId: String) : HeroNav
 }
 
-// How many libraries get a "Recently added" row. Every genre gets a row: there is no cap on Home.
-private const val MAX_LATEST_ROWS = 6
-
 // How many recently added titles, and how many favourites, the hero is picked from.
 private const val HERO_CANDIDATES = 40
 private const val MILLIS_PER_SECOND = 1_000L
@@ -166,7 +167,7 @@ private const val MILLIS_PER_SECOND = 1_000L
 private const val GENRE_ROWS_AT_ONCE = 4
 
 // The id of the My List row, the first of Home's rows.
-private const val MY_LIST_ID = "my-list"
+private const val MY_LIST_ID = HomeLayout.MY_LIST
 
 // The id of the row that stands in for the Recently added rows when the libraries couldn't be listed.
 private const val LIBRARIES_FAILED_ID = "latest:failed"
@@ -322,7 +323,14 @@ class HomeViewModel(
         }
     }
 
-    private val content = combine(screen, actionText, categories, rows, hero) { screen, message, categories, rows, hero ->
+    // The profile's arrangement of Home's rows over the rows there are: the libraries' rows come from the libraries as listed.
+    private val arranged: Flow<List<HomeRowSetting>> = combine(profileSettings.homeRowLayout, libraries) { stored, libs ->
+        val libraryRows: List<String> = if (libs.error != null) listOf(LIBRARIES_FAILED_ID) else homeLibraryRows(libs.items).map { latestId(it) }
+
+        HomeLayout.arrange(HomeLayout.parse(stored.orEmpty()), HomeLayout.defaultOrder(libraryRows))
+    }
+
+    private val content = combine(screen, actionText, categories, combine(rows, arranged) { rows, arranged -> rows to arranged }, hero) { screen, message, categories, (rows, arranged), hero ->
         // A signed-in Home waits for the hero setting to be read, so everything appears in the same first frame.
         if (screen.userName != null && !hero.ready) return@combine HomeUiState()
         screen.copy(
@@ -334,6 +342,7 @@ class HomeViewModel(
             openList = categories.openList,
             heroNav = categories.heroNav,
             rows = rows,
+            layout = homeBlocks(arranged, rows, screen.loadingLibraries),
             firstGenreRow = rows.indexOfFirst { it.seeAll is SeeAll.Genre }.let { if (it < 0) rows.size else it },
         )
     }
@@ -668,7 +677,7 @@ class HomeViewModel(
             latestRows.value = listOf(RowSource(LIBRARIES_FAILED_ID, loading = false, error = error))
             return
         }
-        val videoLibraries = libraries.value.items.filter { it.holdsVideo }.take(MAX_LATEST_ROWS)
+        val videoLibraries = homeLibraryRows(libraries.value.items)
         latestRows.update { old ->
             videoLibraries.map { lib ->
                 // A refresh keeps what is on screen until the answer comes.
@@ -845,7 +854,7 @@ class HomeViewModel(
     // A refresh that fails leaves the row as it was; a first load or a retry shows why.
     private fun failed(row: RowSource, error: ApiError, quiet: Boolean): RowSource = if (quiet && row.items.isNotEmpty()) row.copy(loading = false) else row.copy(items = emptyList(), loading = false, error = error)
 
-    private fun latestId(lib: MediaItem) = "latest:${lib.id}"
+    private fun latestId(lib: MediaItem) = HomeLayout.latest(lib.id)
 
     private fun genreId(filter: HomeFilter.Genre) = "genre:${filter.id}"
 

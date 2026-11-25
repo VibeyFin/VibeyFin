@@ -1,6 +1,8 @@
 package app.vibeyfin.ui.settings
 
 import app.vibeyfin.domain.FilterOption
+import app.vibeyfin.domain.HomeLayout
+import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.ui.common.Strings
 
@@ -13,6 +15,67 @@ data class HomeSettingsValues(
     val genreIds: List<String> = emptyList(),
     /** The server's genres, biggest first; null while they are read. */
     val genres: List<FilterOption>? = null,
+    /** Home's rows as the profile arranged them, for the Home rows page. */
+    val rows: List<HomeRowEntry> = emptyList(),
+)
+
+/**
+ * One row of the Home rows page: its [title] (the profile's [name], or the default), whether it is [shown], and what its menu offers.
+ * [id] is what the row's switch and menu send back.
+ */
+data class HomeRowEntry(
+    val id: String,
+    val title: String,
+    val name: String?,
+    val shown: Boolean,
+    val canRename: Boolean,
+    val canMoveUp: Boolean,
+    val canMoveDown: Boolean,
+)
+
+/**
+ * The Home rows page's entries: every row of [arranged] Home has, under its title. [libraries] names the libraries' rows by id;
+ * Seerr's rows are left out while the profile has no Seerr ([seerr]).
+ */
+fun homeRowEntries(arranged: List<HomeRowSetting>, libraries: Map<String, String>, seerr: Boolean): List<HomeRowEntry> {
+    val listed: List<HomeRowSetting> = arranged.filter { seerr || (it.id != HomeLayout.REQUESTS && it.id != HomeLayout.DISCOVER) }
+
+    return listed.mapIndexed { index, row ->
+        val default: String = when (row.id) {
+            HomeLayout.CONTINUE -> Strings.continueWatching
+            HomeLayout.REQUESTS -> Strings.homeRowsRequests
+            HomeLayout.MY_LIST -> Strings.myList
+            HomeLayout.DISCOVER -> Strings.homeRowsDiscover
+            HomeLayout.GENRES -> Strings.homeRowsGenres
+            else -> libraries[row.id]?.let { Strings.recentlyAddedIn(it) } ?: Strings.recentlyAdded
+        }
+
+        HomeRowEntry(
+            id = row.id,
+            title = row.name ?: default,
+            name = row.name,
+            shown = !row.hidden,
+            canRename = row.id == HomeLayout.CONTINUE || row.id == HomeLayout.MY_LIST || row.id.startsWith(LATEST_PREFIX),
+            canMoveUp = index > 0,
+            canMoveDown = index < listed.lastIndex,
+        )
+    }
+}
+
+private const val LATEST_PREFIX: String = "latest:"
+
+/** The rows of Home, each with a switch and a menu to move or rename it, drawn by each app ([CustomKind.HomeRowsEditor]). */
+fun homeRowsPage(v: SettingsValues): SettingsPage = SettingsPage(
+    SettingsPageId.HomeRows,
+    Strings.homeRowsTitle,
+    listOf(
+        SettingsSection(
+            title = null,
+            footer = Strings.homeRowsFooter,
+            items = listOf(CustomItem(SettingKey.HomeRowsEditor, Strings.homeRowsTitle, kind = CustomKind.HomeRowsEditor, visible = v.hasProfile)),
+        ),
+        SettingsSection(title = null, footer = null, items = listOf(ActionItem(SettingKey.ResetHomeRows, Strings.homeRowsReset, visible = v.hasProfile))),
+    ),
 )
 
 /** The Home group of the root page: the hero, the genre rows and watched titles. The hero's rows show only while it is on. */
@@ -53,6 +116,7 @@ internal fun homeSection(v: SettingsValues): SettingsSection {
                 value = Strings.chooseGenresSummary(v.home.genreIds.size),
                 visible = v.hasProfile && v.homeGenreRows == ProfileSettings.HOME_GENRES_CHOSEN,
             ),
+            LinkItem(SettingKey.HomeRows, Strings.homeRowsTitle, target = SettingsPageId.HomeRows, visible = v.hasProfile),
             ToggleItem(SettingKey.ShowWatchedInRows, Strings.showWatchedInRowsTitle, Strings.showWatchedInRowsHelp, checked = v.showWatchedInRows, visible = v.hasProfile),
         ),
     )

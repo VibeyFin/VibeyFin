@@ -1,0 +1,63 @@
+package app.vibeyfin.ui.home
+
+import app.vibeyfin.domain.HomeLayout
+import app.vibeyfin.domain.HomeRowSetting
+import app.vibeyfin.domain.model.MediaItem
+import app.vibeyfin.ui.common.Strings
+
+/** One part of Home under the hero, in the order the profile arranged them: the screens draw [HomeUiState.layout] top to bottom. */
+sealed interface HomeBlock {
+    /** Tells the blocks apart for the screens' lists. */
+    val key: String
+
+    /** Continue watching, under its [title] (the profile's own name for it, or the default). */
+    data class ContinueWatching(val title: String) : HomeBlock {
+        override val key: String get() = HomeLayout.CONTINUE
+    }
+
+    /** Seerr's row of the profile's own requests, when Seerr is set up; the screen draws it from Seerr's own state. */
+    data object Requests : HomeBlock {
+        override val key: String get() = HomeLayout.REQUESTS
+    }
+
+    /** Seerr's discover rows, when Seerr is set up; the screen draws them from Seerr's own state. */
+    data object Discover : HomeBlock {
+        override val key: String get() = HomeLayout.DISCOVER
+    }
+
+    data class Row(val row: MediaRow) : HomeBlock {
+        override val key: String get() = row.id
+    }
+
+    /** Two grey rows holding the place of the library rows while the libraries are being listed. */
+    data object Placeholder : HomeBlock {
+        override val key: String get() = "placeholder"
+    }
+}
+
+/**
+ * Home's blocks as [arranged] says: hidden ones left out, renamed ones under their name. [rows] are the loaded rows: My List,
+ * each library's Recently added (by its row id) and the genre rows, which all go where [HomeLayout.GENRES] is.
+ */
+internal fun homeBlocks(arranged: List<HomeRowSetting>, rows: List<MediaRow>, loadingLibraries: Boolean): List<HomeBlock> {
+    val placeholder: Boolean = loadingLibraries && rows.isEmpty()
+
+    return arranged.filterNot { it.hidden }.flatMap { setting ->
+        when (setting.id) {
+            HomeLayout.CONTINUE -> listOf(HomeBlock.ContinueWatching(setting.name ?: Strings.continueWatching))
+            HomeLayout.REQUESTS -> listOf(HomeBlock.Requests)
+            HomeLayout.DISCOVER -> listOf(HomeBlock.Discover)
+            HomeLayout.GENRES -> rows.filter { it.seeAll is SeeAll.Genre }.map { HomeBlock.Row(it) }
+            HomeLayout.MY_LIST -> if (placeholder) listOf(HomeBlock.Placeholder) else named(rows, setting)
+            else -> named(rows, setting)
+        }
+    }
+}
+
+private fun named(rows: List<MediaRow>, setting: HomeRowSetting): List<HomeBlock> = rows.filter { it.id == setting.id }.map { row -> HomeBlock.Row(setting.name?.let { row.copy(title = it) } ?: row) }
+
+/** The libraries that get a Recently added row on Home: those that hold video, the first [MAX_LATEST_ROWS]. */
+fun homeLibraryRows(libraries: List<MediaItem>): List<MediaItem> = libraries.filter { it.holdsVideo }.take(MAX_LATEST_ROWS)
+
+// A server with many libraries would bury the genre rows under them
+private const val MAX_LATEST_ROWS: Int = 6

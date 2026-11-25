@@ -24,6 +24,12 @@ class SettingsModel : PinSheetModel {
     fun onDevFlag(id: String, value: Boolean) = host.viewModel.onDevFlag(id, value)
     fun onSwitch(item: ToggleItem, value: Boolean) = host.viewModel.onSwitch(item, value)
 
+    fun onMoveHomeRow(id: String, up: Boolean): Unit = host.viewModel.onMoveHomeRow(id, up)
+
+    fun onShowHomeRow(id: String, shown: Boolean): Unit = host.viewModel.onShowHomeRow(id, shown)
+
+    fun onRenameHomeRow(id: String, name: String): Unit = host.viewModel.onRenameHomeRow(id, name)
+
     /** Tells a row from every other row of its page, also when several share a key. */
     fun rowId(item: SettingItem): String = item.rowId
 

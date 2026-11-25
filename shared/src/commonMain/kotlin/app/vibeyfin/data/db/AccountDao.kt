@@ -264,6 +264,12 @@ abstract class AccountDao {
     @Query("UPDATE account_settings SET homeGenreIds = :value WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun setHomeGenreIds(serverId: String, userId: String, value: String)
 
+    @Query("SELECT homeRowLayout FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHomeRowLayout(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET homeRowLayout = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHomeRowLayout(serverId: String, userId: String, value: String)
+
     @Query(
         "UPDATE account_settings SET captionsFollowSystem = 1, subtitleSize = 1, subtitleTextColor = 0, subtitleBackground = 1, " +
             "subtitleOpacity = 100, subtitleBold = 0, subtitlePosition = 0 WHERE serverId = :serverId AND userId = :userId",

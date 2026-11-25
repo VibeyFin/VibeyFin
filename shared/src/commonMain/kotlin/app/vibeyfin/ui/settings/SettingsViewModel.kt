@@ -11,6 +11,8 @@ import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.DevicePreferences
 import app.vibeyfin.domain.DownloadRepository
 import app.vibeyfin.domain.FilterOption
+import app.vibeyfin.domain.HomeLayout
+import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.Language
 import app.vibeyfin.domain.LanguagePreferences
 import app.vibeyfin.domain.LanguagePrefs
@@ -28,6 +30,7 @@ import app.vibeyfin.domain.SubtitleMode
 import app.vibeyfin.domain.ThemeIds
 import app.vibeyfin.domain.accountOrNull
 import app.vibeyfin.domain.model.Account
+import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.domain.model.ProfileRef
 import app.vibeyfin.domain.model.Server
 import app.vibeyfin.i18n.AppLanguage
@@ -38,6 +41,7 @@ import app.vibeyfin.ui.common.PinPrompt
 import app.vibeyfin.ui.common.PinReason
 import app.vibeyfin.ui.common.PinSheetControls
 import app.vibeyfin.ui.common.Strings
+import app.vibeyfin.ui.home.homeLibraryRows
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -64,6 +68,8 @@ data class SettingsUiState(
     val confirmPurgeDownloads: Boolean = false,
     /** "Reset all settings" was tapped and waits for the confirmation. */
     val confirmResetAll: Boolean = false,
+    /** Home's rows for the Home rows page's editor ([CustomKind.HomeRowsEditor]), in the profile's order. */
+    val homeRows: List<HomeRowEntry> = emptyList(),
     /** The connected server's id, for the native app to open "Who's watching?" there after Switch profile or Sign out. Empty when disconnected. */
     val serverId: String = "",
     /** A kids profile is signed in; its pages leave out Advanced, Sign out and Notifications. */
@@ -118,6 +124,7 @@ class SettingsViewModel(
     private val confirmPurgeDownloads = MutableStateFlow(false)
     private val confirmResetAll = MutableStateFlow(false)
     private val genres = MutableStateFlow<List<FilterOption>?>(null)
+    private val homeLibraries = MutableStateFlow<List<MediaItem>>(emptyList())
     private var genreLoad: Job? = null
     private val pin = PinGate(pins, auth, viewModelScope)
     private val kidsGuard = KidsGuard(profileSettings)
@@ -156,6 +163,7 @@ class SettingsViewModel(
                     searches.value = emptyMap()
                     genreLoad?.cancel()
                     genres.value = null
+                    homeLibraries.value = emptyList()
                     if (account != null) loadLanguages()
                     if (account != null) loadGenres()
                     // A profile met again (after Disconnected) is decided again.
@@ -209,6 +217,7 @@ class SettingsViewModel(
         live(language),
         live(confirmResetAll),
         live(genres),
+        live(homeLibraries),
         (devFlags?.toggleChanges ?: flowOf(emptyList<DevFlagToggle>())) to (devFlags?.toggles() ?: emptyList<DevFlagToggle>()),
     )
 
@@ -271,6 +280,11 @@ class SettingsViewModel(
                 heroAdvanceSeconds = settings[ProfileSettingDefinitions.HeroAdvanceSeconds],
                 genreIds = ProfileSettings.homeGenreIds(settings[ProfileSettingDefinitions.HomeGenreIds]),
                 genres = v[GENRES].cast(),
+                rows = homeRowEntries(
+                    arrangedHomeRows(settings[ProfileSettingDefinitions.HomeRowLayout], v[HOME_LIBRARIES].cast()),
+                    v[HOME_LIBRARIES].cast<List<MediaItem>>().associate { HomeLayout.latest(it.id) to it.title },
+                    seerr = seerrStatus(v[SEERR] as SeerrState) != null,
+                ),
             ),
             player = PlayerSettingsValues(
                 seekControls = settings[ProfileSettingDefinitions.SeekControls],
@@ -301,6 +315,7 @@ class SettingsViewModel(
             confirmSignOut = v[CONFIRM_SIGN_OUT] as Boolean,
             confirmPurgeDownloads = v[CONFIRM_PURGE_DOWNLOADS] as Boolean,
             confirmResetAll = v[CONFIRM_RESET_ALL] as Boolean,
+            homeRows = values.home.rows,
             serverId = connected?.server?.id.orEmpty(),
             kidsProfile = kids == true,
             pinPrompt = v[PIN_PROMPT] as PinPrompt?,
@@ -422,6 +437,30 @@ class SettingsViewModel(
         }
     }
 
+    /** Moves Home's row [id] one place up or down on the Home rows page. */
+    fun onMoveHomeRow(id: String, up: Boolean) = editHomeRows { rows ->
+        val unlisted: Set<String> = if (uiState.value.homeRows.none { it.id == HomeLayout.DISCOVER }) setOf(HomeLayout.REQUESTS, HomeLayout.DISCOVER) else emptySet()
+
+        HomeLayout.move(rows, id, up, unlisted)
+    }
+
+    /** Shows or hides Home's row [id]. */
+    fun onShowHomeRow(id: String, shown: Boolean) = editHomeRows { HomeLayout.show(it, id, shown) }
+
+    /** Gives Home's row [id] its own [name]; a blank one goes back to the row's own title. */
+    fun onRenameHomeRow(id: String, name: String) = editHomeRows { HomeLayout.rename(it, id, name) }
+
+    // Each change starts from the whole arrangement, so a row the profile never touched keeps its place in the stored order.
+    private fun editHomeRows(change: (List<HomeRowSetting>) -> List<HomeRowSetting>) {
+        viewModelScope.launch {
+            val arranged: List<HomeRowSetting> = arrangedHomeRows(profileSettings.homeRowLayout.first().orEmpty(), homeLibraries.value)
+
+            profileSettings.setHomeRowLayout(change(arranged))
+        }
+    }
+
+    private fun arrangedHomeRows(stored: String, libraries: List<MediaItem>): List<HomeRowSetting> = HomeLayout.arrange(HomeLayout.parse(stored), HomeLayout.defaultOrder(homeLibraryRows(libraries).map { HomeLayout.latest(it.id) }))
+
     // A genre turned on goes to the end of the chosen ones, so the rows come in the order they were turned on.
     private fun toggleGenre(id: String, on: Boolean) {
         viewModelScope.launch {
@@ -436,6 +475,7 @@ class SettingsViewModel(
     // Settings asks again.
     private fun loadGenres() {
         genreLoad = viewModelScope.launch {
+            launch { (library.libraries() as? ApiResult.Success)?.let { homeLibraries.value = it.value } }
             val listed = library.genres()
 
             if (listed is ApiResult.Success) genres.value = listed.value.sortedWith(compareByDescending<FilterOption> { it.count ?: 0 }.thenBy { it.name.lowercase() })
@@ -503,6 +543,8 @@ class SettingsViewModel(
                 SettingKey.PurgeDownloads -> confirmPurgeDownloads.value = true
 
                 SettingKey.ResetPlayer -> profileSettings.resetPlayer()
+
+                SettingKey.ResetHomeRows -> profileSettings.resetHomeRowLayout()
 
                 // A kids profile has no Reset all row; this keeps a stale tap from reaching it.
                 SettingKey.ResetAll -> if (!kidsGuard.isKidsProfile()) confirmResetAll.value = true
@@ -717,6 +759,7 @@ private const val APP_LANGUAGE = 19
 // [APP_LANGUAGE] + 1 is the app's language, read only to draw the pages again
 private const val CONFIRM_RESET_ALL = 21
 private const val GENRES = 22
-private const val DEV_TOGGLES = 23
+private const val HOME_LIBRARIES = 23
+private const val DEV_TOGGLES = 24
 
 private const val MB_PER_GB = 1_000L

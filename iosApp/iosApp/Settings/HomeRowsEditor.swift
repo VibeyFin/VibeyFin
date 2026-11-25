@@ -1,0 +1,53 @@
+import SwiftUI
+import Shared
+
+/// Every row of Home with a switch to show it and a menu to move or rename it; renaming asks for the name in an alert.
+struct HomeRowsEditor: View {
+    let rows: [HomeRowEntry]
+    @ObservedObject var model: SettingsObservable
+
+    @State private var renaming: HomeRowEntry?
+    @State private var name = ""
+
+    var body: some View {
+        ForEach(rows, id: \.id) { row in
+            HStack(spacing: Space.s3) {
+                Toggle(isOn: Binding(get: { row.shown }, set: { model.showHomeRow(row.id, $0) })) {
+                    Text(row.title).foregroundStyle(.primary)
+                }
+                .tint(Brand.spark)
+                Menu {
+                    Button(Strings.shared.homeRowsMoveUp.titleCased()) { model.moveHomeRow(row.id, up: true) }.disabled(!row.canMoveUp)
+                    Button(Strings.shared.homeRowsMoveDown.titleCased()) { model.moveHomeRow(row.id, up: false) }.disabled(!row.canMoveDown)
+                    if row.canRename {
+                        Button(Strings.shared.homeRowsRename.titleCased()) {
+                            name = row.title
+                            renaming = row
+                        }
+                    }
+                    if row.name != nil {
+                        Button(Strings.shared.homeRowsResetName.titleCased()) { model.renameHomeRow(row.id, "") }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Strings.shared.homeRowsActions(row: row.title))
+            }
+        }
+        .alert(
+            Strings.shared.homeRowsRenameTitle.titleCased(),
+            isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
+        ) {
+            TextField("", text: $name)
+            Button(Strings.shared.cancel.titleCased(), role: .cancel) { renaming = nil }
+            Button(Strings.shared.homeRowsRenameSave.titleCased()) {
+                if let row = renaming { model.renameHomeRow(row.id, name) }
+                renaming = nil
+            }
+        }
+    }
+}

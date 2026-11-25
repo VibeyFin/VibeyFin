@@ -90,6 +90,7 @@ import app.vibeyfin.ui.downloads.label
 import app.vibeyfin.ui.home.CategoryKind
 import app.vibeyfin.ui.home.ContinueRow
 import app.vibeyfin.ui.home.HeroNav
+import app.vibeyfin.ui.home.HomeBlock
 import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.home.HomeUiState
 import app.vibeyfin.ui.home.HomeViewModel
@@ -412,23 +413,28 @@ private fun Content(
                 }
             }
 
-            fullWidth(key = "continue") { ContinueWatching(state.continueRow, margin, onPlay, onDetails, onLongPress, onRetryContinue) }
+            // Everything under the hero, in the order the profile arranged it, hidden rows left out
+            state.layout.forEach { block ->
+                when (block) {
+                    is HomeBlock.ContinueWatching -> fullWidth(key = "continue") {
+                        ContinueWatching(state.continueRow, margin, onPlay, onDetails, onLongPress, onRetryContinue, title = block.title)
+                    }
 
-            // The profile's own Seerr news sits with resume, above discovery
-            seerr.requests?.let { row -> fullWidth(key = "seerr-requests", contentType = SEERR_ROW) { SeerrRowSection(row, margin, onOpenSeerr, onSeeAll = onMyRequests) } }
+                    HomeBlock.Requests -> seerr.requests?.let { row ->
+                        fullWidth(key = "seerr-requests", contentType = SEERR_ROW) { SeerrRowSection(row, margin, onOpenSeerr, onSeeAll = onMyRequests) }
+                    }
 
-            if (state.loadingLibraries && state.rows.isEmpty()) {
-                repeat(PLACEHOLDER_ROWS) { index ->
-                    fullWidth(key = "placeholder-$index", contentType = PLACEHOLDER_ROW) { RowPlaceholder(margin) }
+                    HomeBlock.Placeholder -> repeat(PLACEHOLDER_ROWS) { index ->
+                        fullWidth(key = "placeholder-$index", contentType = PLACEHOLDER_ROW) { RowPlaceholder(margin) }
+                    }
+
+                    is HomeBlock.Row -> fullWidth(key = block.row.id, contentType = MEDIA_ROW) {
+                        MediaRowSection(block.row, margin, onOpen, onSeeAll, onRetry = { onRetryRow(block.row.id) })
+                    }
+
+                    HomeBlock.Discover -> seerrDiscover(seerr, margin, onOpenSeerr, onSeerrSeeAll)
                 }
             }
-
-            // The library's rows, then Seerr's discover rows, then the genres
-            state.rows.forEachIndexed { index, row ->
-                if (index == state.firstGenreRow) seerrDiscover(seerr, margin, onOpenSeerr, onSeerrSeeAll)
-                fullWidth(key = row.id, contentType = MEDIA_ROW) { MediaRowSection(row, margin, onOpen, onSeeAll, onRetry = { onRetryRow(row.id) }) }
-            }
-            if (state.firstGenreRow >= state.rows.size) seerrDiscover(seerr, margin, onOpenSeerr, onSeerrSeeAll)
         }
     }
 }
@@ -458,12 +464,13 @@ internal fun ContinueWatching(
     onDetails: (String) -> Unit,
     onLongPress: (ContinueCardState) -> Unit,
     onRetry: () -> Unit,
+    title: String = Strings.continueWatching,
 ) {
     // Nothing to show (it came back empty): no title and no gap, like any other row
     if (!row.isVisible) return
 
     Column(Modifier.padding(bottom = VibeyFinTokens.Space.s2), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
-        SectionTitle(Strings.continueWatching)
+        SectionTitle(title)
 
         val phase = if (row.loading) {
             RowPhase.Loading

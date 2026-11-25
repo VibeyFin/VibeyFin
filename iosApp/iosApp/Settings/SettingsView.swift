@@ -116,7 +116,13 @@ struct SettingsPageView: View {
     @ViewBuilder
     private func sectionView(_ section: SettingsSection, in page: SettingsPage) -> some View {
         let items = model.items(of: section)
-        if let themes = items.first as? ChoiceItem, items.count == 1, themes.themePreviews {
+        if let editor = items.first as? CustomItem, items.count == 1, editor.kind == .homerowseditor {
+            Section {
+                HomeRowsEditor(rows: model.state?.homeRows ?? [], model: model)
+            } footer: {
+                if let footer = section.footer { Text(footer) }
+            }
+        } else if let themes = items.first as? ChoiceItem, items.count == 1, themes.themePreviews {
             Section {
                 ThemePickerGrid(item: themes) { model.choose(themes.key, $0) }
                     .listRowInsets(EdgeInsets())

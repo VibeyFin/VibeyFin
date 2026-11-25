@@ -1,7 +1,7 @@
 package app.vibeyfin.ui.settings
 
 /** The pages of the Settings tree. [Seerr] and [QuickConnect] are drawn by each app's own screen, since they have a text field; their shared pages are empty. */
-enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect, Theme, Speeds, HomeGenres }
+enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect, Theme, Speeds, HomeGenres, HomeRows }
 
 /** One entry per setting, so each platform can tell its rows apart. */
 enum class SettingKey {
@@ -86,6 +86,9 @@ enum class SettingKey {
     HeroPace,
     ChooseGenres,
     GenreOption,
+    HomeRows,
+    HomeRowsEditor,
+    ResetHomeRows,
 }
 
 /**
@@ -119,7 +122,7 @@ data class SettingsSection(val title: String?, val footer: String?, val items: L
 data class SettingOption(val value: Int, val label: String, val code: String? = null)
 
 /** What a row is called for custom views the platforms draw themselves. */
-enum class CustomKind { SubtitlePreview, PinDots, ProfileHeader }
+enum class CustomKind { SubtitlePreview, PinDots, ProfileHeader, HomeRowsEditor }
 
 /** One row. `visible` is resolved by the builder, because Swift cannot call predicates. */
 sealed interface SettingItem {
