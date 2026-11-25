@@ -1,6 +1,8 @@
 package app.vibeyfin.app.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +20,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import app.vibeyfin.app.components.BackButton
 import app.vibeyfin.app.components.BackButtonSpace
 import app.vibeyfin.app.components.FloatingBackButton
+import app.vibeyfin.app.navigation.PageTransitions
 import app.vibeyfin.app.navigation.verticalPageScroll
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.pageInsetsPadding
@@ -104,34 +106,49 @@ fun SettingsTabletScreen(
                 }
 
                 VerticalDivider(Modifier.fillMaxHeight(), color = MaterialTheme.colorScheme.outlineVariant)
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().verticalPageScroll(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (opened.isEmpty()) {
-                        Spacer(Modifier.height(BackButtonSpace))
-                    } else {
-                        // A page opened from the one beside the list: its own way back, in the pane
-                        Box(Modifier.widthIn(max = DetailMaxWidth).fillMaxWidth().padding(horizontal = margin)) {
-                            BackButton(back, Modifier.padding(top = VibeyFinTokens.Space.s2))
-                        }
-                        Spacer(Modifier.height(VibeyFinTokens.Space.s2))
-                    }
+                AnimatedContent(
+                    targetState = PanePage(selected?.key, opened),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    transitionSpec = {
+                        when {
+                            targetState.opened.size > initialState.opened.size -> PageTransitions.open() togetherWith PageTransitions.under()
 
-                    if (detail?.id == SettingsPageId.Seerr) {
-                        // Seerr's page is its own screen, drawn here beside the list
-                        SeerrSettingsContent(
-                            koinViewModel(),
-                            Modifier.widthIn(max = DetailMaxWidth).fillMaxWidth().padding(horizontal = margin),
-                            onLeave = { saved = null },
-                        )
-                    } else if (detail?.id == SettingsPageId.QuickConnect) {
-                        QuickConnectApproveContent(koinViewModel(), Modifier.widthIn(max = DetailMaxWidth).fillMaxWidth().padding(horizontal = margin))
-                    } else if (detail != null) {
-                        // Keyed by page so scroll and menus do not carry over from the page before
-                        key(detail.id) {
+                            targetState.opened.size < initialState.opened.size ->
+                                (PageTransitions.back() togetherWith PageTransitions.backOut()).apply { targetContentZIndex = -1f }
+
+                            else -> PageTransitions.switchIn() togetherWith PageTransitions.switchOut()
+                        }
+                    },
+                    label = "settings pane",
+                ) { pane ->
+                    val page = (pane.opened.lastOrNull() ?: selected?.target)?.let { state.pages[it] }
+
+                    Column(
+                        Modifier.fillMaxSize().verticalPageScroll(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (pane.opened.isEmpty()) {
+                            Spacer(Modifier.height(BackButtonSpace))
+                        } else {
+                            // A page opened from the one beside the list: its own way back, in the pane
+                            Box(Modifier.widthIn(max = DetailMaxWidth).fillMaxWidth().padding(horizontal = margin)) {
+                                BackButton(back, Modifier.padding(top = VibeyFinTokens.Space.s2))
+                            }
+                            Spacer(Modifier.height(VibeyFinTokens.Space.s2))
+                        }
+
+                        if (page?.id == SettingsPageId.Seerr) {
+                            // Seerr's page is its own screen, drawn here beside the list
+                            SeerrSettingsContent(
+                                koinViewModel(),
+                                Modifier.widthIn(max = DetailMaxWidth).fillMaxWidth().padding(horizontal = margin),
+                                onLeave = { saved = null },
+                            )
+                        } else if (page?.id == SettingsPageId.QuickConnect) {
+                            QuickConnectApproveContent(koinViewModel(), Modifier.widthIn(max = DetailMaxWidth).fillMaxWidth().padding(horizontal = margin))
+                        } else if (page != null) {
                             SettingsPageBody(
-                                detail,
+                                page,
                                 hasPage,
                                 Modifier.widthIn(max = DetailMaxWidth).fillMaxWidth().padding(horizontal = margin),
                                 // A link inside the page opens its page here; a language list opens its picker sheet over both panes
@@ -153,3 +170,6 @@ fun SettingsTabletScreen(
 }
 
 private const val TRAIL_SEPARATOR: String = ","
+
+/** What the right pane shows: the page of the selected root row, or the last of the pages [opened] from it. */
+private data class PanePage(val row: SettingKey?, val opened: List<SettingsPageId>)

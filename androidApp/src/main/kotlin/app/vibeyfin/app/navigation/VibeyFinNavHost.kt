@@ -122,7 +122,7 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
-private const val SLIDE_MS = 180
+private const val SLIDE_MS = PageTransitions.SLIDE_MS
 
 private const val DETAIL_FADE_MS = 300
 
@@ -132,12 +132,7 @@ private const val DETAIL_UNDER_FADE_MS = 200
 // Home rising under the profile's picture as it flies to the button
 private const val SIGN_IN_FADE_MS = 400
 
-// A switch, not an opening: cross-fade with no scale
-private const val TAB_FADE_MS = 110
-
-private const val SLIDE_FRACTION = 5
-
-private const val OPEN_START_SCALE = 0.92f
+private const val TAB_FADE_MS = PageTransitions.SWITCH_FADE_MS
 
 private const val PLAYER_FADE_MS = 320
 
@@ -161,7 +156,7 @@ private fun enter(target: NavBackStackEntry, from: NavBackStackEntry, playerTurn
 } else if (target.opensPlayer()) {
     fadeIn(tween(PLAYER_FADE_MS)) + scaleIn(tween(PLAYER_FADE_MS), initialScale = PLAYER_START_SCALE)
 } else {
-    scaleIn(tween(SLIDE_MS), initialScale = OPEN_START_SCALE) + fadeIn(tween(SLIDE_MS))
+    PageTransitions.open()
 }
 
 private fun exit(target: NavBackStackEntry, from: NavBackStackEntry, playerTurns: Boolean) = if (target.opensPlayer() && playerTurns) {
@@ -191,7 +186,7 @@ private fun popEnter(leaving: NavBackStackEntry, playerTurns: Boolean) = if (lea
 } else if (leaving.isDetail()) {
     fadeIn(tween(DETAIL_FADE_MS))
 } else {
-    slideInHorizontally(tween(SLIDE_MS)) { -it / SLIDE_FRACTION } + fadeIn(tween(SLIDE_MS))
+    PageTransitions.back()
 }
 
 private fun popExit(leaving: NavBackStackEntry, playerTurns: Boolean) = if (leaving.opensPlayer() && playerTurns) {
@@ -201,7 +196,7 @@ private fun popExit(leaving: NavBackStackEntry, playerTurns: Boolean) = if (leav
 } else if (leaving.isDetail()) {
     fadeOut(tween(DETAIL_FADE_MS))
 } else {
-    slideOutHorizontally(tween(SLIDE_MS)) { it / SLIDE_FRACTION } + fadeOut(tween(SLIDE_MS))
+    PageTransitions.backOut()
 }
 
 @Composable
