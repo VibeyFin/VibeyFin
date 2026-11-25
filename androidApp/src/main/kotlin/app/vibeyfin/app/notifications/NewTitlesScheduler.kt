@@ -34,30 +34,30 @@ private class WorkManagerUniqueWork(private val workManager: WorkManager) : Uniq
 /** Runs [NewTitlesWorker] every few hours while any profile gets notifications, and stops it when none does. */
 object NewTitlesScheduler {
     const val WORK_NAME = "new-titles"
-    const val INTERVAL_HOURS = 4L
 
-    fun apply(context: Context, enabled: Boolean) = apply(WorkManagerUniqueWork(WorkManager.getInstance(context)), enabled)
+    fun apply(context: Context, hours: Int?) = apply(WorkManagerUniqueWork(WorkManager.getInstance(context)), hours)
 
-    fun apply(work: UniqueWork, enabled: Boolean) {
+    /** Runs the work every [hours]; null (no profile gets notifications) stops it. */
+    fun apply(work: UniqueWork, hours: Int?) {
         // UPDATE: work already queued keeps its timer (re-applying at every start does not reset it), and a changed
         // interval or constraint still reaches installs that have the work.
-        if (enabled) work.enqueue(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request()) else work.cancel(WORK_NAME)
+        if (hours != null) work.enqueue(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request(hours)) else work.cancel(WORK_NAME)
     }
 
     /**
-     * Applies [notifyingProfiles] (how many profiles get notifications) for as long as [scope] lives: at app start, and
-     * whenever a toggle, a sign-out, an expired session or a removed profile changes it.
+     * Applies [checkHours] (how often the profiles that get notifications ask to check; null when none does) for as long as [scope]
+     * lives: at app start, and whenever a toggle, an interval, a sign-out, an expired session or a removed profile changes it.
      */
-    fun follow(context: Context, notifyingProfiles: Flow<Int>, scope: CoroutineScope) {
+    fun follow(context: Context, checkHours: Flow<Int?>, scope: CoroutineScope) {
         val appContext = context.applicationContext
 
-        scope.launch { changes(notifyingProfiles).collect { apply(appContext, it) } }
+        scope.launch { changes(checkHours).collect { apply(appContext, it) } }
     }
 
-    /** Whether the work should run, each time that changes: on while any profile gets notifications. */
-    fun changes(notifyingProfiles: Flow<Int>): Flow<Boolean> = notifyingProfiles.map { it > 0 }.distinctUntilChanged()
+    /** The interval to run at, each time it changes. */
+    fun changes(checkHours: Flow<Int?>): Flow<Int?> = checkHours.distinctUntilChanged()
 
-    fun request(): PeriodicWorkRequest = PeriodicWorkRequestBuilder<NewTitlesWorker>(INTERVAL_HOURS, TimeUnit.HOURS)
+    fun request(hours: Int): PeriodicWorkRequest = PeriodicWorkRequestBuilder<NewTitlesWorker>(hours.toLong(), TimeUnit.HOURS)
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         .build()
 }

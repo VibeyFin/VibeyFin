@@ -7,8 +7,6 @@ import UserNotifications
 /// becomes one local notification; episodes are grouped per show.
 enum NewTitlesScheduler {
     static let taskIdentifier = "app.vibeyfin.newtitles"
-    /// The earliest the next run may start. iOS decides when it really runs, often later.
-    private static let interval: TimeInterval = 4 * 60 * 60
 
     /// Registers the task handler. Must run before the app finishes launching, and after Koin has started.
     static func register() {
@@ -22,26 +20,34 @@ enum NewTitlesScheduler {
     }
 
     /// Makes sure a run is pending when any saved profile has notifications on, and cancels it when none does. Called at launch,
-    /// when the app comes to the foreground and when the Notifications setting changes. A run already pending is kept as it is:
-    /// submitting again would push its earliest start 4 hours on each time, and an app opened often would never get a run.
+    /// when the app comes to the foreground and when the Notifications setting changes. A run already pending is kept unless it is
+    /// later than the profiles now ask: submitting again would push its earliest start on each time, and an app opened often would
+    /// never get a run.
     static func refresh() {
         let model = NewTitlesModel()
-        model.notifiableProfileCount { count in
+        model.checkHours { hours in
             withExtendedLifetime(model) {}
-            guard count.intValue > 0 else {
+            guard hours.intValue > 0 else {
                 cancel()
                 return
             }
+            let latest = Date(timeIntervalSinceNow: interval(hours.intValue))
             BGTaskScheduler.shared.getPendingTaskRequests { requests in
-                if !requests.contains(where: { $0.identifier == taskIdentifier }) { schedule() }
+                let pending = requests.first(where: { $0.identifier == taskIdentifier })
+                if pending == nil || (pending?.earliestBeginDate ?? .distantFuture) > latest { schedule(hours: hours.intValue) }
             }
         }
     }
 
+    /// The earliest the next run may start, from the profiles' choice. iOS decides when it really runs, often later.
+    private static func interval(_ hours: Int) -> TimeInterval {
+        TimeInterval(hours) * 60 * 60
+    }
+
     /// Submits the next run. A pending request with the same identifier is replaced, so only a finished run calls this directly.
-    static func schedule() {
+    static func schedule(hours: Int) {
         let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: interval)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: interval(hours))
         // Fails in the simulator and when background refresh is off for the app; there is nothing to do about either here.
         try? BGTaskScheduler.shared.submit(request)
     }
@@ -73,7 +79,7 @@ enum NewTitlesScheduler {
                 return
             }
             // The next run is asked for first, so a run that iOS cuts short still has one after it.
-            schedule()
+            model.checkHours { hours in schedule(hours: max(hours.intValue, 1)) }
             // If the user has since turned notifications off for the app in system settings, the posts fail silently and these
             // titles stay marked as notified. Accepted: at most once, as the poller's contract says.
             model.poll { results in

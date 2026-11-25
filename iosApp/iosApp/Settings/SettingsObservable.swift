@@ -133,6 +133,8 @@ final class SettingsObservable: ObservableObject {
 
     func choose(_ key: SettingKey, _ value: Int32) {
         model.onChoose(key: key, value: value)
+        // A new interval is scheduled at once; the setting is saved first, so read it a moment later.
+        if key == SettingKey.newtitlescheck { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NewTitlesScheduler.refresh() } }
     }
 
     func chooseLanguage(_ key: SettingKey, _ code: String) {

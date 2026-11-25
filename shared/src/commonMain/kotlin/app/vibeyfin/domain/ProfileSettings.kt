@@ -411,6 +411,12 @@ class ProfileSettings(
     /** Does nothing when nobody is signed in. */
     suspend fun setShowAgeRating(value: Boolean): Unit = set(ProfileSettingDefinitions.ShowAgeRating, value)
 
+    /** How often, in hours, the device looks for new titles for this profile. Null when nobody is signed in. */
+    val newTitlesCheckHours: Flow<Int?> = observe(ProfileSettingDefinitions.NewTitlesCheckHours)
+
+    /** Does nothing when nobody is signed in, or for a value off [CHECK_HOURS_CHOICES]. */
+    suspend fun setNewTitlesCheckHours(hours: Int): Unit = set(ProfileSettingDefinitions.NewTitlesCheckHours, hours)
+
     /** Puts a title page's sections and ratings back to today's. Does nothing when nobody is signed in. */
     suspend fun resetItemPage(): Unit = reset(ProfileSettingDefinitions.itemPage)
 
@@ -595,6 +601,10 @@ class ProfileSettings(
 
         /** What notifies, in the order the setting lists them. */
         val NOTIFICATION_SCOPE_CHOICES = listOf(NOTIFY_FOLLOWED, NOTIFY_EVERYTHING)
+
+        /** How often, in hours, the device looks for new titles. */
+        const val DEFAULT_CHECK_HOURS = 4
+        val CHECK_HOURS_CHOICES = listOf(1, 2, DEFAULT_CHECK_HOURS, 8, 24)
 
         /** Episodes in a row before the player asks "Are you still watching?". */
         const val DEFAULT_BINGE_THRESHOLD = 3

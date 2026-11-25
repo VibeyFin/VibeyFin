@@ -398,6 +398,19 @@ abstract class AccountDao {
     )
     abstract fun observeNotifiableProfileCount(): Flow<Int>
 
+    /** How often the device should look for new titles: the most frequent of the profiles [getNotifiableProfiles] lists; null for none. */
+    @Query(
+        "SELECT MIN(s.newTitlesCheckHours) FROM accounts a JOIN account_settings s ON s.serverId = a.serverId AND s.userId = a.userId " +
+            "WHERE s.notificationsEnabled = 1 AND s.kidsProfile = 0 AND a.sealedToken IS NOT NULL",
+    )
+    abstract fun observeNewTitlesCheckHours(): Flow<Int?>
+
+    @Query("SELECT newTitlesCheckHours FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeProfileCheckHours(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET newTitlesCheckHours = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setProfileCheckHours(serverId: String, userId: String, value: Int)
+
     @Query("SELECT kidsProfile FROM account_settings WHERE serverId = :serverId AND userId = :userId")
     abstract fun observeKidsProfile(serverId: String, userId: String): Flow<Boolean?>
 

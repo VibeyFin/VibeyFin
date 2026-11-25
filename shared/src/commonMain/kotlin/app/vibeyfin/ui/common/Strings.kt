@@ -915,6 +915,12 @@ object Strings {
     val homeRowsRenameSave: String get() = text("home_rows_rename_save")
     val homeRowsReset: String get() = text("home_rows_reset")
     val tabsTitle: String get() = text("tabs_title")
+    val newTitlesCheck: String get() = text("new_titles_check")
+    val newTitlesCheckFooter: String get() = text("new_titles_check_footer")
+
+    /** "Every hour", "Every 4 hours": how often the device looks for new titles. */
+    fun newTitlesCheckEvery(hours: Int): String = if (hours == 1) text("new_titles_check_every_hour") else plural("new_titles_check_every", hours)
+
     val itemPageTitle: String get() = text("item_page_title")
     val itemPageSectionsFooter: String get() = text("item_page_sections_footer")
     val itemSectionEpisodes: String get() = text("item_section_episodes")

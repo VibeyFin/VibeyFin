@@ -254,6 +254,9 @@ class AccountSettingsEntity(
     /** The tab the app opens on, by `AppTab` name. */
     @ColumnInfo(defaultValue = "Home")
     val startTab: String = "Home",
+    /** How often, in hours, the device looks for new titles for this profile; the most frequent profile sets the pace. */
+    @ColumnInfo(defaultValue = "4")
+    val newTitlesCheckHours: Int = 4,
     /** The sections of a title's page as the profile arranged them, as JSON (`ItemLayout`); empty is today's. */
     @ColumnInfo(defaultValue = "")
     val itemSections: String = "",

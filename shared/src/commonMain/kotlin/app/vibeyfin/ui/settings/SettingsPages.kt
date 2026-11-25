@@ -60,6 +60,7 @@ data class SettingsValues(
     /** True where the app can notify about downloads (iOS), so the row shows. */
     val downloadAlerts: Boolean = false,
     val notificationScope: Int = ProfileSettings.DEFAULT_NOTIFICATION_SCOPE,
+    val newTitlesCheckHours: Int = ProfileSettings.DEFAULT_CHECK_HOURS,
     /** The OS refused notification permission, so the page points to system settings. */
     val notificationsBlocked: Boolean = false,
     val showPlaybackStats: Boolean = false,
@@ -233,6 +234,19 @@ fun notificationsPage(v: SettingsValues): SettingsPage {
                         Strings.notificationsWhichGroup,
                         value = v.notificationScope,
                         options = ProfileSettings.NOTIFICATION_SCOPE_CHOICES.map { SettingOption(it, Strings.notificationsScopeLabel(it)) },
+                        visible = visible && v.notificationsEnabled,
+                    ),
+                ),
+            ),
+            SettingsSection(
+                title = null,
+                footer = Strings.newTitlesCheckFooter.takeIf { visible && v.notificationsEnabled },
+                items = listOf(
+                    ChoiceItem(
+                        SettingKey.NewTitlesCheck,
+                        Strings.newTitlesCheck,
+                        value = v.newTitlesCheckHours,
+                        options = ProfileSettings.CHECK_HOURS_CHOICES.map { SettingOption(it, Strings.newTitlesCheckEvery(it)) },
                         visible = visible && v.notificationsEnabled,
                     ),
                 ),

@@ -132,7 +132,7 @@ class NewTitlesWorkerTest {
     }
 
     @Test
-    fun `the scheduler updates four hourly work that needs a network and cancels it`() {
+    fun `the scheduler updates work at the asked interval that needs a network and cancels it`() {
         val calls = mutableListOf<String>()
         val work = object : UniqueWork {
             override fun enqueue(name: String, policy: ExistingPeriodicWorkPolicy, request: PeriodicWorkRequest) {
@@ -145,22 +145,22 @@ class NewTitlesWorkerTest {
             }
         }
 
-        NewTitlesScheduler.apply(work, enabled = true)
-        NewTitlesScheduler.apply(work, enabled = false)
+        NewTitlesScheduler.apply(work, hours = 2)
+        NewTitlesScheduler.apply(work, hours = null)
 
         assertEquals(listOf("UPDATE new-titles", "cancel new-titles"), calls)
 
         val spec = kept!!.workSpec
 
-        assertEquals(4.hours, spec.intervalDuration.milliseconds)
+        assertEquals(2.hours, spec.intervalDuration.milliseconds)
         assertEquals(NetworkType.CONNECTED, spec.constraints.requiredNetworkType)
         assertEquals(NewTitlesWorker::class.java.name, spec.workerClassName)
     }
 
     @Test
-    fun `the work follows whether any profile gets notifications and only when that changes`() {
-        val changes = runBlocking { NewTitlesScheduler.changes(flowOf(0, 2, 3, 1, 0, 0, 1)).toList() }
+    fun `the work follows the interval the profiles ask for and only when it changes`() {
+        val changes = runBlocking { NewTitlesScheduler.changes(flowOf(null, 4, 4, 2, null, null, 4)).toList() }
 
-        assertEquals(listOf(false, true, false, true), changes)
+        assertEquals(listOf(null, 4, 2, null, 4), changes)
     }
 }

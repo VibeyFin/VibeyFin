@@ -379,6 +379,13 @@ object ProfileSettingDefinitions {
         write = { dao, a, v -> dao.setShowAgeRating(a.serverId, a.userId, v) },
     )
 
+    val NewTitlesCheckHours = ProfileSetting(
+        default = ProfileSettings.DEFAULT_CHECK_HOURS,
+        accepts = { it in ProfileSettings.CHECK_HOURS_CHOICES },
+        read = { dao, a -> dao.observeProfileCheckHours(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setProfileCheckHours(a.serverId, a.userId, v) },
+    )
+
     /** The settings on the Title pages page, which "Reset title pages" puts back. */
     val itemPage: List<ProfileSetting<*>> by lazy { listOf(ItemSections, ShowCommunityRating, ShowCriticRating, ShowAgeRating) }
 
@@ -399,6 +406,6 @@ object ProfileSettingDefinitions {
         StorageLimitMb, ThemeId, DefaultSpeedPercent, OfferedSpeeds, SeekControls, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming,
         ResumeRewindSeconds, ControlsHideSeconds, ShowTotalTime, VideoFit, ScrubPreviews, SubtitleOpacity, SubtitleBold, SubtitlePosition,
         HeroSource, HeroHeight, HeroAdvanceSeconds, HomeGenreIds, HomeRowLayout, TabLayoutSetting, StartTab, LibraryView, LibraryGrid, SearchStartFilter,
-        KeepSearchHistory, SeerrInSearch, ItemSections, ShowCommunityRating, ShowCriticRating, ShowAgeRating,
+        KeepSearchHistory, SeerrInSearch, NewTitlesCheckHours, ItemSections, ShowCommunityRating, ShowCriticRating, ShowAgeRating,
     )
 }

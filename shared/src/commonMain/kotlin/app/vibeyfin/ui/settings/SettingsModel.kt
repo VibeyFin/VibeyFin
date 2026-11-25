@@ -127,6 +127,7 @@ enum class SettingKey {
     ShowCriticRating,
     ShowAgeRating,
     ResetItemPage,
+    NewTitlesCheck,
 }
 
 /**
