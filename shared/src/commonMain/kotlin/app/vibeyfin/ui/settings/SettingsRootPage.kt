@@ -106,7 +106,7 @@ private fun rootSections(v: SettingsValues): List<SettingsSection> {
         ),
         SettingsSection(
             Strings.settingsGroupPlugins,
-            Strings.seerrRowHelp,
+            footer = null,
             items = listOf(LinkItem(SettingKey.Seerr, Strings.seerr, target = SettingsPageId.Seerr, value = v.seerrStatus, visible = grownUp && v.seerrStatus != null)),
         ),
         SettingsSection(

@@ -1383,7 +1383,6 @@ object Strings {
 
     // Seerr: connecting it in Settings. Errors are in SeerrMessages.
     val seerr: String get() = text("seerr")
-    val seerrRowHelp: String get() = text("seerr_row_help")
     val seerrNotSetUp: String get() = text("seerr_not_set_up")
     val seerrConnected: String get() = text("seerr_connected")
     val seerrOff: String get() = text("seerr_off")
