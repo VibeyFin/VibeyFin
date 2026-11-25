@@ -49,7 +49,7 @@ class FilteredListViewModelTest {
 
     private suspend fun FilteredListViewModel.list(until: (ChildrenUiState) -> Boolean) = uiState.map { it.list }.first(until)
 
-    private fun viewModel(filter: HomeFilter) = viewModels.track(FilteredListViewModel(filter, app.library, app.connection, app.watchChanges, app.profileSettings))
+    private fun viewModel(filter: HomeFilter) = viewModels.track(FilteredListViewModel(filter, app.library, app.connection, app.watchChanges))
 
     private fun FakeServer.listOf(all: List<String>, pageSize: Int) = on("GET", "/Items") { request ->
         val start = request.query["startIndex"]!!.toInt()
@@ -146,9 +146,8 @@ class FilteredListViewModelTest {
         filterValues()
     }
 
-    // What the Filters list and the Year sheet pick from: one mixed library of films and shows with two years, two age ratings, a tag and
-    // a studio.
-    private fun FakeServer.filterValues(libraries: List<String> = listOf(itemJson("lib-movies", "Movies", type = "CollectionFolder", isFolder = true))) {
+    // What the Filters list and the Year sheet pick from: one library of films with two years, two age ratings, a tag and a studio.
+    private fun FakeServer.filterValues(libraries: List<String> = listOf(itemJson("lib-movies", "Movies", type = "CollectionFolder", isFolder = true, collectionType = "movies"))) {
         on("GET", "/UserViews", Reply.json(itemsJson(*libraries.toTypedArray())))
         on("GET", "/Items/Filters2", Reply.json("""{"Genres":[],"Tags":["dance"],"AudioLanguages":[{"Name":"German (ger)","Value":"ger"},{"Name":"Undetermined (und)","Value":"und"}],"SubtitleLanguages":[]}"""))
         on("GET", "/Items/Filters", Reply.json("""{"Genres":[],"Tags":[],"OfficialRatings":["R","PG-13"],"Years":[1999,2026]}"""))
@@ -734,51 +733,6 @@ class FilteredListViewModelTest {
         assertEquals("Unwatched", state.sheet?.rows?.first { it.id == "Watched" }?.detail)
         assertEquals("Filters (1)", state.chip(ListChipKind.Filters).label)
         assertEquals("IsUnplayed", app.jellyfin.requestsTo("GET", "/Items").last().query["filters"])
-    }
-
-    @Test
-    fun theMoviesAndShowsButtonsFollowTheShownLibraries() = runTest {
-        val server = app.signedIn()
-        server.on("GET", "/Genres", Reply.json(itemsJson()))
-        server.on("GET", "/Items", Reply.json(itemsJson(itemJson("a"))))
-        server.filterValues(
-            listOf(
-                itemJson("lib-movies", "Movies", type = "CollectionFolder", isFolder = true, collectionType = "movies"),
-                itemJson("lib-shows", "Shows", type = "CollectionFolder", isFolder = true, collectionType = "tvshows"),
-                itemJson("lib-kids", "Kids", type = "CollectionFolder", isFolder = true, collectionType = "movies"),
-            ),
-        )
-
-        val everything = viewModel(HomeFilter.Library).uiState.first { state -> state.chips.any { it.kind == ListChipKind.Shows } }
-        assertTrue(everything.chips.any { it.kind == ListChipKind.Movies })
-
-        app.profileSettings.setHiddenLibraryIds(setOf("lib-shows"))
-        val moviesOnly = viewModel(HomeFilter.Library)
-        moviesOnly.settled()
-        val chips = moviesOnly.uiState.first { state -> state.chips.none { it.kind == ListChipKind.Shows } }.chips
-
-        assertTrue(chips.none { it.kind == ListChipKind.Movies })
-        assertTrue(chips.any { it.kind == ListChipKind.Collections })
-    }
-
-    @Test
-    fun withALibraryHiddenTheLibraryPageOpensOnTheFirstShownLibraryAndOffersOnlyTheShownOnes() = runTest {
-        val server = app.signedIn()
-        server.on("GET", "/Genres", Reply.json(itemsJson()))
-        server.on("GET", "/Items", Reply.json(itemsJson(itemJson("a"))))
-        server.filterValues(listOf(itemJson("lib-movies", "Movies", type = "CollectionFolder", isFolder = true, collectionType = "movies"), itemJson("lib-shows", "Shows", type = "CollectionFolder", isFolder = true, collectionType = "tvshows"), itemJson("lib-kids", "Kids", type = "CollectionFolder", isFolder = true, collectionType = "movies")))
-        app.profileSettings.setHiddenLibraryIds(setOf("lib-movies"))
-        val viewModel = viewModel(HomeFilter.Library)
-        viewModel.settled()
-
-        assertEquals("lib-shows", app.jellyfin.requestsTo("GET", "/Items").last().query["parentId"])
-        val libraries = viewModel.openFromFilters(ListSheetKind.Library)
-        assertEquals(listOf("lib-shows", "lib-kids"), libraries.rows.map { it.id })
-
-        viewModel.onDismissSheet()
-        viewModel.onChip(ListChipKind.Clear)
-        viewModel.settled()
-        assertEquals("lib-shows", app.jellyfin.requestsTo("GET", "/Items").last().query["parentId"])
     }
 
     @Test

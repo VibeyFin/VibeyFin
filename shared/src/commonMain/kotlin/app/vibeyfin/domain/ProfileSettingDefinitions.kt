@@ -323,12 +323,6 @@ object ProfileSettingDefinitions {
         write = { dao, a, v -> dao.setStartTab(a.serverId, a.userId, v) },
     )
 
-    val HiddenLibraryIds = ProfileSetting(
-        default = "",
-        read = { dao, a -> dao.observeHiddenLibraryIds(a.serverId, a.userId) },
-        write = { dao, a, v -> dao.setHiddenLibraryIds(a.serverId, a.userId, v) },
-    )
-
     /** The settings on the Player page, which "Reset player settings" puts back. */
     val playerPage: List<ProfileSetting<*>> = listOf(
         SkipBackSeconds, SkipForwardSeconds, SeekControls, AutoSkipSegments, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming, BingeThreshold,
@@ -345,6 +339,6 @@ object ProfileSettingDefinitions {
         SubtitleBackground, NotificationsEnabled, DownloadNotifications, NotificationScope, KidsProfile, PinGateSwitches, DownloadOverMobile, AutoCleanWatched,
         StorageLimitMb, ThemeId, DefaultSpeedPercent, OfferedSpeeds, SeekControls, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming,
         ResumeRewindSeconds, ControlsHideSeconds, ShowTotalTime, VideoFit, ScrubPreviews, SubtitleOpacity, SubtitleBold, SubtitlePosition,
-        HeroSource, HeroHeight, HeroAdvanceSeconds, HomeGenreIds, HomeRowLayout, TabLayoutSetting, StartTab, HiddenLibraryIds,
+        HeroSource, HeroHeight, HeroAdvanceSeconds, HomeGenreIds, HomeRowLayout, TabLayoutSetting, StartTab,
     )
 }

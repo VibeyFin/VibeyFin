@@ -94,17 +94,6 @@ class HomeRowsViewModelTest {
     private suspend fun HomeViewModel.rowsLoaded(count: Int) = uiState.first { it.rows.size == count && it.rows.none { row -> row.loading } }.rows
 
     @Test
-    fun aHiddenLibraryHasNoRowOnHome() = runTest {
-        server()
-        app.profileSettings.setHiddenLibraryIds(setOf("lib-s"))
-
-        val state = viewModel().uiState.first { it.rows.isNotEmpty() && it.rows.none { row -> row.loading } }
-
-        assertTrue(state.rows.none { it.id == "latest:lib-s" })
-        assertTrue(state.rows.any { it.id == "latest:lib-m" })
-    }
-
-    @Test
     fun rowsAreRecentlyAddedPerVideoLibraryThenEveryGenreBiggestFirst() = runTest {
         server()
 

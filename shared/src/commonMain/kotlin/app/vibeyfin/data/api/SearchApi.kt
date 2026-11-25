@@ -27,20 +27,13 @@ data class SearchHintDto(
 )
 
 /** `GET /Search/Hints?searchTerm=`: movies, shows, episodes, people and collections that match, at most [limit]. */
-suspend fun JellyfinApi.searchHints(
-    userId: String,
-    term: String,
-    limit: Int,
-    types: String = "Movie,Series,Episode,Person,BoxSet",
-    parentId: String? = null,
-): ApiResult<SearchHintsDto> = get(
+suspend fun JellyfinApi.searchHints(userId: String, term: String, limit: Int): ApiResult<SearchHintsDto> = get(
     "/Search/Hints",
-    buildMap {
-        put("userId", userId)
-        put("searchTerm", term)
-        put("limit", limit.toString())
-        put("includeItemTypes", types)
-        parentId?.let { put("parentId", it) }
-    },
+    mapOf(
+        "userId" to userId,
+        "searchTerm" to term,
+        "limit" to limit.toString(),
+        "includeItemTypes" to "Movie,Series,Episode,Person,BoxSet",
+    ),
     retry = true,
 )

@@ -441,7 +441,6 @@ class SettingsViewModel(
      */
     fun onToggleOption(key: SettingKey, code: String, value: Boolean) {
         if (key == SettingKey.GenreOption) return toggleGenre(code, value)
-        if (key == SettingKey.LibraryOption) return toggleLibrary(code, value)
         val percent: Int = code.toIntOrNull()?.takeIf { key == SettingKey.SpeedOption } ?: return
 
         viewModelScope.launch {
@@ -467,9 +466,7 @@ class SettingsViewModel(
     fun onShowHomeRow(id: String, shown: Boolean) = editHomeRows { HomeLayout.show(it, id, shown) }
 
     private fun homeValues(settings: ProfileValues, v: List<Any?>): HomeSettingsValues {
-        val hidden: Set<String> = settings[ProfileSettingDefinitions.HiddenLibraryIds].split(",").filter { it.isNotBlank() }.toSet()
-        val libraries: List<MediaItem> = v[HOME_LIBRARIES].cast()
-        val arranged: List<HomeRowSetting> = arrangedHomeRows(settings[ProfileSettingDefinitions.HomeRowLayout], libraries.filter { it.id !in hidden })
+        val arranged: List<HomeRowSetting> = arrangedHomeRows(settings[ProfileSettingDefinitions.HomeRowLayout], v[HOME_LIBRARIES].cast())
         val rowEntries: List<HomeRowEntry> = homeRowEntries(
             arranged,
             v[HOME_LIBRARIES].cast<List<MediaItem>>().associate { HomeLayout.latest(it.id) to it.title },
@@ -485,8 +482,6 @@ class SettingsViewModel(
             rows = rowEntries,
             row = (v[OPEN_ROW] as String?)?.let { id -> lookEntry(id, arranged, rowEntries) },
             tabs = tabEntries(TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting])),
-            libraries = libraries.filter { it.holdsVideo && it.collectionType != BOXSETS }.map { FilterOption(it.id, it.title) }.takeIf { libraries.isNotEmpty() },
-            hiddenLibraryIds = hidden,
             startTab = TabLayout.start(TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting]), settings[ProfileSettingDefinitions.StartTab], offline = false),
         )
     }
@@ -537,17 +532,6 @@ class SettingsViewModel(
     }
 
     private fun arrangedHomeRows(stored: String, libraries: List<MediaItem>): List<HomeRowSetting> = HomeLayout.arrange(HomeLayout.parse(stored), HomeLayout.defaultOrder(homeLibraryRows(libraries).map { HomeLayout.latest(it.id) }))
-
-    // The last shown library stays shown: the Library tab always has one to open on
-    private fun toggleLibrary(id: String, shown: Boolean) {
-        viewModelScope.launch {
-            val hidden: Set<String> = profileSettings.hiddenLibraryIds.first().orEmpty()
-            val video: List<String> = uiState.value.pages[SettingsPageId.Libraries]?.sections?.flatMap { it.items }?.filterIsInstance<ToggleItem>()?.mapNotNull { it.code }.orEmpty()
-            val next: Set<String> = if (shown) hidden - id else hidden + id
-
-            if (video.isEmpty() || video.any { it !in next }) profileSettings.setHiddenLibraryIds(next)
-        }
-    }
 
     // A genre turned on goes to the end of the chosen ones, so the rows come in the order they were turned on.
     private fun toggleGenre(id: String, on: Boolean) {
@@ -866,4 +850,3 @@ private const val OPEN_ROW = 24
 private const val DEV_TOGGLES = 25
 
 private const val MB_PER_GB = 1_000L
-private const val BOXSETS = "boxsets"

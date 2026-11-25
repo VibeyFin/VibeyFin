@@ -254,9 +254,6 @@ class AccountSettingsEntity(
     /** The tab the app opens on, by `AppTab` name. */
     @ColumnInfo(defaultValue = "Home")
     val startTab: String = "Home",
-    /** The libraries the profile hid from Home, Library and Search, by id, joined by commas. */
-    @ColumnInfo(defaultValue = "")
-    val hiddenLibraryIds: String = "",
     /** The id of the colour theme the profile uses. */
     @ColumnInfo(defaultValue = "vibeyfin")
     val themeId: String = ThemeIds.DEFAULT,

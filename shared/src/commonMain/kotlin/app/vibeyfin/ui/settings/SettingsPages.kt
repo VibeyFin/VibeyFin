@@ -136,7 +136,6 @@ private fun otherPages(values: SettingsValues): List<SettingsPage> = listOf(
     homeRowsPage(values),
     homeRowPage(values),
     tabsPage(values),
-    librariesPage(values),
     featuredPage(values),
     subtitleStylePage(values),
     thisDevicePage(values),

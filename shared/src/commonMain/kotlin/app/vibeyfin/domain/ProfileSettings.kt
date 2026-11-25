@@ -361,12 +361,6 @@ class ProfileSettings(
     /** Puts the tabs back to today's: every tab, in today's order, opening on Home. Does nothing when nobody is signed in. */
     suspend fun resetTabs(): Unit = reset(listOf(ProfileSettingDefinitions.TabLayoutSetting, ProfileSettingDefinitions.StartTab))
 
-    /** The libraries hidden from Home, Library and Search, by id. Null when nobody is signed in. */
-    val hiddenLibraryIds: Flow<Set<String>?> = observe(ProfileSettingDefinitions.HiddenLibraryIds).map { stored -> stored?.let(::idSet) }
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setHiddenLibraryIds(ids: Set<String>): Unit = set(ProfileSettingDefinitions.HiddenLibraryIds, ids.sorted().joinToString(","))
-
     /** Puts every setting on the Player page back to its default. Does nothing when nobody is signed in. */
     suspend fun resetPlayer(): Unit = reset(ProfileSettingDefinitions.playerPage)
 
@@ -567,5 +561,3 @@ class ProfileSettings(
         val HOME_GENRE_CHOICES = listOf(HOME_GENRES_ALL, 20, 10, 5, 3, HOME_GENRES_CHOSEN, HOME_GENRES_NONE)
     }
 }
-
-private fun idSet(stored: String): Set<String> = stored.split(",").filter { it.isNotBlank() }.toSet()

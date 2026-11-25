@@ -460,9 +460,9 @@ class HomeViewModel(
                 }
             }
         }
-        // A row set to hold more or fewer titles, or a library hidden or shown again, is read again.
+        // A row set to hold more or fewer titles is read again.
         viewModelScope.launch {
-            combine(profileSettings.homeRowLayout.map(::rowCounts), profileSettings.hiddenLibraryIds, ::Pair).distinctUntilChanged().drop(1).collect { onRefresh() }
+            profileSettings.homeRowLayout.map(::rowCounts).distinctUntilChanged().drop(1).collect { onRefresh() }
         }
         // Back online after being offline: everything is read again, and again until the server answers, since a network that has just
         // come back often can't reach it yet.
@@ -703,9 +703,8 @@ class HomeViewModel(
     private suspend fun loadLibraries(quiet: Boolean = false) {
         val before = libraries.value
         if (!quiet || before.items.isEmpty()) libraries.value = Libraries(loading = true)
-        val hidden: Set<String> = profileSettings.hiddenLibraryIds.first().orEmpty()
         libraries.value = when (val result = library.libraries()) {
-            is ApiResult.Success -> Libraries(items = result.value.filter { it.id !in hidden })
+            is ApiResult.Success -> Libraries(items = result.value)
             is ApiResult.Failure -> if (quiet && before.items.isNotEmpty()) before else Libraries(error = result.error)
         }
     }
