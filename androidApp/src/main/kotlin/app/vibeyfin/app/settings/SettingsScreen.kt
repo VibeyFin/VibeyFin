@@ -104,25 +104,7 @@ fun SettingsRoute(
     val page = state.pages[pageId]
 
     if (!twoPane) LaunchedEffect(pageId, state.locked) { if (!state.locked) viewModel.onPageOpened(pageId) }
-    val homeRows = HomeRowsEditing(
-        state.homeRows,
-        viewModel::onMoveHomeRow,
-        viewModel::onShowHomeRow,
-        viewModel::onRenameHomeRow,
-        viewModel::onReorderHomeRows,
-        viewModel::onOpenHomeRow,
-        state.homeRowLook,
-    )
-    val tabs = HomeRowsEditing(
-        state.tabs,
-        viewModel::onMoveTab,
-        viewModel::onShowTab,
-        onRename = { _, _ -> },
-        viewModel::onReorderTabs,
-        onOpenRow = {},
-        look = null,
-    )
-    val editors: Map<CustomKind, HomeRowsEditing> = mapOf(CustomKind.HomeRowsEditor to homeRows, CustomKind.TabsEditor to tabs)
+    val editors: Map<CustomKind, HomeRowsEditing> = rowListEditors(state, viewModel)
 
     if (state.locked) {
         // Nothing of Settings shows until the PIN is right, or is found not needed; a spinner, so the wait never reads as an empty page
@@ -385,12 +367,12 @@ private fun ItemRow(
             CustomKind.PinDots -> PinDotsItemRow(item.title, item.help)
 
             // Drawn above as sections of their own, with what they need
-            CustomKind.HomeRowsEditor, CustomKind.RowLookPreview, CustomKind.TabsEditor -> Unit
+            CustomKind.HomeRowsEditor, CustomKind.RowLookPreview, CustomKind.TabsEditor, CustomKind.ItemSectionsEditor -> Unit
         }
     }
 }
 
-private val RowListKinds: Set<CustomKind> = setOf(CustomKind.HomeRowsEditor, CustomKind.TabsEditor, CustomKind.RowLookPreview)
+private val RowListKinds: Set<CustomKind> = setOf(CustomKind.HomeRowsEditor, CustomKind.TabsEditor, CustomKind.ItemSectionsEditor, CustomKind.RowLookPreview)
 
 // Home's rows, the tabs, or a row's preview: sections drawn whole, from what their editors hold
 @Composable
@@ -398,7 +380,7 @@ private fun RowListSection(kind: CustomKind, editors: Map<CustomKind, HomeRowsEd
     val homeRows: HomeRowsEditing? = editors[CustomKind.HomeRowsEditor]
 
     when (kind) {
-        CustomKind.TabsEditor -> editors[kind]?.let { tabs -> SectionCard { HomeRowsEditor(tabs) {} } }
+        CustomKind.TabsEditor, CustomKind.ItemSectionsEditor -> editors[kind]?.let { list -> SectionCard { HomeRowsEditor(list) {} } }
 
         CustomKind.RowLookPreview -> homeRows?.look?.let { RowLookPreview(it) }
 
@@ -411,4 +393,40 @@ private fun RowListSection(kind: CustomKind, editors: Map<CustomKind, HomeRowsEd
             }
         }
     }
+}
+
+// The lists Settings pages reorder and switch: Home's rows, the tabs and a title page's sections
+private fun rowListEditors(state: SettingsUiState, viewModel: SettingsViewModel): Map<CustomKind, HomeRowsEditing> {
+    val homeRows = HomeRowsEditing(
+        state.homeRows,
+        viewModel::onMoveHomeRow,
+        viewModel::onShowHomeRow,
+        viewModel::onRenameHomeRow,
+        viewModel::onReorderHomeRows,
+        viewModel::onOpenHomeRow,
+        state.homeRowLook,
+    )
+    val tabs = HomeRowsEditing(
+        state.tabs,
+        viewModel::onMoveTab,
+        viewModel::onShowTab,
+        onRename = { _, _ -> },
+        viewModel::onReorderTabs,
+        onOpenRow = {},
+        look = null,
+    )
+    val itemSections = HomeRowsEditing(
+        state.itemSections,
+        viewModel::onMoveItemSection,
+        viewModel::onShowItemSection,
+        onRename = { _, _ -> },
+        viewModel::onReorderItemSections,
+        onOpenRow = {},
+        look = null,
+    )
+    return mapOf(
+        CustomKind.HomeRowsEditor to homeRows,
+        CustomKind.TabsEditor to tabs,
+        CustomKind.ItemSectionsEditor to itemSections,
+    )
 }

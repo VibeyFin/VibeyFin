@@ -1,5 +1,7 @@
 package app.vibeyfin.ui.item
 
+import app.vibeyfin.domain.ItemLayout
+import app.vibeyfin.domain.ItemSection
 import app.vibeyfin.testing.FakeServer
 import app.vibeyfin.testing.Reply
 import app.vibeyfin.testing.TICKS_PER_MINUTE
@@ -7,6 +9,7 @@ import app.vibeyfin.testing.TestApp
 import app.vibeyfin.testing.ViewModelTracker
 import app.vibeyfin.testing.itemJson
 import app.vibeyfin.testing.itemsJson
+import app.vibeyfin.ui.common.Strings
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,6 +90,24 @@ class ItemDetailViewModelTest {
     }
 
     private suspend fun ItemViewModel.shown() = uiState.first { !it.loading && it.similar?.loading == false && !it.seasons.loading && !it.seasons.episodes.loading }
+
+    @Test
+    fun thePageDrawsTheProfilesSectionsInItsOrderAndOnlyTheRatingsItChose() = runTest {
+        val server = app.signedIn()
+        server.on("GET", "/Items", Reply.json(itemsJson(itemJson("m1", "Heat", year = 1995, communityRating = 7.4, criticRating = 87.0, officialRating = "R"))))
+        val sections = ItemLayout.show(ItemLayout.move(ItemLayout.parse(""), ItemSection.MoreLikeThis, up = true), ItemSection.Cast, shown = false)
+        app.profileSettings.setItemSections(sections)
+        app.profileSettings.setShowCommunityRating(false)
+        app.profileSettings.setShowCriticRating(true)
+
+        val state = viewModel("m1").uiState.first { it.item != null && ItemSection.Cast !in it.sections }
+
+        assertEquals(
+            listOf(ItemSection.Episodes, ItemSection.Extras, ItemSection.MoreLikeThis, ItemSection.Collections, ItemSection.TechnicalInfo),
+            state.sections,
+        )
+        assertEquals(listOf("1995", "R", Strings.criticScore(87)), state.facts)
+    }
 
     @Test
     fun aMovieHasMoreLikeThisAndNoSeasons() = runTest {

@@ -16,6 +16,9 @@ import app.vibeyfin.domain.FilterOption
 import app.vibeyfin.domain.GridDensity
 import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.HomeRowSetting
+import app.vibeyfin.domain.ItemLayout
+import app.vibeyfin.domain.ItemSection
+import app.vibeyfin.domain.ItemSectionSetting
 import app.vibeyfin.domain.Language
 import app.vibeyfin.domain.LanguagePreferences
 import app.vibeyfin.domain.LanguagePrefs
@@ -51,6 +54,7 @@ import app.vibeyfin.ui.common.PinReason
 import app.vibeyfin.ui.common.PinSheetControls
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.homeLibraryRows
+import app.vibeyfin.ui.item.ShownRatings
 import app.vibeyfin.ui.search.SearchFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -80,6 +84,8 @@ data class SettingsUiState(
     val confirmResetAll: Boolean = false,
     /** Home's rows for the Home rows page's editor ([CustomKind.HomeRowsEditor]), in the profile's order. */
     val homeRows: List<HomeRowEntry> = emptyList(),
+    /** A title page's sections for the Title pages page's editor ([CustomKind.ItemSectionsEditor]), in the profile's order. */
+    val itemSections: List<HomeRowEntry> = emptyList(),
     /** The tabs for the Tabs page's editor ([CustomKind.TabsEditor]), in the profile's order. */
     val tabs: List<HomeRowEntry> = emptyList(),
     /** The row whose own page is open, for its preview ([CustomKind.RowLookPreview]). */
@@ -324,6 +330,7 @@ class SettingsViewModel(
             homeRows = values.home.rows,
             homeRowLook = values.home.row,
             tabs = values.home.tabs,
+            itemSections = values.home.itemSections,
             serverId = connected?.server?.id.orEmpty(),
             kidsProfile = kids == true,
             pinPrompt = v[PIN_PROMPT] as PinPrompt?,
@@ -348,6 +355,9 @@ class SettingsViewModel(
         SettingKey.SwipeGestures to ProfileSettings::setSwipeGestures,
         SettingKey.ShowWatchedInRows to ProfileSettings::setShowWatchedInRows,
         SettingKey.SeerrInSearch to ProfileSettings::setSeerrInSearch,
+        SettingKey.ShowCommunityRating to ProfileSettings::setShowCommunityRating,
+        SettingKey.ShowCriticRating to ProfileSettings::setShowCriticRating,
+        SettingKey.ShowAgeRating to ProfileSettings::setShowAgeRating,
         SettingKey.CaptionsFollowSystem to ProfileSettings::setCaptionsFollowSystem,
         SettingKey.AutoPlayNext to ProfileSettings::setAutoPlayNext,
         SettingKey.ScrubPreviews to ProfileSettings::setScrubPreviews,
@@ -493,6 +503,12 @@ class SettingsViewModel(
             rows = rowEntries,
             row = (v[OPEN_ROW] as String?)?.let { id -> lookEntry(id, arranged, rowEntries) },
             tabs = tabEntries(TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting])),
+            itemSections = itemSectionEntries(ItemLayout.parse(settings[ProfileSettingDefinitions.ItemSections])),
+            ratings = ShownRatings(
+                community = settings[ProfileSettingDefinitions.ShowCommunityRating],
+                critic = settings[ProfileSettingDefinitions.ShowCriticRating],
+                age = settings[ProfileSettingDefinitions.ShowAgeRating],
+            ),
             libraryView = settings[ProfileSettingDefinitions.LibraryView],
             libraryGrid = settings[ProfileSettingDefinitions.LibraryGrid],
             searchStart = SearchFilter.entries.firstOrNull { it.name == settings[ProfileSettingDefinitions.SearchStartFilter] } ?: SearchFilter.All,
@@ -501,6 +517,21 @@ class SettingsViewModel(
             startTab = TabLayout.start(TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting]), settings[ProfileSettingDefinitions.StartTab], offline = false),
         )
     }
+
+    /** Moves the title page section named [id] one place up or down. */
+    fun onMoveItemSection(id: String, up: Boolean) = editItemSections { sections -> sectionOf(id)?.let { ItemLayout.move(sections, it, up) } ?: sections }
+
+    /** The title page's sections were dragged into [ids], every section's name. */
+    fun onReorderItemSections(ids: List<String>) = editItemSections { sections -> ItemLayout.reorder(sections, ids.mapNotNull(::sectionOf)) }
+
+    /** Shows or hides the title page section named [id]. */
+    fun onShowItemSection(id: String, shown: Boolean) = editItemSections { sections -> sectionOf(id)?.let { ItemLayout.show(sections, it, shown) } ?: sections }
+
+    private fun editItemSections(change: (List<ItemSectionSetting>) -> List<ItemSectionSetting>) {
+        viewModelScope.launch { profileSettings.setItemSections(change(ItemLayout.parse(profileSettings.itemSections.first().orEmpty()))) }
+    }
+
+    private fun sectionOf(id: String): ItemSection? = ItemSection.entries.firstOrNull { it.name == id }
 
     /** Moves the tab named [id] one place up or down on the Tabs page. */
     fun onMoveTab(id: String, up: Boolean) = editTabs { tabs -> tabOf(id)?.let { TabLayout.move(tabs, it, up) } ?: tabs }
@@ -652,6 +683,8 @@ class SettingsViewModel(
                 SettingKey.ResetHomeRow -> editLook { RowLook() }
 
                 SettingKey.ResetTabs -> profileSettings.resetTabs()
+
+                SettingKey.ResetItemPage -> profileSettings.resetItemPage()
 
                 // A kids profile has no Reset all row; this keeps a stale tap from reaching it.
                 SettingKey.ResetAll -> if (!kidsGuard.isKidsProfile()) confirmResetAll.value = true

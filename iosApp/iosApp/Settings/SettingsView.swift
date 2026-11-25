@@ -30,7 +30,7 @@ struct SettingsPageView: View {
                         .listStyle(.insetGrouped)
                         .themedList()
                         // The Home rows page's list is always in edit mode, so its rows show their reorder handles.
-                        .environment(\.editMode, .constant(holds(SettingKey.homerowseditor) || holds(SettingKey.tabseditor) ? .active : .inactive))
+                        .environment(\.editMode, .constant(holds(SettingKey.homerowseditor) || holds(SettingKey.tabseditor) || holds(SettingKey.itemsectionseditor) ? .active : .inactive))
                 }
             } else {
                 // Only before the first state arrives: the shared state has every page from the start.
@@ -118,7 +118,7 @@ struct SettingsPageView: View {
         }
     }
 
-    private static let rowListKinds: Set<CustomKind> = [.homerowseditor, .tabseditor, .rowlookpreview]
+    private static let rowListKinds: Set<CustomKind> = [.homerowseditor, .tabseditor, .itemsectionseditor, .rowlookpreview]
 
     /// Home's rows, the tabs, or a row's preview: sections drawn whole, from what the shared state holds for them.
     @ViewBuilder
@@ -131,6 +131,15 @@ struct SettingsPageView: View {
                     HomeRowsEditor(
                         rows: model.state?.tabs ?? [],
                         actions: RowListActions(show: { model.showTab($0, $1) }, move: { model.moveTab($0, up: $1) }, reorder: { model.reorderTabs($0) })
+                    )
+                } else if kind == .itemsectionseditor {
+                    HomeRowsEditor(
+                        rows: model.state?.itemSections ?? [],
+                        actions: RowListActions(
+                            show: { model.showItemSection($0, $1) },
+                            move: { model.moveItemSection($0, up: $1) },
+                            reorder: { model.reorderItemSections($0) }
+                        )
                     )
                 } else {
                     HomeRowsEditor(rows: model.state?.homeRows ?? [], actions: homeRowActions)

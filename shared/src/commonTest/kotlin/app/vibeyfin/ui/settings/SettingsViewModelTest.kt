@@ -11,6 +11,7 @@ import app.vibeyfin.domain.AppTab
 import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.DevicePreferences
 import app.vibeyfin.domain.HomeLayout
+import app.vibeyfin.domain.ItemSection
 import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.PinResult
 import app.vibeyfin.domain.ProfileSettings
@@ -515,7 +516,7 @@ class SettingsViewModelTest {
             listOf(
                 SettingKey.ProfileCard, SettingKey.KidsProfile,
                 SettingKey.Skipping, SettingKey.AudioSubtitles, SettingKey.Quality,
-                SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.LibrarySearch, SettingKey.Theme,
+                SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.LibrarySearch, SettingKey.ItemPage, SettingKey.Theme,
                 SettingKey.Notifications, SettingKey.DownloadsPage,
                 SettingKey.Seerr,
                 SettingKey.ThisDevicePage, SettingKey.AdvancedPage,
@@ -542,7 +543,7 @@ class SettingsViewModelTest {
         val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
 
         val group = root.sections.single { it.title == Strings.settingsGroupHomeAndLook }
-        assertEquals(listOf(SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.LibrarySearch, SettingKey.Theme), group.items.map { it.key })
+        assertEquals(listOf(SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.LibrarySearch, SettingKey.ItemPage, SettingKey.Theme), group.items.map { it.key })
         assertEquals(Strings.themeName("forest"), (group.items.last() as LinkItem).value)
     }
 
@@ -968,6 +969,25 @@ class SettingsViewModelTest {
         assertEquals(SearchFilter.Movies.name, app.profileSettings.searchStartFilter.first { it == SearchFilter.Movies.name })
         assertEquals(false, app.profileSettings.keepSearchHistory.first { it == false })
         assertEquals(emptyList(), app.searchHistory.entries.first { it.isEmpty() })
+    }
+
+    @Test
+    fun `the title pages page orders and hides sections and picks the ratings`() = runTest {
+        homeRowsServer()
+        val viewModel = viewModel()
+
+        val sections = viewModel.uiState.first { it.itemSections.size == ItemSection.entries.size }.itemSections
+        assertEquals(listOf(Strings.itemSectionEpisodes, Strings.itemSectionCast), sections.take(2).map { it.title })
+
+        viewModel.onShowItemSection(ItemSection.Cast.name, shown = false)
+        viewModel.onMoveItemSection(ItemSection.MoreLikeThis.name, up = true)
+        viewModel.onToggle(SettingKey.ShowCriticRating, true)
+
+        val saved = viewModel.uiState.first { state -> state.itemSections.any { it.id == "Cast" && !it.shown } && state.itemSections[3].id == "MoreLikeThis" }
+        assertEquals(true, (saved.pages.getValue(SettingsPageId.ItemPage).item(SettingKey.ShowCriticRating) as ToggleItem).checked)
+
+        viewModel.onAction(SettingKey.ResetItemPage)
+        assertEquals("", app.profileSettings.itemSections.first { it == "" })
     }
 
     @Test

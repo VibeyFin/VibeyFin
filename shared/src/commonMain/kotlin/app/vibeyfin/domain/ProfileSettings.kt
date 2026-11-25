@@ -391,6 +391,29 @@ class ProfileSettings(
     /** Does nothing when nobody is signed in. */
     suspend fun setSeerrInSearch(value: Boolean): Unit = set(ProfileSettingDefinitions.SeerrInSearch, value)
 
+    /** The sections of a title's page as the profile arranged them ([ItemLayout]). Null when nobody is signed in. */
+    val itemSections: Flow<String?> = observe(ProfileSettingDefinitions.ItemSections)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setItemSections(sections: List<ItemSectionSetting>): Unit = set(ProfileSettingDefinitions.ItemSections, ItemLayout.serialize(sections))
+
+    /** Which ratings a title shows. Null when nobody is signed in. */
+    val showCommunityRating: Flow<Boolean?> = observe(ProfileSettingDefinitions.ShowCommunityRating)
+    val showCriticRating: Flow<Boolean?> = observe(ProfileSettingDefinitions.ShowCriticRating)
+    val showAgeRating: Flow<Boolean?> = observe(ProfileSettingDefinitions.ShowAgeRating)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setShowCommunityRating(value: Boolean): Unit = set(ProfileSettingDefinitions.ShowCommunityRating, value)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setShowCriticRating(value: Boolean): Unit = set(ProfileSettingDefinitions.ShowCriticRating, value)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setShowAgeRating(value: Boolean): Unit = set(ProfileSettingDefinitions.ShowAgeRating, value)
+
+    /** Puts a title page's sections and ratings back to today's. Does nothing when nobody is signed in. */
+    suspend fun resetItemPage(): Unit = reset(ProfileSettingDefinitions.itemPage)
+
     /** Puts every setting on the Player page back to its default. Does nothing when nobody is signed in. */
     suspend fun resetPlayer(): Unit = reset(ProfileSettingDefinitions.playerPage)
 

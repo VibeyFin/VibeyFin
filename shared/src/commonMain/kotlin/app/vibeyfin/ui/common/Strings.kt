@@ -915,6 +915,23 @@ object Strings {
     val homeRowsRenameSave: String get() = text("home_rows_rename_save")
     val homeRowsReset: String get() = text("home_rows_reset")
     val tabsTitle: String get() = text("tabs_title")
+    val itemPageTitle: String get() = text("item_page_title")
+    val itemPageSectionsFooter: String get() = text("item_page_sections_footer")
+    val itemSectionEpisodes: String get() = text("item_section_episodes")
+    val itemSectionCast: String get() = text("item_section_cast")
+    val itemSectionExtras: String get() = text("item_section_extras")
+    val itemSectionCollections: String get() = text("item_section_collections")
+    val itemSectionMoreLikeThis: String get() = text("item_section_more_like_this")
+    val itemSectionTechnical: String get() = text("item_section_technical")
+    val itemRatings: String get() = text("item_ratings")
+    val showCommunityRating: String get() = text("show_community_rating")
+    val showCriticRating: String get() = text("show_critic_rating")
+    val showAgeRating: String get() = text("show_age_rating")
+    val itemPageReset: String get() = text("item_page_reset")
+
+    /** "Critics 87%", a title's critics' score. */
+    fun criticScore(percent: Int): String = text("critic_score", "percent" to Formats.current.integer(percent.toLong()))
+
     val librarySearchTitle: String get() = text("library_search_title")
     val librarySection: String get() = text("library_section")
     val libraryView: String get() = text("library_view")

@@ -254,6 +254,18 @@ class AccountSettingsEntity(
     /** The tab the app opens on, by `AppTab` name. */
     @ColumnInfo(defaultValue = "Home")
     val startTab: String = "Home",
+    /** The sections of a title's page as the profile arranged them, as JSON (`ItemLayout`); empty is today's. */
+    @ColumnInfo(defaultValue = "")
+    val itemSections: String = "",
+    /** Whether a title shows its community rating. */
+    @ColumnInfo(defaultValue = "1")
+    val showCommunityRating: Boolean = true,
+    /** Whether a title shows its critics' score. */
+    @ColumnInfo(defaultValue = "0")
+    val showCriticRating: Boolean = false,
+    /** Whether a title shows its age rating. */
+    @ColumnInfo(defaultValue = "1")
+    val showAgeRating: Boolean = true,
     /** How the Library tab and category pages list titles: 0 posters, 1 a list. */
     @ColumnInfo(defaultValue = "0")
     val libraryView: Int = 0,

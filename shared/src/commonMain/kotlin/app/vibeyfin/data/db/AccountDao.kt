@@ -282,6 +282,30 @@ abstract class AccountDao {
     @Query("UPDATE account_settings SET startTab = :value WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun setStartTab(serverId: String, userId: String, value: String)
 
+    @Query("SELECT itemSections FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeItemSections(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET itemSections = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setItemSections(serverId: String, userId: String, value: String)
+
+    @Query("SELECT showCommunityRating FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeShowCommunityRating(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET showCommunityRating = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setShowCommunityRating(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT showCriticRating FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeShowCriticRating(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET showCriticRating = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setShowCriticRating(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT showAgeRating FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeShowAgeRating(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET showAgeRating = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setShowAgeRating(serverId: String, userId: String, value: Boolean)
+
     @Query("SELECT libraryView FROM account_settings WHERE serverId = :serverId AND userId = :userId")
     abstract fun observeLibraryView(serverId: String, userId: String): Flow<Int?>
 

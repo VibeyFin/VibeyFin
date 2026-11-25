@@ -1,7 +1,7 @@
 package app.vibeyfin.ui.settings
 
 /** The pages of the Settings tree. [Seerr] and [QuickConnect] are drawn by each app's own screen, since they have a text field; their shared pages are empty. */
-enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect, Theme, Speeds, HomeGenres, HomeRows, HomeRow, Tabs, LibrarySearch, Featured, Seeking, Autoplay, SpeedResume, PictureControls, GesturesScreen, Buffering, SubtitleStyle, Downloads, ThisDevice, Advanced }
+enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect, Theme, Speeds, HomeGenres, HomeRows, HomeRow, Tabs, LibrarySearch, ItemPage, Featured, Seeking, Autoplay, SpeedResume, PictureControls, GesturesScreen, Buffering, SubtitleStyle, Downloads, ThisDevice, Advanced }
 
 /** One entry per setting, so each platform can tell its rows apart. */
 enum class SettingKey {
@@ -121,6 +121,12 @@ enum class SettingKey {
     SearchStartFilter,
     KeepSearchHistory,
     SeerrInSearch,
+    ItemPage,
+    ItemSectionsEditor,
+    ShowCommunityRating,
+    ShowCriticRating,
+    ShowAgeRating,
+    ResetItemPage,
 }
 
 /**
@@ -154,7 +160,7 @@ data class SettingsSection(val title: String?, val footer: String?, val items: L
 data class SettingOption(val value: Int, val label: String, val code: String? = null)
 
 /** What a row is called for custom views the platforms draw themselves. */
-enum class CustomKind { SubtitlePreview, PinDots, ProfileHeader, HomeRowsEditor, RowLookPreview, TabsEditor }
+enum class CustomKind { SubtitlePreview, PinDots, ProfileHeader, HomeRowsEditor, RowLookPreview, TabsEditor, ItemSectionsEditor }
 
 /** One row. `visible` is resolved by the builder, because Swift cannot call predicates. */
 sealed interface SettingItem {

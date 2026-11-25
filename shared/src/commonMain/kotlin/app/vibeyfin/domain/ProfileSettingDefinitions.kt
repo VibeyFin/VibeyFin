@@ -355,6 +355,33 @@ object ProfileSettingDefinitions {
         write = { dao, a, v -> dao.setSeerrInSearch(a.serverId, a.userId, v) },
     )
 
+    val ItemSections = ProfileSetting(
+        default = "",
+        read = { dao, a -> dao.observeItemSections(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setItemSections(a.serverId, a.userId, v) },
+    )
+
+    val ShowCommunityRating = ProfileSetting(
+        default = true,
+        read = { dao, a -> dao.observeShowCommunityRating(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setShowCommunityRating(a.serverId, a.userId, v) },
+    )
+
+    val ShowCriticRating = ProfileSetting(
+        default = false,
+        read = { dao, a -> dao.observeShowCriticRating(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setShowCriticRating(a.serverId, a.userId, v) },
+    )
+
+    val ShowAgeRating = ProfileSetting(
+        default = true,
+        read = { dao, a -> dao.observeShowAgeRating(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setShowAgeRating(a.serverId, a.userId, v) },
+    )
+
+    /** The settings on the Title pages page, which "Reset title pages" puts back. */
+    val itemPage: List<ProfileSetting<*>> by lazy { listOf(ItemSections, ShowCommunityRating, ShowCriticRating, ShowAgeRating) }
+
     /** The settings on the Player page, which "Reset player settings" puts back. */
     val playerPage: List<ProfileSetting<*>> = listOf(
         SkipBackSeconds, SkipForwardSeconds, SeekControls, AutoSkipSegments, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming, BingeThreshold,
@@ -372,6 +399,6 @@ object ProfileSettingDefinitions {
         StorageLimitMb, ThemeId, DefaultSpeedPercent, OfferedSpeeds, SeekControls, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming,
         ResumeRewindSeconds, ControlsHideSeconds, ShowTotalTime, VideoFit, ScrubPreviews, SubtitleOpacity, SubtitleBold, SubtitlePosition,
         HeroSource, HeroHeight, HeroAdvanceSeconds, HomeGenreIds, HomeRowLayout, TabLayoutSetting, StartTab, LibraryView, LibraryGrid, SearchStartFilter,
-        KeepSearchHistory, SeerrInSearch,
+        KeepSearchHistory, SeerrInSearch, ItemSections, ShowCommunityRating, ShowCriticRating, ShowAgeRating,
     )
 }

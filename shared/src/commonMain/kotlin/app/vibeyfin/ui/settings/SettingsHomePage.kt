@@ -6,6 +6,8 @@ import app.vibeyfin.domain.FilterOption
 import app.vibeyfin.domain.GridDensity
 import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.HomeRowSetting
+import app.vibeyfin.domain.ItemSection
+import app.vibeyfin.domain.ItemSectionSetting
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.RowArtwork
 import app.vibeyfin.domain.RowLook
@@ -16,6 +18,7 @@ import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.CardMarks
 import app.vibeyfin.ui.home.WIDE_CARD_SCALE
 import app.vibeyfin.ui.home.scale
+import app.vibeyfin.ui.item.ShownRatings
 import app.vibeyfin.ui.search.SearchFilter
 import app.vibeyfin.ui.seerr.SeerrListKind
 import app.vibeyfin.ui.seerr.homeRowId
@@ -45,6 +48,9 @@ data class HomeSettingsValues(
     val searchStart: SearchFilter = SearchFilter.All,
     val keepSearchHistory: Boolean = true,
     val seerrInSearch: Boolean = true,
+    /** A title page's sections as the profile arranged them, for the Title pages page. */
+    val itemSections: List<HomeRowEntry> = emptyList(),
+    val ratings: ShownRatings = ShownRatings(),
 )
 
 /** The row a row's own page is about: its [title], its [look], and what the page [offer]s for it. */
@@ -170,6 +176,7 @@ internal fun homeLinks(v: SettingsValues): List<LinkItem> = listOf(
     LinkItem(SettingKey.HomeRows, Strings.homeRowsTitle, target = SettingsPageId.HomeRows, visible = v.hasProfile),
     LinkItem(SettingKey.Tabs, Strings.tabsTitle, target = SettingsPageId.Tabs, value = v.home.startTab.label(), visible = v.hasProfile),
     LinkItem(SettingKey.LibrarySearch, Strings.librarySearchTitle, target = SettingsPageId.LibrarySearch, visible = v.hasProfile),
+    LinkItem(SettingKey.ItemPage, Strings.itemPageTitle, target = SettingsPageId.ItemPage, visible = v.hasProfile),
 )
 
 /** The hero above Continue watching: how many titles, where from, its size and pace. Its other rows show only while it is on. */
@@ -427,4 +434,50 @@ private fun SearchFilter.label(): String = when (this) {
     SearchFilter.People -> Strings.searchPeople
     SearchFilter.Collections -> Strings.searchCollections
     SearchFilter.NotInLibrary -> Strings.seerrNotInLibraryChip
+}
+
+/** A title's page: its sections, each with a switch and a menu to move it, the ratings it shows, and a reset. */
+fun itemPage(v: SettingsValues): SettingsPage = SettingsPage(
+    SettingsPageId.ItemPage,
+    Strings.itemPageTitle,
+    listOf(
+        SettingsSection(
+            title = null,
+            footer = Strings.itemPageSectionsFooter,
+            items = listOf(CustomItem(SettingKey.ItemSectionsEditor, Strings.itemPageTitle, kind = CustomKind.ItemSectionsEditor, visible = v.hasProfile)),
+        ),
+        SettingsSection(
+            Strings.itemRatings,
+            footer = null,
+            items = listOf(
+                ToggleItem(SettingKey.ShowCommunityRating, Strings.showCommunityRating, checked = v.home.ratings.community, visible = v.hasProfile),
+                ToggleItem(SettingKey.ShowCriticRating, Strings.showCriticRating, checked = v.home.ratings.critic, visible = v.hasProfile),
+                ToggleItem(SettingKey.ShowAgeRating, Strings.showAgeRating, checked = v.home.ratings.age, visible = v.hasProfile),
+            ),
+        ),
+        SettingsSection(title = null, footer = null, items = listOf(ActionItem(SettingKey.ResetItemPage, Strings.itemPageReset, visible = v.hasProfile))),
+    ),
+)
+
+/** The Title pages page's entries: every section in the profile's order. */
+fun itemSectionEntries(sections: List<ItemSectionSetting>): List<HomeRowEntry> = sections.mapIndexed { index, setting ->
+    HomeRowEntry(
+        id = setting.section.name,
+        title = setting.section.label(),
+        name = null,
+        shown = !setting.hidden,
+        canRename = false,
+        canMoveUp = index > 0,
+        canMoveDown = index < sections.lastIndex,
+        opensPage = false,
+    )
+}
+
+private fun ItemSection.label(): String = when (this) {
+    ItemSection.Episodes -> Strings.itemSectionEpisodes
+    ItemSection.Cast -> Strings.itemSectionCast
+    ItemSection.Extras -> Strings.itemSectionExtras
+    ItemSection.Collections -> Strings.itemSectionCollections
+    ItemSection.MoreLikeThis -> Strings.itemSectionMoreLikeThis
+    ItemSection.TechnicalInfo -> Strings.itemSectionTechnical
 }

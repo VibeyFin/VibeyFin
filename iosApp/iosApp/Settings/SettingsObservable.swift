@@ -115,6 +115,18 @@ final class SettingsObservable: ObservableObject {
         model.onReorderTabs(ids: ids)
     }
 
+    func moveItemSection(_ id: String, up: Bool) {
+        model.onMoveItemSection(id: id, up: up)
+    }
+
+    func showItemSection(_ id: String, _ shown: Bool) {
+        model.onShowItemSection(id: id, shown: shown)
+    }
+
+    func reorderItemSections(_ ids: [String]) {
+        model.onReorderItemSections(ids: ids)
+    }
+
     func rowId(_ item: SettingItem) -> String {
         model.rowId(item: item)
     }

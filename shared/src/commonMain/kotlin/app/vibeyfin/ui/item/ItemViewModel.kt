@@ -8,6 +8,8 @@ import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.Download
 import app.vibeyfin.domain.DownloadRepository
 import app.vibeyfin.domain.DownloadTarget
+import app.vibeyfin.domain.ItemLayout
+import app.vibeyfin.domain.ItemSection
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.PlaybackNegotiation
 import app.vibeyfin.domain.PlaybackPlan
@@ -103,6 +105,8 @@ sealed interface SimilarTile {
 }
 
 data class ItemUiState(
+    /** The sections under the hero, in the profile's order with its hidden ones left out; each draws only when it has something. */
+    val sections: List<ItemSection> = ItemSection.entries,
     val item: MediaItem? = null,
     /** The short facts under the title: "S1 E3", year, age rating, runtime or seasons, rating. */
     val facts: List<String> = emptyList(),
@@ -270,8 +274,8 @@ private data class ItemFailures(
     val plan: PlaybackPlan? = null,
 )
 
-private fun ItemUiState.localized(failures: ItemFailures): ItemUiState = copy(
-    facts = item?.facts().orEmpty(),
+private fun ItemUiState.localized(failures: ItemFailures, ratings: ShownRatings): ItemUiState = copy(
+    facts = item?.facts(ratings).orEmpty(),
     message = failures.load?.let(LoadMessages::forError),
     actionMessage = failures.action?.message(),
     playout = failures.plan?.toPlayoutTags(),
@@ -321,7 +325,15 @@ class ItemViewModel(
 
     private val downloadParts = downloadParts(connection, downloads, downloadFlow, canDownload)
 
-    private val localizedContent: Flow<ItemUiState> = combine(content, failures, Texts.language) { content, failures, _ -> content.localized(failures) }
+    private val shownRatings: Flow<ShownRatings> = combine(profileSettings.showCommunityRating, profileSettings.showCriticRating, profileSettings.showAgeRating) { community, critic, age ->
+        ShownRatings(community = community != false, critic = critic == true, age = age != false)
+    }
+
+    private val sections: Flow<List<ItemSection>> = profileSettings.itemSections.map { ItemLayout.shown(ItemLayout.parse(it.orEmpty())) }
+
+    private val localizedContent: Flow<ItemUiState> = combine(content, failures, shownRatings, sections, Texts.language) { content, failures, ratings, sections, _ ->
+        content.localized(failures, ratings).copy(sections = sections)
+    }
 
     val uiState: StateFlow<ItemUiState> = combine(localizedContent, connection.sessionEnded(), downloadParts, canSearchSubtitles, canDeleteSubtitles) { content, exit, parts, canSearch, canDelete ->
         content.copy(
