@@ -33,6 +33,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -287,6 +289,7 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
                         LocalSharedTransitionScope provides this,
                         LocalBottomBarPadding provides bottomBarPadding,
                         LocalProfileButton provides profileButtonSlot(navController, offline, leave, signInFlight),
+                        LocalAppOffline provides offline,
                         LocalTileLongPress provides { item -> tileMenu.onOpen(item) },
                         // A title the library has gets the library's own menu; the Seerr one is for what can still be requested
                         LocalSeerrLongPress provides { title -> title.jellyfinItemId?.let(tileMenu::onOpenById) ?: run { seerrMenu = title } },
@@ -305,7 +308,7 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
                             predictivePopEnterTransition = { popEnter(initialState, playerTurns.leaving) },
                             predictivePopExitTransition = { popExit(initialState, playerTurns.leaving) },
                         ) {
-                            appGraph(navController, offline, select, leave, homeSession, signInFlight)
+                            appGraph(navController, select, leave, homeSession, signInFlight)
                         }
                     }
                 }
@@ -508,14 +511,13 @@ private fun NavHostController.openItem(item: MediaItem) {
 
 private fun NavGraphBuilder.appGraph(
     navController: NavHostController,
-    offline: Boolean,
     select: (Tab) -> Unit,
     leave: (HomeExit) -> Unit,
     homeSession: HomeSession,
     signInFlight: SignInFlight,
 ) {
     entryScreens(navController, homeSession, signInFlight)
-    tabGraphs(navController, offline, select, leave, homeSession)
+    tabGraphs(navController, select, leave, homeSession)
     appScreens(navController, leave)
 }
 
@@ -604,7 +606,6 @@ private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeS
 
 private fun NavGraphBuilder.tabGraphs(
     navController: NavHostController,
-    offline: Boolean,
     select: (Tab) -> Unit,
     leave: (HomeExit) -> Unit,
     homeSession: HomeSession,
@@ -615,7 +616,8 @@ private fun NavGraphBuilder.tabGraphs(
     // screens, once per graph, so each tab has its own back stack.
     navigation<HomeTab>(startDestination = Home) {
         sharedComposable<Home> {
-            if (offline) {
+            // Read as the page draws, not when the graph was built: the graph is not rebuilt when the app goes on or offline
+            if (LocalAppOffline.current) {
                 OfflineHomeRoute(
                     onPlay = { itemId -> navController.navigate(Player(itemId)) },
                     onOpenDownloads = { select(Tab.Downloads) },
@@ -641,6 +643,8 @@ private fun NavGraphBuilder.tabGraphs(
 
     navigation<SearchTab>(startDestination = Search) {
         sharedComposable<Search> {
+            val offline: Boolean = LocalAppOffline.current
+
             SearchRoute(
                 onOpenSeerr = navController::openSeerr,
                 onOpenResult = { result ->
@@ -677,7 +681,7 @@ private fun NavGraphBuilder.tabGraphs(
             DownloadsRoute(
                 onOpen = { itemId -> navController.navigate(Item(itemId)) },
                 onPlay = { itemId -> navController.navigate(Player(itemId)) },
-                offline = offline,
+                offline = LocalAppOffline.current,
                 onExit = leave,
             )
         }
@@ -789,3 +793,6 @@ private fun NotificationRouteEffect(
 }
 
 private fun NavDestination.isInProfile() = !(hasRoute<Startup>() || hasRoute<Servers>() || hasRoute<WhoIsWatching>() || hasRoute<AddServer>() || hasRoute<ServerDetails>())
+
+/** Whether the app is offline now, for the pages inside the nav graph, which is built once and must not capture it. */
+val LocalAppOffline: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
