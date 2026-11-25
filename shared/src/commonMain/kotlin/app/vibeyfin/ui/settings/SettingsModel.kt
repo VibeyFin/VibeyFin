@@ -78,6 +78,9 @@ enum class SettingKey {
     SubtitleOpacity,
     SubtitleBold,
     SubtitlePosition,
+    ResetPlayer,
+    ResetAll,
+    NoSettingMatch,
 }
 
 /**

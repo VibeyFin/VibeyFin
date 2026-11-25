@@ -53,6 +53,7 @@ fun SettingsTabletScreen(
     onBack: () -> Unit,
     onPageOpened: (SettingsPageId) -> Unit = {},
     onOpen: (SettingsPageId) -> Unit = {},
+    onSearch: (SettingsPageId, String) -> Unit = { _, _ -> },
 ) {
     // The open row is kept, not its page: two root rows can lead to the same page
     var saved by rememberSaveable { mutableStateOf<SettingKey?>(null) }
@@ -80,6 +81,7 @@ fun SettingsTabletScreen(
                             onChoose,
                             onAction,
                             onOpen = { saved = it.key },
+                            onSearch = { onSearch(SettingsPageId.Root, it) },
                         )
                     }
                 }

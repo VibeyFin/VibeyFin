@@ -111,8 +111,13 @@ data class SettingsValues(
 )
 
 /** Every page the shared code builds, keyed by its id. */
-fun settingsPages(values: SettingsValues): Map<SettingsPageId, SettingsPage> = listOf(
-    rootPage(values),
+fun settingsPages(values: SettingsValues): Map<SettingsPageId, SettingsPage> {
+    val others: List<SettingsPage> = otherPages(values)
+
+    return (listOf(rootPage(values, others)) + others).associateBy { it.id }
+}
+
+private fun otherPages(values: SettingsValues): List<SettingsPage> = listOf(
     profilePage(values),
     qualityPage(values),
     audioSubtitlesPage(values),
@@ -125,7 +130,7 @@ fun settingsPages(values: SettingsValues): Map<SettingsPageId, SettingsPage> = l
     SettingsPage(SettingsPageId.QuickConnect, Strings.quickConnect, emptyList()),
     themePage(values),
     speedsPage(values),
-).associateBy { it.id }
+)
 
 /** The Seerr page's place in the tree. Its content is each app's own Seerr screen ([app.vibeyfin.ui.seerr.SeerrSettingsViewModel]). */
 fun seerrPage(): SettingsPage = SettingsPage(SettingsPageId.Seerr, Strings.seerr, emptyList())

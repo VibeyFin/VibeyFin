@@ -138,6 +138,14 @@ final class SettingsObservable: ObservableObject {
         model.onDismissPurgeDownloads()
     }
 
+    func confirmResetAll() {
+        model.onConfirmResetAll()
+    }
+
+    func dismissResetAll() {
+        model.onDismissResetAll()
+    }
+
     deinit {
         model.close()
     }

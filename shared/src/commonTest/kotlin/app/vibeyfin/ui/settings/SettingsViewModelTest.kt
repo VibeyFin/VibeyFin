@@ -612,6 +612,7 @@ class SettingsViewModelTest {
                 SettingKey.DefaultSpeed, SettingKey.OfferedSpeeds, SettingKey.ResumeRewind, SettingKey.VideoFit,
                 SettingKey.ControlsHide, SettingKey.TimeDisplay, SettingKey.ScrubPreviews,
                 SettingKey.PictureInPicture, SettingKey.SwipeGestures, SettingKey.DimWhenPaused, SettingKey.BufferAhead,
+                SettingKey.ResetPlayer,
             ),
             skipping.keys(),
         )
@@ -738,6 +739,110 @@ class SettingsViewModelTest {
         assertEquals(50, app.profileSettings.subtitleOpacity.first { it == 50 })
         assertTrue(app.profileSettings.subtitleBold.first { it == true }!!)
         assertEquals(ProfileSettings.SUBTITLE_RAISED, app.profileSettings.subtitlePosition.first { it == ProfileSettings.SUBTITLE_RAISED })
+    }
+
+    @Test
+    fun `the root can be searched and finds rows on every page under their page's title`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        assertEquals("", viewModel.uiState.first { it.hasProfile }.pages.getValue(SettingsPageId.Root).search)
+
+        viewModel.onSearch(SettingsPageId.Root, "speed")
+        val root = viewModel.uiState.first { it.pages.getValue(SettingsPageId.Root).search == "speed" }.page(SettingsPageId.Root)
+
+        val player = root.sections.single { it.title == Strings.skippingTitle }
+        assertEquals(listOf(SettingKey.DefaultSpeed, SettingKey.OfferedSpeeds), player.items.map { it.key })
+        assertTrue(root.sections.none { section -> section.items.any { it.key == SettingKey.Quality } })
+    }
+
+    @Test
+    fun `a search matches help text too and ignores case`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+
+        viewModel.onSearch(SettingsPageId.Root, "PICTURE IN")
+        val root = viewModel.uiState.first { it.pages.getValue(SettingsPageId.Root).search == "PICTURE IN" }.page(SettingsPageId.Root)
+
+        assertTrue(root.keys().contains(SettingKey.PictureInPicture))
+    }
+
+    @Test
+    fun `a search with no match says so`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+
+        viewModel.onSearch(SettingsPageId.Root, "zzzz")
+        val root = viewModel.uiState.first { it.pages.getValue(SettingsPageId.Root).search == "zzzz" }.page(SettingsPageId.Root)
+
+        assertEquals(listOf(SettingKey.NoSettingMatch), root.keys())
+    }
+
+    @Test
+    fun `resetting the player page puts its settings back and leaves the rest`() = runTest {
+        app.signedIn()
+        val settings = app.profileSettings
+        settings.setSkipBackSeconds(30)
+        settings.setAutoPlayNext(false)
+        settings.setDefaultSpeedPercent(150)
+        settings.setThemeId("forest")
+        val viewModel = viewModel()
+        assertTrue(SettingKey.ResetPlayer in viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.Skipping).keys())
+
+        viewModel.onAction(SettingKey.ResetPlayer)
+
+        assertEquals(10, settings.skipBackSeconds.first { it == 10 })
+        assertTrue(settings.autoPlayNext.first()!!)
+        assertEquals(100, settings.defaultSpeedPercent.first())
+        assertEquals("forest", settings.themeId.first())
+    }
+
+    @Test
+    fun `reset all asks first and then puts the profile's settings back but keeps kids mode`() = runTest {
+        app.signedIn()
+        val settings = app.profileSettings
+        settings.setThemeId("forest")
+        settings.setSkipBackSeconds(30)
+        settings.setKidsProfile(true)
+        settings.setKidsProfile(false)
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile && !it.kidsProfile }
+
+        viewModel.onAction(SettingKey.ResetAll)
+        assertTrue(viewModel.uiState.first { it.confirmResetAll }.confirmResetAll)
+        assertEquals("forest", settings.themeId.first())
+
+        viewModel.onConfirmResetAll()
+
+        assertEquals(ThemeIds.DEFAULT, settings.themeId.first { it == ThemeIds.DEFAULT })
+        assertEquals(10, settings.skipBackSeconds.first())
+        assertFalse(viewModel.uiState.value.confirmResetAll)
+    }
+
+    @Test
+    fun `reset all keeps a kids profile a kids profile`() = runTest {
+        app.signedIn()
+        app.profileSettings.setKidsProfile(true)
+
+        app.profileSettings.resetAll()
+
+        assertTrue(app.profileSettings.kidsProfile.first()!!)
+    }
+
+    @Test
+    fun `dismissing reset all changes nothing`() = runTest {
+        app.signedIn()
+        app.profileSettings.setSkipBackSeconds(30)
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+
+        viewModel.onAction(SettingKey.ResetAll)
+        viewModel.uiState.first { it.confirmResetAll }
+        viewModel.onDismissResetAll()
+
+        assertFalse(viewModel.uiState.first { !it.confirmResetAll }.confirmResetAll)
+        assertEquals(30, app.profileSettings.skipBackSeconds.first())
     }
 
     @Test

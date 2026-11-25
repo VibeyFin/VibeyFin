@@ -18,19 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -68,7 +55,6 @@ import app.vibeyfin.ui.settings.ActionItem
 import app.vibeyfin.ui.settings.ChoiceItem
 import app.vibeyfin.ui.settings.InfoItem
 import app.vibeyfin.ui.settings.LinkItem
-import app.vibeyfin.ui.settings.SettingKey
 import app.vibeyfin.ui.settings.SettingOption
 import app.vibeyfin.ui.settings.ToggleItem
 
@@ -150,33 +136,6 @@ internal fun ButtonRow(title: String, onClick: () -> Unit, destructive: Boolean 
 }
 
 @Composable
-private fun IconCircle(icon: ImageVector) {
-    Box(
-        modifier = Modifier.size(VibeyFinTokens.Size.button).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-    }
-}
-
-private fun iconFor(key: SettingKey): ImageVector? = when (key) {
-    SettingKey.ProfileCard -> Icons.Filled.Person
-    SettingKey.Quality -> Icons.Filled.Star
-    SettingKey.AudioSubtitles -> Icons.Filled.Face
-    SettingKey.AudioLanguage, SettingKey.SubtitleLanguage -> null
-    SettingKey.Skipping -> Icons.Filled.PlayArrow
-    SettingKey.BufferAhead -> Icons.Filled.Settings
-    SettingKey.HomeGenreRows, SettingKey.HomeHeroItems -> Icons.Filled.Home
-    SettingKey.Notifications -> Icons.Filled.Notifications
-    SettingKey.KidsProfile, SettingKey.Pin -> Icons.Filled.Lock
-    SettingKey.Seerr -> Icons.Filled.Add
-    SettingKey.Theme -> Icons.Filled.Edit
-    SettingKey.QuickConnect -> null
-    SettingKey.DevFlag -> Icons.Filled.Build
-    else -> Icons.Filled.Info
-}
-
-@Composable
 fun ToggleRow(item: ToggleItem, onToggle: (Boolean) -> Unit) {
     RowFrame(
         // The whole row toggles, not just the switch, so the label is a target too
@@ -250,7 +209,6 @@ fun ChecklistRow(option: SettingOption, selected: Boolean, onClick: () -> Unit) 
 fun LinkRow(item: LinkItem, selected: Boolean? = null, onOpen: () -> Unit) {
     val content: @Composable (Modifier) -> Unit = { modifier ->
         RowFrame(modifier = modifier) {
-            iconFor(item.key)?.let { IconCircle(it) }
             RowText(
                 item.title,
                 item.help,

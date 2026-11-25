@@ -60,6 +60,8 @@ data class SettingsUiState(
     val confirmSignOut: Boolean = false,
     /** "Delete downloaded files" was tapped and waits for the confirmation. */
     val confirmPurgeDownloads: Boolean = false,
+    /** "Reset all settings" was tapped and waits for the confirmation. */
+    val confirmResetAll: Boolean = false,
     /** The connected server's id, for the native app to open "Who's watching?" there after Switch profile or Sign out. Empty when disconnected. */
     val serverId: String = "",
     /** A kids profile is signed in; its pages leave out Advanced, Sign out and Notifications. */
@@ -111,6 +113,7 @@ class SettingsViewModel(
     PinSheetControls {
     private val confirmSignOut = MutableStateFlow(false)
     private val confirmPurgeDownloads = MutableStateFlow(false)
+    private val confirmResetAll = MutableStateFlow(false)
     private val pin = PinGate(pins, auth, viewModelScope)
     private val kidsGuard = KidsGuard(profileSettings)
 
@@ -166,6 +169,7 @@ class SettingsViewModel(
                 if (it !is ConnectionState.Connected) {
                     confirmSignOut.value = false
                     confirmPurgeDownloads.value = false
+                    confirmResetAll.value = false
                 }
             }
         }
@@ -195,6 +199,7 @@ class SettingsViewModel(
         live(seerr?.state ?: MutableStateFlow<SeerrState>(SeerrState.Hidden)),
         unread(preferences.appLanguage),
         live(language),
+        live(confirmResetAll),
         (devFlags?.toggleChanges ?: flowOf(emptyList<DevFlagToggle>())) to (devFlags?.toggles() ?: emptyList<DevFlagToggle>()),
     )
 
@@ -279,6 +284,7 @@ class SettingsViewModel(
             hasProfile = values.hasProfile,
             confirmSignOut = v[CONFIRM_SIGN_OUT] as Boolean,
             confirmPurgeDownloads = v[CONFIRM_PURGE_DOWNLOADS] as Boolean,
+            confirmResetAll = v[CONFIRM_RESET_ALL] as Boolean,
             serverId = connected?.server?.id.orEmpty(),
             kidsProfile = kids == true,
             pinPrompt = v[PIN_PROMPT] as PinPrompt?,
@@ -456,6 +462,11 @@ class SettingsViewModel(
 
                 SettingKey.PurgeDownloads -> confirmPurgeDownloads.value = true
 
+                SettingKey.ResetPlayer -> profileSettings.resetPlayer()
+
+                // A kids profile has no Reset all row; this keeps a stale tap from reaching it.
+                SettingKey.ResetAll -> if (!kidsGuard.isKidsProfile()) confirmResetAll.value = true
+
                 SettingKey.RemovePin -> guarded(PinReason.RemovePin, { it.hasPin }) { pins.removePin() }
 
                 SettingKey.SetPin -> choosePin()
@@ -585,6 +596,16 @@ class SettingsViewModel(
         confirmPurgeDownloads.value = false
     }
 
+    /** The user confirmed putting the profile's settings back to their defaults. */
+    fun onConfirmResetAll() {
+        confirmResetAll.value = false
+        applicationScope.launch { profileSettings.resetAll() }
+    }
+
+    fun onDismissResetAll() {
+        confirmResetAll.value = false
+    }
+
     /** A PIN was entered in the open PIN sheet. */
     override fun onSubmitPin(pin: String) = this.pin.submitPin(pin)
 
@@ -652,6 +673,9 @@ private const val CLOSE_PAGE = 16
 private const val CONFIRM_PURGE_DOWNLOADS = 17
 private const val SEERR = 18
 private const val APP_LANGUAGE = 19
-private const val DEV_TOGGLES = 21
+
+// [APP_LANGUAGE] + 1 is the app's language, read only to draw the pages again
+private const val CONFIRM_RESET_ALL = 21
+private const val DEV_TOGGLES = 22
 
 private const val MB_PER_GB = 1_000L

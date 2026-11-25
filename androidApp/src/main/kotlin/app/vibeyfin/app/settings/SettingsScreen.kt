@@ -9,13 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +32,7 @@ import app.vibeyfin.app.components.FloatingBackButton
 import app.vibeyfin.app.components.OptionRow
 import app.vibeyfin.app.components.PickerSearch
 import app.vibeyfin.app.components.PickerSheet
+import app.vibeyfin.app.components.SearchField
 import app.vibeyfin.app.navigation.verticalPageScroll
 import app.vibeyfin.app.theme.ContentMaxWidth
 import app.vibeyfin.app.theme.VibeyFinTokens
@@ -125,6 +123,7 @@ fun SettingsRoute(
             onBack = onBack,
             onPageOpened = viewModel::onPageOpened,
             onOpen = open,
+            onSearch = viewModel::onSearch,
         )
     } else if (page == null) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize()) { FloatingBackButton(onBack) } }
@@ -137,6 +136,7 @@ fun SettingsRoute(
             onAction = viewModel::onAction,
             onOpen = open,
             onBack = onBack,
+            onSearch = viewModel::onSearch,
         )
     }
 
@@ -158,6 +158,16 @@ fun SettingsRoute(
             confirmLabel = Strings.deleteFiles,
             onConfirm = viewModel::onConfirmPurgeDownloads,
             onDismiss = viewModel::onDismissPurgeDownloads,
+        )
+    }
+
+    if (state.confirmResetAll) {
+        DangerConfirmDialog(
+            title = Strings.resetAllConfirmTitle,
+            message = Strings.resetAllConfirmMessage,
+            confirmLabel = Strings.resetAllConfirmAction,
+            onConfirm = viewModel::onConfirmResetAll,
+            onDismiss = viewModel::onDismissResetAll,
         )
     }
 
@@ -198,6 +208,7 @@ fun SettingsPageScreen(
     onOpen: (SettingsPageId) -> Unit,
     onBack: () -> Unit,
     hasPage: (SettingsPageId) -> Boolean = { true },
+    onSearch: (SettingsPageId, String) -> Unit = { _, _ -> },
 ) {
     val content = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = screenMargin())
 
@@ -209,7 +220,11 @@ fun SettingsPageScreen(
                     modifier = Modifier.weight(1f).fillMaxWidth().verticalPageScroll(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    SettingsPageBody(page, hasPage, content, selectedLink = null, onToggle, onChoose, onAction, onOpen = { onOpen(it.target) })
+                    SettingsPageBody(
+                        page, hasPage, content, selectedLink = null, onToggle, onChoose, onAction,
+                        onOpen = { onOpen(it.target) },
+                        onSearch = { onSearch(page.id, it) },
+                    )
                 }
             }
 
@@ -232,6 +247,7 @@ internal fun SettingsPageBody(
     onChoose: (SettingKey, Int) -> Unit,
     onAction: (SettingKey) -> Unit,
     onOpen: (LinkItem) -> Unit,
+    onSearch: (String) -> Unit = {},
 ) {
     val drawn = page.drawn(hasPage)
     val preview = page.subtitlePreviewStyle()
@@ -243,6 +259,9 @@ internal fun SettingsPageBody(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(bottom = VibeyFinTokens.Space.s3),
         )
+        page.search?.takeIf { !page.sheet }?.let { query ->
+            SearchField(query, page.searchPrompt.orEmpty(), onSearch, Modifier.fillMaxWidth().padding(bottom = VibeyFinTokens.Space.s3))
+        }
         drawn.sections.forEachIndexed { index, section ->
             if (index > 0) Spacer(Modifier.height(VibeyFinTokens.Space.s3))
 

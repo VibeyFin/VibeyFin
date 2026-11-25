@@ -855,6 +855,20 @@ object Strings {
 
     fun skipSecondsShort(seconds: Int): String = text("skip_seconds_short", "seconds" to seconds)
 
+    // Settings search and reset
+    val settingsSearchPrompt: String get() = text("settings_search_prompt")
+
+    /** What the Settings search shows when nothing matches [query]. */
+    fun settingsSearchNone(query: String): String = text("settings_search_none", "query" to query)
+
+    val resetPlayer: String get() = text("reset_player")
+    val resetPlayerFooter: String get() = text("reset_player_footer")
+    val resetAll: String get() = text("reset_all")
+    val resetAllHelp: String get() = text("reset_all_help")
+    val resetAllConfirmTitle: String get() = text("reset_all_confirm_title")
+    val resetAllConfirmMessage: String get() = text("reset_all_confirm_message")
+    val resetAllConfirmAction: String get() = text("reset_all_confirm_action")
+
     // Player settings
     val seekControlsTitle: String get() = text("seek_controls_title")
     val seekControlsHelp: String get() = text("seek_controls_help")

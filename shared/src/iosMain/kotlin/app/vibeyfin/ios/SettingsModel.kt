@@ -53,6 +53,10 @@ class SettingsModel : PinSheetModel {
 
     fun onDismissPurgeDownloads() = host.viewModel.onDismissPurgeDownloads()
 
+    fun onConfirmResetAll(): Unit = host.viewModel.onConfirmResetAll()
+
+    fun onDismissResetAll(): Unit = host.viewModel.onDismissResetAll()
+
     /** The one-shot permission request in the state was shown: acknowledge it. */
     fun onNotificationPermissionRequested() = host.viewModel.onNotificationPermissionRequested()
 

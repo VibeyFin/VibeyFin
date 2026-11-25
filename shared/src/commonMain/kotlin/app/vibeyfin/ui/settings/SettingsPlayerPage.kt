@@ -68,6 +68,11 @@ fun skippingPage(v: SettingsValues): SettingsPage = SettingsPage(
                 ),
             ),
         ),
+        SettingsSection(
+            title = null,
+            footer = Strings.resetPlayerFooter,
+            items = listOf(ActionItem(SettingKey.ResetPlayer, Strings.resetPlayer, visible = v.hasProfile)),
+        ),
     ),
 )
 

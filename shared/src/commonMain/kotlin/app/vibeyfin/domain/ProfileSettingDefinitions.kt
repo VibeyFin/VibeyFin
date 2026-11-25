@@ -277,6 +277,16 @@ object ProfileSettingDefinitions {
         write = { dao, a, v -> dao.setSubtitlePosition(a.serverId, a.userId, v) },
     )
 
+    /** The settings on the Player page, which "Reset player settings" puts back. */
+    val playerPage: List<ProfileSetting<*>> = listOf(
+        SkipBackSeconds, SkipForwardSeconds, SeekControls, AutoSkipSegments, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming, BingeThreshold,
+        DefaultSpeedPercent, OfferedSpeeds, ResumeRewindSeconds, VideoFit, ControlsHideSeconds, ShowTotalTime, ScrubPreviews, PictureInPicture,
+        SwipeGestures, DimWhenPausedMinutes, BufferAheadSeconds,
+    )
+
+    /** What "Reset all settings" keeps: a kids profile stays one, and its PIN gates are the PIN's own. */
+    val keptOnReset: Set<ProfileSetting<*>> by lazy { setOf(KidsProfile, PinGateSwitches) }
+
     internal val all: List<ProfileSetting<*>> = listOf(
         ShowPlaybackStats, BingeThreshold, HomeGenreRows, HomeHeroItems, ShowWatchedInRows, SkipBackSeconds, SkipForwardSeconds, AutoSkipSegments,
         PictureInPicture, SwipeGestures, DimWhenPausedMinutes, BufferAheadSeconds, MaxStreamingBitrate, CaptionsFollowSystem, SubtitleSize, SubtitleTextColor,

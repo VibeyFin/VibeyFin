@@ -82,6 +82,13 @@ struct SettingsPageView: View {
             Text(Strings.shared.signOutConfirmMessage)
         }
         .purgeDownloadsDialog(model, isHeld: holdsPurgeDownloads)
+        .resetAllDialog(model, isHeld: holds(SettingKey.resetall))
+        .modifier(SettingsSearch(page: model.page(pageId), onSearch: { model.search(pageId, $0) }))
+    }
+
+    private func holds(_ key: SettingKey) -> Bool {
+        guard let page = model.page(pageId) else { return false }
+        return page.sections.contains { section in section.items.contains { $0.key == key } }
     }
 
     @ViewBuilder
@@ -144,6 +151,24 @@ struct SettingsPageView: View {
 
 extension View {
     /// "Delete downloaded files" asks first. Like Sign out's confirmation it belongs to the page that holds the row.
+    /// "Reset all settings" asks first, from the page that holds its row.
+    func resetAllDialog(_ model: SettingsObservable, isHeld: Bool) -> some View {
+        confirmationDialog(
+            Strings.shared.resetAllConfirmTitle,
+            isPresented: Binding(
+                get: { isHeld && model.state?.confirmResetAll == true },
+                set: { if !$0 { model.dismissResetAll() } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(Strings.shared.resetAllConfirmAction.titleCased(), role: .destructive) {
+                model.confirmResetAll()
+            }
+        } message: {
+            Text(Strings.shared.resetAllConfirmMessage)
+        }
+    }
+
     func purgeDownloadsDialog(_ model: SettingsObservable, isHeld: Bool) -> some View {
         confirmationDialog(
             Strings.shared.purgeDownloadsConfirmTitle,
@@ -210,6 +235,16 @@ private struct SettingsPickerSheet: View {
     }
 }
 
-private extension SettingItem {
-    var rowID: String { settingRowID(keyName: key.name, devFlagId: (self as? ToggleItem)?.devFlagId) }
+/// The search field of a page that has one and is not a picker sheet (the root): it searches every page.
+private struct SettingsSearch: ViewModifier {
+    let page: SettingsPage?
+    let onSearch: (String) -> Void
+
+    func body(content: Content) -> some View {
+        if let page, let query = page.search, !page.sheet {
+            content.searchable(text: Binding(get: { query }, set: onSearch), prompt: page.searchPrompt ?? "")
+        } else {
+            content
+        }
+    }
 }

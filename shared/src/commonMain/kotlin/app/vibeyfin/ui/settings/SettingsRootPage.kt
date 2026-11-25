@@ -3,46 +3,74 @@ package app.vibeyfin.ui.settings
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.ui.common.Strings
 
-fun rootPage(v: SettingsValues): SettingsPage = SettingsPage(
-    SettingsPageId.Root,
-    Strings.settingsRootTitle,
-    listOf(
-        profileCardSection(v),
-        playbackSection(v),
-        homeSection(v),
-        lookAndFeelSection(v),
-        SettingsSection(
-            Strings.notificationsTitle,
-            footer = null,
-            items = listOf(
-                LinkItem(SettingKey.Notifications, Strings.notificationsTitle, target = SettingsPageId.Notifications, visible = v.hasProfile && !v.kidsProfile),
-            ),
+/**
+ * The root page. While something is typed in its search, it shows the rows of every other page ([others]) whose title or help holds it,
+ * grouped under their page's title; the rows work as on their own page.
+ */
+fun rootPage(v: SettingsValues, others: List<SettingsPage> = emptyList()): SettingsPage {
+    val query: String = v.searches[SettingsPageId.Root].orEmpty()
+    val sections: List<SettingsSection> = if (query.isBlank()) rootSections(v) else searchSections(query.trim(), rootSections(v), others)
+
+    return SettingsPage(SettingsPageId.Root, Strings.settingsRootTitle, sections, search = query, searchPrompt = Strings.settingsSearchPrompt)
+}
+
+// Pages that are lists of a single choice (languages) or the root itself are not searched: their rows are values, not settings.
+private fun searchSections(query: String, root: List<SettingsSection>, others: List<SettingsPage>): List<SettingsSection> {
+    val onRoot: List<SettingsSection> = root.mapNotNull { section -> matching(section.title ?: Strings.settingsRootTitle, section.items, query) }
+    val onPages: List<SettingsSection> = others
+        .filter { !it.sheet }
+        .mapNotNull { page -> matching(page.title, page.sections.flatMap { it.items }, query) }
+    val found: List<SettingsSection> = onRoot + onPages
+
+    return found.ifEmpty { listOf(SettingsSection(title = null, footer = null, items = listOf(InfoItem(SettingKey.NoSettingMatch, Strings.settingsSearchNone(query), value = "")))) }
+}
+
+private fun matching(title: String, items: List<SettingItem>, query: String): SettingsSection? {
+    val found: List<SettingItem> = items.filter { it.visible && it.isSetting() && it.matches(query) }
+
+    return found.takeIf { it.isNotEmpty() }?.let { SettingsSection(title, footer = null, items = it) }
+}
+
+private fun SettingItem.isSetting(): Boolean = this is ToggleItem || this is ChoiceItem || this is LinkItem || this is ActionItem
+
+private fun SettingItem.matches(query: String): Boolean = title.contains(query, ignoreCase = true) || help?.contains(query, ignoreCase = true) == true
+
+private fun rootSections(v: SettingsValues): List<SettingsSection> = listOf(
+    profileCardSection(v),
+    playbackSection(v),
+    homeSection(v),
+    lookAndFeelSection(v),
+    SettingsSection(
+        Strings.notificationsTitle,
+        footer = null,
+        items = listOf(
+            LinkItem(SettingKey.Notifications, Strings.notificationsTitle, target = SettingsPageId.Notifications, visible = v.hasProfile && !v.kidsProfile),
         ),
-        SettingsSection(
-            Strings.requestsSection,
-            Strings.seerrRowHelp,
-            items = listOf(
-                LinkItem(
-                    SettingKey.Seerr,
-                    Strings.seerr,
-                    target = SettingsPageId.Seerr,
-                    value = v.seerrStatus,
-                    visible = v.hasProfile && !v.kidsProfile && v.seerrStatus != null,
-                ),
-            ),
-        ),
-        SettingsSection(
-            Strings.settingsGroupKids,
-            Strings.settingsKidsFooter,
-            items = listOf(
-                LinkItem(SettingKey.KidsProfile, Strings.kidsProfileTitle, target = SettingsPageId.KidsAndPin, visible = v.hasProfile),
-            ),
-        ),
-        deviceSection(v),
-        downloadsSection(v),
-        advancedSection(v),
-        developerSection(v),
     ),
+    SettingsSection(
+        Strings.requestsSection,
+        Strings.seerrRowHelp,
+        items = listOf(
+            LinkItem(
+                SettingKey.Seerr,
+                Strings.seerr,
+                target = SettingsPageId.Seerr,
+                value = v.seerrStatus,
+                visible = v.hasProfile && !v.kidsProfile && v.seerrStatus != null,
+            ),
+        ),
+    ),
+    SettingsSection(
+        Strings.settingsGroupKids,
+        Strings.settingsKidsFooter,
+        items = listOf(
+            LinkItem(SettingKey.KidsProfile, Strings.kidsProfileTitle, target = SettingsPageId.KidsAndPin, visible = v.hasProfile),
+        ),
+    ),
+    deviceSection(v),
+    downloadsSection(v),
+    advancedSection(v),
+    developerSection(v),
 )
 
 private fun profileCardSection(v: SettingsValues) = SettingsSection(
@@ -191,6 +219,7 @@ private fun advancedSection(v: SettingsValues): SettingsSection {
         footer = null,
         items = listOf(
             ToggleItem(SettingKey.ShowStats, Strings.playbackStatsTitle, checked = v.showPlaybackStats, visible = v.hasProfile && grownUp),
+            ActionItem(SettingKey.ResetAll, Strings.resetAll, Strings.resetAllHelp, destructive = true, visible = v.hasProfile && grownUp),
             InfoItem(SettingKey.About, Strings.settingsAbout, value = v.appVersion, visible = grownUp && v.appVersion.isNotEmpty()),
         ),
     )

@@ -313,6 +313,18 @@ class ProfileSettings(
     /** Accepts one of [SUBTITLE_POSITION_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setSubtitlePosition(value: Int) = set(ProfileSettingDefinitions.SubtitlePosition, value)
 
+    /** Puts every setting on the Player page back to its default. Does nothing when nobody is signed in. */
+    suspend fun resetPlayer(): Unit = reset(ProfileSettingDefinitions.playerPage)
+
+    /** Puts the profile's settings back to their defaults, all but [ProfileSettingDefinitions.keptOnReset]. Does nothing when nobody is signed in. */
+    suspend fun resetAll(): Unit = reset(ProfileSettingDefinitions.all.filterNot { it in ProfileSettingDefinitions.keptOnReset })
+
+    private suspend fun reset(settings: List<ProfileSetting<*>>) {
+        settings.forEach { setting -> resetOne(setting) }
+    }
+
+    private suspend fun <T : Any> resetOne(setting: ProfileSetting<T>) = set(setting, setting.default)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> forAccount(observe: (Account) -> Flow<T?>): Flow<T?> = connection.state
         .map { it.accountOrNull() }
