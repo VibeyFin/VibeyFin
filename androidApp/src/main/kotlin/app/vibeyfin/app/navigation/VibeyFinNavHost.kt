@@ -117,6 +117,8 @@ import app.vibeyfin.ui.notifications.NotificationRoute
 import app.vibeyfin.ui.seerr.SeerrListKind
 import app.vibeyfin.ui.seerr.SeerrNoticeAction
 import app.vibeyfin.ui.settings.SettingsPageId
+import app.vibeyfin.ui.tabs.TabsUiState
+import app.vibeyfin.ui.tabs.TabsViewModel
 import app.vibeyfin.ui.tile.TileMenuViewModel
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -243,8 +245,10 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
         }
     }
 
-    // Library needs the server: going offline while on it moves to Home (what the bar still offers)
-    LaunchedEffect(offline, currentTab) { if (offline && currentTab == Tab.Library) select(Tab.Home) }
+    val tabsState: TabsUiState by koinViewModel<TabsViewModel>().uiState.collectAsStateWithLifecycle()
+    val tabs: List<Tab> = tabsState.tabs.map { Tab.valueOf(it.name) }
+
+    TabsEffects(tabsState, tabs, currentTab, homeSession, select)
 
     NotificationRouteEffect(notificationOpen, backStackEntry, currentTab, select, leave, navController)
 
@@ -259,7 +263,6 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
 
     val playerTurns = rememberPlayerTurns()
 
-    val tabs = Tab.entries.filter { !offline || it != Tab.Library }
     // Less the keyboard, which pageInsetsPadding lifts the page by: the two would otherwise add up
     val bottomBarPadding = (navigationBarHeight() + (if (currentTab != null) FLOATING_BAR_SPACE else 0.dp) - keyboardHeight()).coerceAtLeast(0.dp)
 
@@ -543,8 +546,10 @@ private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeS
                         navController.navigate(WhoIsWatching(destination.serverId, destination.pinFor?.userId))
                     }
 
-                    StartDestination.Home ->
+                    StartDestination.Home -> {
+                        homeSession.startTabPending = true
                         navController.navigate(HomeTab) { popUpTo(Startup) { inclusive = true } }
+                    }
                 }
             },
         )
@@ -580,7 +585,10 @@ private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeS
                 homeStarted = true
             },
             // Home becomes the root: back from it leaves the app instead of returning to sign-in
-            onSignedIn = { navController.navigate(HomeTab) { popUpTo(Servers) { inclusive = true } } },
+            onSignedIn = {
+                homeSession.startTabPending = true
+                navController.navigate(HomeTab) { popUpTo(Servers) { inclusive = true } }
+            },
         )
     }
 

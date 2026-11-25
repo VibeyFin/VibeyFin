@@ -1,5 +1,6 @@
 package app.vibeyfin.ui.settings
 
+import app.vibeyfin.domain.AppTab
 import app.vibeyfin.domain.CardSize
 import app.vibeyfin.domain.FilterOption
 import app.vibeyfin.domain.GridDensity
@@ -9,6 +10,7 @@ import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.RowArtwork
 import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.RowLookOffer
+import app.vibeyfin.domain.TabSetting
 import app.vibeyfin.i18n.Formats
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.CardMarks
@@ -31,6 +33,10 @@ data class HomeSettingsValues(
     val rows: List<HomeRowEntry> = emptyList(),
     /** The row whose own page is open; null before one is. */
     val row: HomeRowLookEntry? = null,
+    /** The tabs as the profile arranged them, for the Tabs page. */
+    val tabs: List<HomeRowEntry> = emptyList(),
+    /** The tab the app opens on. */
+    val startTab: AppTab = AppTab.Home,
 )
 
 /** The row a row's own page is about: its [title], its [look], and what the page [offer]s for it. */
@@ -72,6 +78,10 @@ data class HomeRowEntry(
     val canRename: Boolean,
     val canMoveUp: Boolean,
     val canMoveDown: Boolean,
+    /** Its switch can hide it; Home's tab can't be hidden. */
+    val canHide: Boolean = true,
+    /** Tapping it opens its own page; a tab has none. */
+    val opensPage: Boolean = true,
 )
 
 /**
@@ -150,6 +160,7 @@ internal fun homeLinks(v: SettingsValues): List<LinkItem> = listOf(
         visible = v.hasProfile,
     ),
     LinkItem(SettingKey.HomeRows, Strings.homeRowsTitle, target = SettingsPageId.HomeRows, visible = v.hasProfile),
+    LinkItem(SettingKey.Tabs, Strings.tabsTitle, target = SettingsPageId.Tabs, value = v.home.startTab.label(), visible = v.hasProfile),
 )
 
 /** The hero above Continue watching: how many titles, where from, its size and pace. Its other rows show only while it is on. */
@@ -292,3 +303,57 @@ private fun gridOptions(): List<SettingOption> = GridDensity.entries.map { grid 
 }
 
 private fun countOptions(): List<SettingOption> = RowLook.COUNT_CHOICES.map { SettingOption(it, Formats.current.integer(it.toLong())) }
+
+/** The tab bar's tabs, each with a switch and a menu to move it, the tab the app opens on, and a reset. */
+fun tabsPage(v: SettingsValues): SettingsPage {
+    val shown: List<HomeRowEntry> = v.home.tabs.filter { it.shown }
+
+    return SettingsPage(
+        SettingsPageId.Tabs,
+        Strings.tabsTitle,
+        listOf(
+            SettingsSection(
+                title = null,
+                footer = Strings.tabsFooter,
+                items = listOf(CustomItem(SettingKey.TabsEditor, Strings.tabsTitle, kind = CustomKind.TabsEditor, visible = v.hasProfile)),
+            ),
+            SettingsSection(
+                title = null,
+                footer = null,
+                items = listOf(
+                    ChoiceItem(
+                        SettingKey.StartTab,
+                        Strings.startTab,
+                        value = v.home.startTab.ordinal,
+                        options = shown.mapNotNull { entry -> AppTab.entries.firstOrNull { it.name == entry.id } }.map { SettingOption(it.ordinal, it.label()) },
+                        visible = v.hasProfile,
+                    ),
+                ),
+            ),
+            SettingsSection(title = null, footer = null, items = listOf(ActionItem(SettingKey.ResetTabs, Strings.tabsReset, visible = v.hasProfile))),
+        ),
+    )
+}
+
+/** The Tabs page's entries: every tab in the profile's order, Home's switch fixed on. */
+fun tabEntries(tabs: List<TabSetting>): List<HomeRowEntry> = tabs.mapIndexed { index, setting ->
+    HomeRowEntry(
+        id = setting.tab.name,
+        title = setting.tab.label(),
+        name = null,
+        shown = !setting.hidden,
+        canRename = false,
+        canMoveUp = index > 0,
+        canMoveDown = index < tabs.lastIndex,
+        canHide = setting.tab != AppTab.Home,
+        opensPage = false,
+    )
+}
+
+/** The tab's name, as the bar shows it. */
+fun AppTab.label(): String = when (this) {
+    AppTab.Home -> Strings.tabHome
+    AppTab.Search -> Strings.tabSearch
+    AppTab.Library -> Strings.tabLibrary
+    AppTab.Downloads -> Strings.tabDownloads
+}

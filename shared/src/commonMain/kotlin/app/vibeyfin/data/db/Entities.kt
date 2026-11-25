@@ -248,6 +248,15 @@ class AccountSettingsEntity(
     /** Home's rows as the profile arranged them, as JSON (`HomeLayout`); empty is today's order with every row shown. */
     @ColumnInfo(defaultValue = "")
     val homeRowLayout: String = "",
+    /** The tabs as the profile arranged them, as JSON (`TabLayout`); empty is today's tabs in today's order. */
+    @ColumnInfo(defaultValue = "")
+    val tabLayout: String = "",
+    /** The tab the app opens on, by `AppTab` name. */
+    @ColumnInfo(defaultValue = "Home")
+    val startTab: String = "Home",
+    /** The libraries the profile hid from Home, Library and Search, by id, joined by commas. */
+    @ColumnInfo(defaultValue = "")
+    val hiddenLibraryIds: String = "",
     /** The id of the colour theme the profile uses. */
     @ColumnInfo(defaultValue = "vibeyfin")
     val themeId: String = ThemeIds.DEFAULT,

@@ -15,6 +15,9 @@ class HomeSession : ViewModel() {
     var owner: ViewModelStoreOwner by mutableStateOf(newOwner())
         private set
 
+    /** A profile was just opened: the tabs open on its start tab once its tabs are read. */
+    var startTabPending: Boolean by mutableStateOf(false)
+
     fun renew() {
         owner.viewModelStore.clear()
         owner = newOwner()

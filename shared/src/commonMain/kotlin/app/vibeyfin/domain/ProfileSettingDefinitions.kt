@@ -310,6 +310,25 @@ object ProfileSettingDefinitions {
         write = { dao, a, v -> dao.setHomeRowLayout(a.serverId, a.userId, v) },
     )
 
+    val TabLayoutSetting = ProfileSetting(
+        default = "",
+        read = { dao, a -> dao.observeTabLayout(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setTabLayout(a.serverId, a.userId, v) },
+    )
+
+    val StartTab = ProfileSetting(
+        default = AppTab.Home.name,
+        accepts = { value -> AppTab.entries.any { it.name == value } },
+        read = { dao, a -> dao.observeStartTab(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setStartTab(a.serverId, a.userId, v) },
+    )
+
+    val HiddenLibraryIds = ProfileSetting(
+        default = "",
+        read = { dao, a -> dao.observeHiddenLibraryIds(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setHiddenLibraryIds(a.serverId, a.userId, v) },
+    )
+
     /** The settings on the Player page, which "Reset player settings" puts back. */
     val playerPage: List<ProfileSetting<*>> = listOf(
         SkipBackSeconds, SkipForwardSeconds, SeekControls, AutoSkipSegments, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming, BingeThreshold,
@@ -326,6 +345,6 @@ object ProfileSettingDefinitions {
         SubtitleBackground, NotificationsEnabled, DownloadNotifications, NotificationScope, KidsProfile, PinGateSwitches, DownloadOverMobile, AutoCleanWatched,
         StorageLimitMb, ThemeId, DefaultSpeedPercent, OfferedSpeeds, SeekControls, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming,
         ResumeRewindSeconds, ControlsHideSeconds, ShowTotalTime, VideoFit, ScrubPreviews, SubtitleOpacity, SubtitleBold, SubtitlePosition,
-        HeroSource, HeroHeight, HeroAdvanceSeconds, HomeGenreIds, HomeRowLayout,
+        HeroSource, HeroHeight, HeroAdvanceSeconds, HomeGenreIds, HomeRowLayout, TabLayoutSetting, StartTab, HiddenLibraryIds,
     )
 }

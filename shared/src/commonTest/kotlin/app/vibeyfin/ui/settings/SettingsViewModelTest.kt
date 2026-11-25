@@ -7,6 +7,7 @@ import app.vibeyfin.data.db.buildVibeyFinDatabase
 import app.vibeyfin.dev.DevFlagRegistry
 import app.vibeyfin.dev.DevFlags
 import app.vibeyfin.domain.AccountRepository
+import app.vibeyfin.domain.AppTab
 import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.DevicePreferences
 import app.vibeyfin.domain.HomeLayout
@@ -513,7 +514,7 @@ class SettingsViewModelTest {
             listOf(
                 SettingKey.ProfileCard, SettingKey.KidsProfile,
                 SettingKey.Skipping, SettingKey.AudioSubtitles, SettingKey.Quality,
-                SettingKey.Featured, SettingKey.HomeRows, SettingKey.Theme,
+                SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.Theme,
                 SettingKey.Notifications, SettingKey.DownloadsPage,
                 SettingKey.Seerr,
                 SettingKey.ThisDevicePage, SettingKey.AdvancedPage,
@@ -534,13 +535,13 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `Home and look links to Featured and Home rows and the Theme with its name`() = runTest {
+    fun `Home and look links to Featured Home rows Tabs and the Theme with its name`() = runTest {
         app.signedIn()
         app.profileSettings.setThemeId("forest")
         val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
 
         val group = root.sections.single { it.title == Strings.settingsGroupHomeAndLook }
-        assertEquals(listOf(SettingKey.Featured, SettingKey.HomeRows, SettingKey.Theme), group.items.map { it.key })
+        assertEquals(listOf(SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.Theme), group.items.map { it.key })
         assertEquals(Strings.themeName("forest"), (group.items.last() as LinkItem).value)
     }
 
@@ -947,6 +948,28 @@ class SettingsViewModelTest {
         assertFalse(rows.last().canMoveDown)
         assertFalse(rows.last().canRename)
         assertTrue(rows.all { it.shown })
+    }
+
+    @Test
+    fun `the tabs page lists every tab and its changes are saved for the profile`() = runTest {
+        homeRowsServer()
+        val viewModel = viewModel()
+
+        val tabs = viewModel.uiState.first { it.tabs.size == 4 }.tabs
+        assertEquals(listOf(Strings.tabHome, Strings.tabSearch, Strings.tabLibrary, Strings.tabDownloads), tabs.map { it.title })
+        assertFalse(tabs.first().canHide)
+        assertFalse(tabs.any { it.opensPage })
+
+        viewModel.onShowTab(AppTab.Search.name, shown = false)
+        viewModel.onMoveTab(AppTab.Downloads.name, up = true)
+        viewModel.onChoose(SettingKey.StartTab, AppTab.Downloads.ordinal)
+
+        val saved = viewModel.uiState.first { state -> state.tabs.map { it.id } == listOf("Home", "Search", "Downloads", "Library") && !state.tabs[1].shown }
+        assertEquals(AppTab.Downloads.name, app.profileSettings.startTab.first { it == AppTab.Downloads.name })
+        assertEquals(AppTab.Downloads.ordinal, (saved.pages.getValue(SettingsPageId.Tabs).item(SettingKey.StartTab) as ChoiceItem).value)
+
+        viewModel.onAction(SettingKey.ResetTabs)
+        assertEquals(AppTab.Home.name, app.profileSettings.startTab.first { it == AppTab.Home.name })
     }
 
     @Test

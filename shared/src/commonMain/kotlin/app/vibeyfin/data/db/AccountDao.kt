@@ -270,6 +270,24 @@ abstract class AccountDao {
     @Query("UPDATE account_settings SET homeRowLayout = :value WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun setHomeRowLayout(serverId: String, userId: String, value: String)
 
+    @Query("SELECT tabLayout FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeTabLayout(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET tabLayout = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setTabLayout(serverId: String, userId: String, value: String)
+
+    @Query("SELECT startTab FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeStartTab(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET startTab = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setStartTab(serverId: String, userId: String, value: String)
+
+    @Query("SELECT hiddenLibraryIds FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHiddenLibraryIds(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET hiddenLibraryIds = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHiddenLibraryIds(serverId: String, userId: String, value: String)
+
     @Query(
         "UPDATE account_settings SET captionsFollowSystem = 1, subtitleSize = 1, subtitleTextColor = 0, subtitleBackground = 1, " +
             "subtitleOpacity = 100, subtitleBold = 0, subtitlePosition = 0 WHERE serverId = :serverId AND userId = :userId",

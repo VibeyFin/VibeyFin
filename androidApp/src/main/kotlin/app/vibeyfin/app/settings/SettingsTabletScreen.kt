@@ -34,6 +34,7 @@ import app.vibeyfin.app.navigation.verticalPageScroll
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.pageInsetsPadding
 import app.vibeyfin.app.theme.screenMargin
+import app.vibeyfin.ui.settings.CustomKind
 import app.vibeyfin.ui.settings.LinkItem
 import app.vibeyfin.ui.settings.SettingKey
 import app.vibeyfin.ui.settings.SettingsPageId
@@ -60,7 +61,7 @@ fun SettingsTabletScreen(
     onPageOpened: (SettingsPageId) -> Unit = {},
     onOpen: (SettingsPageId) -> Unit = {},
     onSearch: (SettingsPageId, String) -> Unit = { _, _ -> },
-    homeRows: HomeRowsEditing? = null,
+    editors: Map<CustomKind, HomeRowsEditing> = emptyMap(),
 ) {
     // The open row is kept, not its page: two root rows can lead to the same page
     var saved by rememberSaveable { mutableStateOf<SettingKey?>(null) }
@@ -157,7 +158,7 @@ fun SettingsTabletScreen(
                                 onChoose,
                                 onAction,
                                 onOpen = openInPane,
-                                homeRows = homeRows,
+                                editors = editors,
                             )
                         }
                     }

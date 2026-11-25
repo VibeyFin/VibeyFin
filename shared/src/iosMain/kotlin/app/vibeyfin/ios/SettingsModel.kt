@@ -34,6 +34,12 @@ class SettingsModel : PinSheetModel {
 
     fun onOpenHomeRow(id: String): Unit = host.viewModel.onOpenHomeRow(id)
 
+    fun onMoveTab(id: String, up: Boolean): Unit = host.viewModel.onMoveTab(id, up)
+
+    fun onShowTab(id: String, shown: Boolean): Unit = host.viewModel.onShowTab(id, shown)
+
+    fun onReorderTabs(ids: List<String>): Unit = host.viewModel.onReorderTabs(ids)
+
     /** Tells a row from every other row of its page, also when several share a key. */
     fun rowId(item: SettingItem): String = item.rowId
 

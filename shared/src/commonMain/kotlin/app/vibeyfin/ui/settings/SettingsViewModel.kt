@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.vibeyfin.data.api.ApiResult
 import app.vibeyfin.dev.DevFlagToggle
 import app.vibeyfin.dev.DevFlags
+import app.vibeyfin.domain.AppTab
 import app.vibeyfin.domain.AuthRepository
 import app.vibeyfin.domain.CardSize
 import app.vibeyfin.domain.ConnectionManager
@@ -31,6 +32,8 @@ import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.ServerRepository
 import app.vibeyfin.domain.SubtitleMode
+import app.vibeyfin.domain.TabLayout
+import app.vibeyfin.domain.TabSetting
 import app.vibeyfin.domain.ThemeIds
 import app.vibeyfin.domain.accountOrNull
 import app.vibeyfin.domain.model.Account
@@ -75,6 +78,8 @@ data class SettingsUiState(
     val confirmResetAll: Boolean = false,
     /** Home's rows for the Home rows page's editor ([CustomKind.HomeRowsEditor]), in the profile's order. */
     val homeRows: List<HomeRowEntry> = emptyList(),
+    /** The tabs for the Tabs page's editor ([CustomKind.TabsEditor]), in the profile's order. */
+    val tabs: List<HomeRowEntry> = emptyList(),
     /** The row whose own page is open, for its preview ([CustomKind.RowLookPreview]). */
     val homeRowLook: HomeRowLookEntry? = null,
     /** The connected server's id, for the native app to open "Who's watching?" there after Switch profile or Sign out. Empty when disconnected. */
@@ -315,6 +320,7 @@ class SettingsViewModel(
             confirmResetAll = v[CONFIRM_RESET_ALL] as Boolean,
             homeRows = values.home.rows,
             homeRowLook = values.home.row,
+            tabs = values.home.tabs,
             serverId = connected?.server?.id.orEmpty(),
             kidsProfile = kids == true,
             pinPrompt = v[PIN_PROMPT] as PinPrompt?,
@@ -475,8 +481,25 @@ class SettingsViewModel(
             genres = v[GENRES].cast(),
             rows = rowEntries,
             row = (v[OPEN_ROW] as String?)?.let { id -> lookEntry(id, arranged, rowEntries) },
+            tabs = tabEntries(TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting])),
+            startTab = TabLayout.start(TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting]), settings[ProfileSettingDefinitions.StartTab], offline = false),
         )
     }
+
+    /** Moves the tab named [id] one place up or down on the Tabs page. */
+    fun onMoveTab(id: String, up: Boolean) = editTabs { tabs -> tabOf(id)?.let { TabLayout.move(tabs, it, up) } ?: tabs }
+
+    /** The Tabs page's tabs were dragged into [ids], every tab's name. */
+    fun onReorderTabs(ids: List<String>) = editTabs { tabs -> TabLayout.reorder(tabs, ids.mapNotNull(::tabOf)) }
+
+    /** Shows or hides the tab named [id]; Home stays. */
+    fun onShowTab(id: String, shown: Boolean) = editTabs { tabs -> tabOf(id)?.let { TabLayout.show(tabs, it, shown) } ?: tabs }
+
+    private fun editTabs(change: (List<TabSetting>) -> List<TabSetting>) {
+        viewModelScope.launch { profileSettings.setTabLayout(change(TabLayout.parse(profileSettings.tabLayout.first().orEmpty()))) }
+    }
+
+    private fun tabOf(id: String): AppTab? = AppTab.entries.firstOrNull { it.name == id }
 
     /** Home's row [id] was tapped on the Home rows page: its own page is about it from now. */
     fun onOpenHomeRow(id: String) {
@@ -568,6 +591,8 @@ class SettingsViewModel(
                 // In gigabytes; 0 is no limit.
                 SettingKey.AppLanguage -> preferences.setAppLanguage(appLanguages.getOrNull(value - 1)?.tag)
 
+                SettingKey.StartTab -> AppTab.entries.getOrNull(value)?.let { profileSettings.setStartTab(it) }
+
                 SettingKey.RowArtwork -> RowArtwork.entries.getOrNull(value)?.let { artwork -> editLook { it.copy(artwork = artwork) } }
 
                 SettingKey.RowCardSize -> CardSize.entries.getOrNull(value)?.let { size -> editLook { it.copy(size = size) } }
@@ -604,6 +629,8 @@ class SettingsViewModel(
                 SettingKey.ResetHomeRows -> profileSettings.resetHomeRowLayout()
 
                 SettingKey.ResetHomeRow -> editLook { RowLook() }
+
+                SettingKey.ResetTabs -> profileSettings.resetTabs()
 
                 // A kids profile has no Reset all row; this keeps a stale tap from reaching it.
                 SettingKey.ResetAll -> if (!kidsGuard.isKidsProfile()) confirmResetAll.value = true

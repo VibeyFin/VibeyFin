@@ -24,7 +24,7 @@ import kotlin.coroutines.CoroutineContext
         DownloadItemEntity::class,
         DismissedNextUpEntity::class,
     ],
-    version = 25,
+    version = 26,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -50,6 +50,7 @@ import kotlin.coroutines.CoroutineContext
         AutoMigration(from = 22, to = 23),
         AutoMigration(from = 23, to = 24),
         AutoMigration(from = 24, to = 25),
+        AutoMigration(from = 25, to = 26),
     ],
 )
 @ConstructedBy(VibeyFinDatabaseConstructor::class)

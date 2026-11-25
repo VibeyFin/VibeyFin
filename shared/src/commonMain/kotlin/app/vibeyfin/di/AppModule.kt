@@ -27,6 +27,7 @@ import app.vibeyfin.ui.servers.ServersViewModel
 import app.vibeyfin.ui.settings.SettingsViewModel
 import app.vibeyfin.ui.startup.StartupViewModel
 import app.vibeyfin.ui.subtitles.SubtitleSearchViewModel
+import app.vibeyfin.ui.tabs.TabsViewModel
 import app.vibeyfin.ui.theme.ThemeViewModel
 import app.vibeyfin.ui.tile.TileMenuViewModel
 import app.vibeyfin.ui.whoswatching.WhoIsWatchingViewModel
@@ -51,6 +52,7 @@ fun appModule() = module {
     }
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModelOf(::OfflineHomeViewModel)
+    viewModelOf(::TabsViewModel)
     viewModelOf(::ProfileMenuViewModel)
     viewModel { params -> ChildrenViewModel(params.get(), get(), get(), get()) }
     viewModel { params -> PersonViewModel(params.get(), get(), get()) }

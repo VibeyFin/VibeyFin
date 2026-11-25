@@ -30,7 +30,7 @@ struct SettingsPageView: View {
                         .listStyle(.insetGrouped)
                         .themedList()
                         // The Home rows page's list is always in edit mode, so its rows show their reorder handles.
-                        .environment(\.editMode, .constant(holds(SettingKey.homerowseditor) ? .active : .inactive))
+                        .environment(\.editMode, .constant(holds(SettingKey.homerowseditor) || holds(SettingKey.tabseditor) ? .active : .inactive))
                 }
             } else {
                 // Only before the first state arrives: the shared state has every page from the start.
@@ -118,22 +118,47 @@ struct SettingsPageView: View {
         }
     }
 
+    private static let rowListKinds: Set<CustomKind> = [.homerowseditor, .tabseditor, .rowlookpreview]
+
+    /// Home's rows, the tabs, or a row's preview: sections drawn whole, from what the shared state holds for them.
+    @ViewBuilder
+    private func rowListSection(_ kind: CustomKind, footer: String?) -> some View {
+        if kind == .rowlookpreview {
+            if let entry = model.state?.homeRowLook { Section { RowLookPreview(entry: entry) } }
+        } else {
+            Section {
+                if kind == .tabseditor {
+                    HomeRowsEditor(
+                        rows: model.state?.tabs ?? [],
+                        actions: RowListActions(show: { model.showTab($0, $1) }, move: { model.moveTab($0, up: $1) }, reorder: { model.reorderTabs($0) })
+                    )
+                } else {
+                    HomeRowsEditor(rows: model.state?.homeRows ?? [], actions: homeRowActions)
+                }
+            } footer: {
+                if let footer { Text(footer) }
+            }
+        }
+    }
+
+    private var homeRowActions: RowListActions {
+        RowListActions(
+            show: { model.showHomeRow($0, $1) },
+            move: { model.moveHomeRow($0, up: $1) },
+            reorder: { model.reorderHomeRows($0) },
+            rename: { model.renameHomeRow($0, $1) },
+            open: { id in
+                model.openHomeRow(id)
+                openingRow = true
+            }
+        )
+    }
+
     @ViewBuilder
     private func sectionView(_ section: SettingsSection, in page: SettingsPage) -> some View {
         let items = model.items(of: section)
-        if let editor = items.first as? CustomItem, items.count == 1, editor.kind == .homerowseditor {
-            Section {
-                HomeRowsEditor(rows: model.state?.homeRows ?? [], model: model) { id in
-                    model.openHomeRow(id)
-                    openingRow = true
-                }
-            } footer: {
-                if let footer = section.footer { Text(footer) }
-            }
-        } else if let preview = items.first as? CustomItem, items.count == 1, preview.kind == .rowlookpreview {
-            if let entry = model.state?.homeRowLook {
-                Section { RowLookPreview(entry: entry) }
-            }
+        if let custom = items.first as? CustomItem, items.count == 1, Self.rowListKinds.contains(custom.kind) {
+            rowListSection(custom.kind, footer: section.footer)
         } else if let themes = items.first as? ChoiceItem, items.count == 1, themes.themePreviews {
             Section {
                 ThemePickerGrid(item: themes) { model.choose(themes.key, $0) }

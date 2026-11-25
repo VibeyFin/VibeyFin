@@ -67,6 +67,15 @@ private final class SettingsSession {
 
 private enum MainTab: Hashable {
     case home, search, library, downloads
+
+    init(_ tab: AppTab) {
+        switch tab {
+        case .search: self = .search
+        case .library: self = .library
+        case .downloads: self = .downloads
+        default: self = .home
+        }
+    }
 }
 
 /// Home, Library and Downloads, each with its own navigation stack, so a tab keeps its place while
@@ -86,6 +95,9 @@ struct TabShell: View {
     // Offline (no network, or the switch in Settings): three tabs, from what is on the device. A toast says so as it starts.
     @StateObject private var offlineMode = OfflineModeObservable()
     @StateObject private var banner = AppBannerObservable()
+    @StateObject private var tabsModel = TabsObservable()
+    /// The profile's start tab was applied: it is, once, when its tabs are first read.
+    @State private var startApplied = false
     /// The profile button in every tab's header: one model for all four, so its PIN sheet and its exit are handled here once.
     @StateObject private var profileMenu = ProfileMenuObservable()
     @Environment(\.openURL) private var openURL
@@ -154,6 +166,15 @@ struct TabShell: View {
                 applyOfflineChange(isOffline)
             }
         }
+        // A tab the bar no longer shows (hidden in Settings, or Library going offline) moves to Home.
+        .onChange(of: shownTabs) { _, tabs in
+            if !tabs.contains(selection) { selection = .home }
+        }
+        .onChange(of: tabsModel.state.ready, initial: true) { _, ready in
+            guard ready, !startApplied else { return }
+            startApplied = true
+            selection = MainTab(tabsModel.state.start)
+        }
         .onChange(of: player.request == nil) { _, closed in
             guard closed, let change = waitingOfflineChange else { return }
             waitingOfflineChange = nil
@@ -161,71 +182,12 @@ struct TabShell: View {
         }
     }
 
+    /// The tabs the bar shows, in the profile's order.
+    private var shownTabs: [MainTab] { tabsModel.state.tabs.map(MainTab.init) }
+
     private var tabs: some View {
         TabView(selection: tappedSelection) {
-            stack($homePath) {
-                if offline {
-                    OfflineHomeView(onOpenDownloads: { selection = .downloads }, onExit: onExit)
-                    .navigationBarBackButtonHidden(true)
-                    .tabRootBar(title: Strings.shared.home)
-                } else {
-                    HomeView(
-                        model: home,
-                        onExit: onExit,
-                        onOpen: { open($0, in: $homePath) },
-                        onDetails: { homePath.append(.item(itemId: $0)) },
-                        onOpenList: { homePath.append(TabRoute.opening($0)) },
-                        onOpenSeerr: { openSeerr($0, in: $homePath) },
-                        onSeerrSeeAll: { homePath.append(.seerrList(kind: $0)) },
-                        onMyRequests: { homePath.append(.myRequests) },
-                        onSeeAll: { target, scale in
-                            if let route = TabRoute.seeAll(target, gridScale: scale) { homePath.append(route) }
-                        }
-                    )
-                    .navigationBarBackButtonHidden(true)
-                    .backMenuTitle(Strings.shared.tabHome.titleCased())
-                    .tabRootBar(title: Strings.shared.home)
-                }
-            }
-            .tabItem { Label(Strings.shared.tabHome.titleCased(), systemImage: "house") }
-            .tag(MainTab.home)
-
-            stack($searchPath) {
-                SearchView(
-                    onOpenSeerr: { openSeerr($0, in: $searchPath) },
-                    onOpenResult: { result in
-                        // Offline there is no page to open: what was found is on the device, so it plays (a show opens its downloads).
-                        if offline {
-                            if result.kind == .movie || result.kind == .episode {
-                                player.play(result.id)
-                            } else {
-                                selection = .downloads
-                            }
-                            return
-                        }
-                        switch result.kind {
-                        case .person: searchPath.append(.person(personId: result.id))
-                        case .collection: searchPath.append(.children(parentId: result.id, title: result.title))
-                        default: searchPath.append(.item(itemId: result.id))
-                        }
-                    },
-                    onExit: onExit
-                )
-            }
-            .tabItem { Label(Strings.shared.tabSearch.titleCased(), systemImage: "magnifyingglass") }
-            .tag(MainTab.search)
-
-            if !offline {
-                stack($libraryPath) { FilteredListView(filter: HomeFilterLibrary.shared, isRoot: true, onOpen: { open($0, in: $libraryPath) }, onExit: onExit) }
-                    .tabItem { Label(Strings.shared.tabLibrary.titleCased(), systemImage: "play.rectangle.on.rectangle") }
-                    .tag(MainTab.library)
-            }
-
-            stack($downloadsPath) {
-                DownloadsView(onOpen: { downloadsPath.append(.item(itemId: $0)) }, offline: offline, onExit: onExit)
-            }
-                .tabItem { Label(Strings.shared.tabDownloads.titleCased(), systemImage: "arrow.down.circle") }
-                .tag(MainTab.downloads)
+            ForEach(shownTabs, id: \.self) { tab in tabPage(tab) }
         }
         .tint(Brand.spark)
         .environment(\.zoomNamespace, zoomNamespace)
@@ -304,6 +266,82 @@ struct TabShell: View {
     }
 
     /// Choosing the tab you are already on goes back to its root.
+    private var homeTab: some View {
+        stack($homePath) {
+            if offline {
+                OfflineHomeView(onOpenDownloads: { selection = .downloads }, onExit: onExit)
+                .navigationBarBackButtonHidden(true)
+                .tabRootBar(title: Strings.shared.home)
+            } else {
+                HomeView(
+                    model: home,
+                    onExit: onExit,
+                    onOpen: { open($0, in: $homePath) },
+                    onDetails: { homePath.append(.item(itemId: $0)) },
+                    onOpenList: { homePath.append(TabRoute.opening($0)) },
+                    onOpenSeerr: { openSeerr($0, in: $homePath) },
+                    onSeerrSeeAll: { homePath.append(.seerrList(kind: $0)) },
+                    onMyRequests: { homePath.append(.myRequests) },
+                    onSeeAll: { target, scale in
+                        if let route = TabRoute.seeAll(target, gridScale: scale) { homePath.append(route) }
+                    }
+                )
+                .navigationBarBackButtonHidden(true)
+                .backMenuTitle(Strings.shared.tabHome.titleCased())
+                .tabRootBar(title: Strings.shared.home)
+            }
+        }
+        .tabItem { Label(Strings.shared.tabHome.titleCased(), systemImage: "house") }
+        .tag(MainTab.home)
+    }
+
+    private var searchTab: some View {
+        stack($searchPath) {
+            SearchView(
+                onOpenSeerr: { openSeerr($0, in: $searchPath) },
+                onOpenResult: { result in
+                    // Offline there is no page to open: what was found is on the device, so it plays (a show opens its downloads).
+                    if offline {
+                        if result.kind == .movie || result.kind == .episode {
+                            player.play(result.id)
+                        } else {
+                            selection = .downloads
+                        }
+                        return
+                    }
+                    switch result.kind {
+                    case .person: searchPath.append(.person(personId: result.id))
+                    case .collection: searchPath.append(.children(parentId: result.id, title: result.title))
+                    default: searchPath.append(.item(itemId: result.id))
+                    }
+                },
+                onExit: onExit
+            )
+        }
+        .tabItem { Label(Strings.shared.tabSearch.titleCased(), systemImage: "magnifyingglass") }
+        .tag(MainTab.search)
+    }
+
+    @ViewBuilder
+    private func tabPage(_ tab: MainTab) -> some View {
+        switch tab {
+        case .home:
+            homeTab
+        case .search:
+            searchTab
+        case .library:
+            stack($libraryPath) { FilteredListView(filter: HomeFilterLibrary.shared, isRoot: true, onOpen: { open($0, in: $libraryPath) }, onExit: onExit) }
+                .tabItem { Label(Strings.shared.tabLibrary.titleCased(), systemImage: "play.rectangle.on.rectangle") }
+                .tag(MainTab.library)
+        case .downloads:
+            stack($downloadsPath) {
+                DownloadsView(onOpen: { downloadsPath.append(.item(itemId: $0)) }, offline: offline, onExit: onExit)
+            }
+            .tabItem { Label(Strings.shared.tabDownloads.titleCased(), systemImage: "arrow.down.circle") }
+            .tag(MainTab.downloads)
+        }
+    }
+
     private var tappedSelection: Binding<MainTab> {
         Binding(
             get: { selection },

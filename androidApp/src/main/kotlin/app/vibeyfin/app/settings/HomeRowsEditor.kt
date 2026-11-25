@@ -163,7 +163,7 @@ private fun HomeRowLine(row: HomeRowEntry, editing: HomeRowsEditing, onRename: (
         Icon(Icons.Filled.Menu, contentDescription = null, tint = VibeyFinTokens.Colors.inkMuted, modifier = handle.size(VibeyFinTokens.Space.s5))
         // The title opens the row's own page; the switch shows or hides it
         Row(
-            Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen),
+            if (row.opensPage) Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen) else Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s4),
         ) {
@@ -171,6 +171,7 @@ private fun HomeRowLine(row: HomeRowEntry, editing: HomeRowsEditing, onRename: (
             Switch(
                 checked = row.shown,
                 onCheckedChange = { editing.onShow(row.id, it) },
+                enabled = row.canHide,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = VibeyFinTokens.Colors.onSpark,
                     checkedTrackColor = VibeyFinTokens.Colors.spark,

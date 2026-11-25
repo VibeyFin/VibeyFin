@@ -113,6 +113,16 @@ fun SettingsRoute(
         viewModel::onOpenHomeRow,
         state.homeRowLook,
     )
+    val tabs = HomeRowsEditing(
+        state.tabs,
+        viewModel::onMoveTab,
+        viewModel::onShowTab,
+        onRename = { _, _ -> },
+        viewModel::onReorderTabs,
+        onOpenRow = {},
+        look = null,
+    )
+    val editors: Map<CustomKind, HomeRowsEditing> = mapOf(CustomKind.HomeRowsEditor to homeRows, CustomKind.TabsEditor to tabs)
 
     if (state.locked) {
         // Nothing of Settings shows until the PIN is right, or is found not needed; a spinner, so the wait never reads as an empty page
@@ -135,7 +145,7 @@ fun SettingsRoute(
             onPageOpened = viewModel::onPageOpened,
             onOpen = open,
             onSearch = viewModel::onSearch,
-            homeRows = homeRows,
+            editors = editors,
         )
     } else if (page == null) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize()) { FloatingBackButton(onBack) } }
@@ -149,7 +159,7 @@ fun SettingsRoute(
             onOpen = open,
             onBack = onBack,
             onSearch = viewModel::onSearch,
-            homeRows = homeRows,
+            editors = editors,
         )
     }
 
@@ -228,7 +238,7 @@ fun SettingsPageScreen(
     onBack: () -> Unit,
     hasPage: (SettingsPageId) -> Boolean = { true },
     onSearch: (SettingsPageId, String) -> Unit = { _, _ -> },
-    homeRows: HomeRowsEditing? = null,
+    editors: Map<CustomKind, HomeRowsEditing> = emptyMap(),
 ) {
     val content = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = screenMargin())
 
@@ -244,7 +254,7 @@ fun SettingsPageScreen(
                         page, hasPage, content, selectedLink = null, onToggle, onChoose, onAction,
                         onOpen = { onOpen(it.target) },
                         onSearch = { onSearch(page.id, it) },
-                        homeRows = homeRows,
+                        editors = editors,
                     )
                 }
             }
@@ -269,7 +279,7 @@ internal fun SettingsPageBody(
     onAction: (SettingKey) -> Unit,
     onOpen: (LinkItem) -> Unit,
     onSearch: (String) -> Unit = {},
-    homeRows: HomeRowsEditing? = null,
+    editors: Map<CustomKind, HomeRowsEditing> = emptyMap(),
 ) {
     val drawn = page.drawn(hasPage)
     val preview = page.subtitlePreviewStyle()
@@ -296,15 +306,8 @@ internal fun SettingsPageBody(
                 SubtitlePreviewCard(standalone.title, preview)
             } else if (themes != null) {
                 ThemePickerGrid(themes) { onChoose(themes.key, it) }
-            } else if (homeRows != null && section.items.singleOrNull()?.let { it is CustomItem && it.kind == CustomKind.HomeRowsEditor } == true) {
-                SectionCard {
-                    HomeRowsEditor(homeRows) { id ->
-                        homeRows.onOpenRow(id)
-                        onOpen(LinkItem(SettingKey.HomeRowsEditor, page.title, target = SettingsPageId.HomeRow))
-                    }
-                }
-            } else if (section.items.singleOrNull()?.let { it is CustomItem && it.kind == CustomKind.RowLookPreview } == true) {
-                homeRows?.look?.let { RowLookPreview(it) }
+            } else if (section.items.singleOrNull()?.let { it is CustomItem && it.kind in RowListKinds } == true) {
+                RowListSection((section.items.single() as CustomItem).kind, editors, page.title, onOpen)
             } else {
                 SectionCard {
                     section.items.forEach { item ->
@@ -382,7 +385,30 @@ private fun ItemRow(
             CustomKind.PinDots -> PinDotsItemRow(item.title, item.help)
 
             // Drawn above as sections of their own, with what they need
-            CustomKind.HomeRowsEditor, CustomKind.RowLookPreview -> Unit
+            CustomKind.HomeRowsEditor, CustomKind.RowLookPreview, CustomKind.TabsEditor -> Unit
+        }
+    }
+}
+
+private val RowListKinds: Set<CustomKind> = setOf(CustomKind.HomeRowsEditor, CustomKind.TabsEditor, CustomKind.RowLookPreview)
+
+// Home's rows, the tabs, or a row's preview: sections drawn whole, from what their editors hold
+@Composable
+private fun RowListSection(kind: CustomKind, editors: Map<CustomKind, HomeRowsEditing>, pageTitle: String, onOpen: (LinkItem) -> Unit) {
+    val homeRows: HomeRowsEditing? = editors[CustomKind.HomeRowsEditor]
+
+    when (kind) {
+        CustomKind.TabsEditor -> editors[kind]?.let { tabs -> SectionCard { HomeRowsEditor(tabs) {} } }
+
+        CustomKind.RowLookPreview -> homeRows?.look?.let { RowLookPreview(it) }
+
+        else -> homeRows?.let { editing ->
+            SectionCard {
+                HomeRowsEditor(editing) { id ->
+                    editing.onOpenRow(id)
+                    onOpen(LinkItem(SettingKey.HomeRowsEditor, pageTitle, target = SettingsPageId.HomeRow))
+                }
+            }
         }
     }
 }
