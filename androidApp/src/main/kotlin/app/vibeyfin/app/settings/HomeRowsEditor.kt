@@ -1,7 +1,7 @@
 package app.vibeyfin.app.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,8 +36,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.zIndex
 import app.vibeyfin.app.theme.VibeyFinTokens
@@ -57,8 +60,8 @@ class HomeRowsEditing(
 
 /**
  * Every row of Home with a handle to drag it, a switch to show it and a menu to move or rename it; renaming asks for the name in a
- * dialog. A long press on the handle lifts the row; it swaps with a neighbour once it passes that row's middle, and the order is saved
- * when it is let go. The menu's Move up and Move down do the same for TalkBack, which can't drag.
+ * dialog. The handle drags the row at once; it swaps with a neighbour once it passes that row's middle, and the order is saved when it
+ * is let go. The menu's Move up and Move down do the same for TalkBack, which can't drag.
  */
 @Composable
 internal fun HomeRowsEditor(editing: HomeRowsEditing) {
@@ -67,12 +70,21 @@ internal fun HomeRowsEditor(editing: HomeRowsEditing) {
     var renaming by remember { mutableStateOf<HomeRowEntry?>(null) }
     var dragging by remember { mutableStateOf<String?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
+    // The order just dropped, kept on screen until the saved rows come back in it, so the list never jumps back for a moment
+    var dropped by remember { mutableStateOf<List<String>?>(null) }
+    val haptics: HapticFeedback = LocalHapticFeedback.current
 
-    // The saved order wins again whenever nothing is being dragged
     LaunchedEffect(editing.rows, dragging) {
-        if (dragging == null) {
+        val saved: List<String> = editing.rows.map { it.id }
+
+        if (dragging == null && (dropped == null || dropped == saved)) {
+            dropped = null
             order.clear()
             order.addAll(editing.rows)
+        } else if (dragging == null) {
+            // A switch or a rename while the drop is being saved: keep the dropped order, with the rows' new values
+            val byId: Map<String, HomeRowEntry> = editing.rows.associateBy { it.id }
+            order.indices.forEach { index -> byId[order[index].id]?.let { order[index] = it } }
         }
     }
 
@@ -85,11 +97,17 @@ internal fun HomeRowsEditor(editing: HomeRowsEditing) {
         if (abs(offset) > height / 2f) {
             order.add(neighbour, order.removeAt(index))
             offset -= if (neighbour > index) height else -height
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
     }
 
     fun drop() {
-        if (order.map { it.id } != editing.rows.map { it.id }) editing.onReorder(order.map { it.id })
+        val ids: List<String> = order.map { it.id }
+
+        if (ids != editing.rows.map { it.id }) {
+            dropped = ids
+            editing.onReorder(ids)
+        }
         dragging = null
         offset = 0f
     }
@@ -104,8 +122,11 @@ internal fun HomeRowsEditor(editing: HomeRowsEditing) {
                     editing,
                     onRename = { renaming = row },
                     handle = Modifier.pointerInput(row.id) {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { dragging = row.id },
+                        detectDragGestures(
+                            onDragStart = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                dragging = row.id
+                            },
                             onDrag = { change, amount ->
                                 change.consume()
                                 drag(amount.y)

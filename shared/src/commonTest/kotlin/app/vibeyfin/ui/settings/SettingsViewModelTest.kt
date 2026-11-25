@@ -145,7 +145,7 @@ class SettingsViewModelTest {
         assertTrue(SettingsPageId.Seerr in viewModel.uiState.value.pages)
         // Its group, Requests, sits between Notifications and Kids and PIN.
         val titles = viewModel.uiState.value.page(SettingsPageId.Root).sections.mapNotNull { it.title }
-        assertEquals(listOf(Strings.notificationsTitle, Strings.requestsSection, Strings.settingsGroupKids), titles.subList(3, 6))
+        assertEquals(listOf(Strings.notificationsTitle, Strings.settingsGroupPlugins, Strings.settingsGroupKids), titles.subList(3, 6))
     }
 
     @Test
@@ -439,7 +439,7 @@ class SettingsViewModelTest {
         app.connection.activate("srv-1", "u1")
         val opened = viewModel.uiState.first { it.hasProfile }
         assertTrue(opened.checked(SettingKey.ShowWatchedInRows))
-        assertTrue(SettingKey.ShowWatchedInRows in opened.rootKeys())
+        assertTrue(SettingKey.ShowWatchedInRows in opened.page(SettingsPageId.HomeRows).keys())
 
         viewModel.onToggle(SettingKey.ShowWatchedInRows, false)
         viewModel.uiState.first { !it.checked(SettingKey.ShowWatchedInRows) }
@@ -852,16 +852,16 @@ class SettingsViewModelTest {
     fun `the hero's source and size show while it is on and its pace only for a carousel`() = runTest {
         app.signedIn()
         val viewModel = viewModel()
-        val one = viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.Root).keys()
+        val one = viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.Featured).keys()
         assertTrue(SettingKey.HeroSource in one)
         assertTrue(SettingKey.HeroHeight in one)
         assertFalse(SettingKey.HeroPace in one)
 
         viewModel.onChoose(SettingKey.HomeHeroItems, 3)
-        assertTrue(SettingKey.HeroPace in viewModel.uiState.first { it.value(SettingKey.HomeHeroItems) == 3 }.page(SettingsPageId.Root).keys())
+        assertTrue(SettingKey.HeroPace in viewModel.uiState.first { it.value(SettingKey.HomeHeroItems) == 3 }.page(SettingsPageId.Featured).keys())
 
         viewModel.onChoose(SettingKey.HomeHeroItems, 0)
-        val off = viewModel.uiState.first { it.value(SettingKey.HomeHeroItems) == 0 }.page(SettingsPageId.Root).keys()
+        val off = viewModel.uiState.first { it.value(SettingKey.HomeHeroItems) == 0 }.page(SettingsPageId.Featured).keys()
         assertFalse(SettingKey.HeroSource in off)
         assertFalse(SettingKey.HeroPace in off)
     }
@@ -891,13 +891,13 @@ class SettingsViewModelTest {
         )
         val viewModel = viewModel()
         viewModel.uiState.first { it.hasProfile }
-        assertFalse(SettingKey.ChooseGenres in viewModel.uiState.value.page(SettingsPageId.Root).keys())
+        assertFalse(SettingKey.ChooseGenres in viewModel.uiState.value.page(SettingsPageId.HomeRows).keys())
 
         viewModel.onChoose(SettingKey.HomeGenreRows, ProfileSettings.HOME_GENRES_CHOSEN)
         val page = viewModel.uiState.first { (it.page(SettingsPageId.HomeGenres).sections.single().items.first() as? ToggleItem) != null }
             .page(SettingsPageId.HomeGenres)
         assertEquals(listOf("Drama", "Comedy"), page.sections.single().items.map { it.title })
-        assertTrue(SettingKey.ChooseGenres in viewModel.uiState.value.page(SettingsPageId.Root).keys())
+        assertTrue(SettingKey.ChooseGenres in viewModel.uiState.value.page(SettingsPageId.HomeRows).keys())
 
         viewModel.onToggleOption(SettingKey.GenreOption, "g-comedy", true)
         viewModel.onToggleOption(SettingKey.GenreOption, "g-drama", true)
@@ -980,7 +980,8 @@ class SettingsViewModelTest {
         val signedIn = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
         assertTrue(SettingKey.AlwaysAsk in signedIn.keys())
         assertTrue(SettingKey.ShowStats in signedIn.keys())
-        assertTrue(SettingKey.HomeHeroItems in signedIn.keys())
+        assertTrue(SettingKey.Featured in signedIn.keys())
+        assertTrue(SettingKey.HomeRows in signedIn.keys())
         assertTrue(SettingKey.DownloadOverMobile in signedIn.keys())
         assertTrue(SettingKey.StorageLimit in signedIn.keys())
     }
@@ -1735,7 +1736,7 @@ class SettingsViewModelTest {
         assertTrue(open.hasProfile)
         assertEquals(3, open.value(SettingKey.BingeThreshold))
         assertEquals(10, open.value(SettingKey.SkipBack))
-        assertTrue(SettingKey.HomeHeroItems in open.rootKeys())
+        assertTrue(SettingKey.HomeHeroItems in open.page(SettingsPageId.Featured).keys())
     }
 
     @Test

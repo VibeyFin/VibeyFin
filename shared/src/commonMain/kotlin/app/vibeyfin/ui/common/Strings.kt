@@ -784,6 +784,7 @@ object Strings {
     val settingsGroupHome: String get() = text("settings_group_home")
     val settingsGroupKids: String get() = text("settings_group_kids")
     val settingsGroupLookAndFeel: String get() = text("settings_group_look_and_feel")
+    val settingsGroupPlugins: String get() = text("settings_group_plugins")
     val themeTitle: String get() = text("theme_title")
     val themePageHelp: String get() = text("theme_page_help")
     val themeContrastFooter: String get() = text("theme_contrast_footer")
@@ -856,6 +857,7 @@ object Strings {
     fun skipSecondsShort(seconds: Int): String = text("skip_seconds_short", "seconds" to seconds)
 
     // Home settings
+    val featuredTitle: String get() = text("featured_title")
     val heroSourceTitle: String get() = text("hero_source_title")
 
     /** Where the hero picks from, one of [ProfileSettings.HERO_SOURCE_CHOICES]. */
@@ -1367,7 +1369,6 @@ object Strings {
     fun storageLimitGb(gb: Int): String = text("storage_limit_gb", "gigabytes" to gb)
 
     // Seerr: connecting it in Settings. Errors are in SeerrMessages.
-    val requestsSection: String get() = text("requests_section")
     val seerr: String get() = text("seerr")
     val seerrRowHelp: String get() = text("seerr_row_help")
     val seerrNotSetUp: String get() = text("seerr_not_set_up")

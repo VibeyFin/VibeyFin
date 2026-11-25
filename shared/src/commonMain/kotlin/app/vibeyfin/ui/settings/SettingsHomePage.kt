@@ -74,50 +74,83 @@ fun homeRowsPage(v: SettingsValues): SettingsPage = SettingsPage(
             footer = Strings.homeRowsFooter,
             items = listOf(CustomItem(SettingKey.HomeRowsEditor, Strings.homeRowsTitle, kind = CustomKind.HomeRowsEditor, visible = v.hasProfile)),
         ),
+        SettingsSection(
+            Strings.homeRowsGenres,
+            footer = null,
+            items = listOf(
+                ChoiceItem(SettingKey.HomeGenreRows, Strings.homeGenreRowsTitle, value = v.homeGenreRows, options = genreRowOptions(), visible = v.hasProfile),
+                LinkItem(
+                    SettingKey.ChooseGenres,
+                    Strings.chooseGenresTitle,
+                    target = SettingsPageId.HomeGenres,
+                    value = Strings.chooseGenresSummary(v.home.genreIds.size),
+                    visible = v.hasProfile && v.homeGenreRows == ProfileSettings.HOME_GENRES_CHOSEN,
+                ),
+            ),
+        ),
+        SettingsSection(
+            title = null,
+            footer = null,
+            items = listOf(
+                ToggleItem(SettingKey.ShowWatchedInRows, Strings.showWatchedInRowsTitle, Strings.showWatchedInRowsHelp, checked = v.showWatchedInRows, visible = v.hasProfile),
+            ),
+        ),
         SettingsSection(title = null, footer = null, items = listOf(ActionItem(SettingKey.ResetHomeRows, Strings.homeRowsReset, visible = v.hasProfile))),
     ),
 )
 
-/** The Home group of the root page: the hero, the genre rows and watched titles. The hero's rows show only while it is on. */
-internal fun homeSection(v: SettingsValues): SettingsSection {
+/** The Home group of the root page: links to the Featured page and the Home rows page, each with a short summary. */
+internal fun homeSection(v: SettingsValues): SettingsSection = SettingsSection(
+    Strings.settingsGroupHome,
+    footer = null,
+    items = listOf(
+        LinkItem(
+            SettingKey.Featured,
+            Strings.featuredTitle,
+            target = SettingsPageId.Featured,
+            value = heroItemOptions().firstOrNull { it.value == v.homeHeroItems }?.label,
+            visible = v.hasProfile,
+        ),
+        LinkItem(SettingKey.HomeRows, Strings.homeRowsTitle, target = SettingsPageId.HomeRows, visible = v.hasProfile),
+    ),
+)
+
+/** The hero above Continue watching: how many titles, where from, its size and pace. Its other rows show only while it is on. */
+fun featuredPage(v: SettingsValues): SettingsPage {
     val hero: Boolean = v.hasProfile && v.homeHeroItems > 0
 
-    return SettingsSection(
-        Strings.settingsGroupHome,
-        footer = null,
-        items = listOf(
-            ChoiceItem(SettingKey.HomeHeroItems, Strings.homeHeroItemsTitle, value = v.homeHeroItems, options = heroItemOptions(), visible = v.hasProfile),
-            ChoiceItem(
-                SettingKey.HeroSource,
-                Strings.heroSourceTitle,
-                value = v.home.heroSource,
-                options = ProfileSettings.HERO_SOURCE_CHOICES.map { SettingOption(it, Strings.heroSourceLabel(it)) },
-                visible = hero,
+    return SettingsPage(
+        SettingsPageId.Featured,
+        Strings.featuredTitle,
+        listOf(
+            SettingsSection(
+                title = null,
+                footer = null,
+                items = listOf(
+                    ChoiceItem(SettingKey.HomeHeroItems, Strings.homeHeroItemsTitle, value = v.homeHeroItems, options = heroItemOptions(), visible = v.hasProfile),
+                    ChoiceItem(
+                        SettingKey.HeroSource,
+                        Strings.heroSourceTitle,
+                        value = v.home.heroSource,
+                        options = ProfileSettings.HERO_SOURCE_CHOICES.map { SettingOption(it, Strings.heroSourceLabel(it)) },
+                        visible = hero,
+                    ),
+                    ChoiceItem(
+                        SettingKey.HeroHeight,
+                        Strings.heroHeightTitle,
+                        value = v.home.heroHeight,
+                        options = ProfileSettings.HERO_HEIGHT_CHOICES.map { SettingOption(it, Strings.heroHeightLabel(it)) },
+                        visible = hero,
+                    ),
+                    ChoiceItem(
+                        SettingKey.HeroPace,
+                        Strings.heroPaceTitle,
+                        value = v.home.heroAdvanceSeconds,
+                        options = ProfileSettings.HERO_ADVANCE_CHOICES.map { SettingOption(it, Strings.heroPaceLabel(it)) },
+                        visible = hero && v.homeHeroItems > 1,
+                    ),
+                ),
             ),
-            ChoiceItem(
-                SettingKey.HeroHeight,
-                Strings.heroHeightTitle,
-                value = v.home.heroHeight,
-                options = ProfileSettings.HERO_HEIGHT_CHOICES.map { SettingOption(it, Strings.heroHeightLabel(it)) },
-                visible = hero,
-            ),
-            ChoiceItem(
-                SettingKey.HeroPace,
-                Strings.heroPaceTitle,
-                value = v.home.heroAdvanceSeconds,
-                options = ProfileSettings.HERO_ADVANCE_CHOICES.map { SettingOption(it, Strings.heroPaceLabel(it)) },
-                visible = hero && v.homeHeroItems > 1,
-            ),
-            ChoiceItem(SettingKey.HomeGenreRows, Strings.homeGenreRowsTitle, value = v.homeGenreRows, options = genreRowOptions(), visible = v.hasProfile),
-            LinkItem(
-                SettingKey.ChooseGenres,
-                Strings.chooseGenresTitle,
-                target = SettingsPageId.HomeGenres,
-                value = Strings.chooseGenresSummary(v.home.genreIds.size),
-                visible = v.hasProfile && v.homeGenreRows == ProfileSettings.HOME_GENRES_CHOSEN,
-            ),
-            LinkItem(SettingKey.HomeRows, Strings.homeRowsTitle, target = SettingsPageId.HomeRows, visible = v.hasProfile),
-            ToggleItem(SettingKey.ShowWatchedInRows, Strings.showWatchedInRowsTitle, Strings.showWatchedInRowsHelp, checked = v.showWatchedInRows, visible = v.hasProfile),
         ),
     )
 }

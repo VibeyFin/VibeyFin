@@ -48,7 +48,7 @@ private fun rootSections(v: SettingsValues): List<SettingsSection> = listOf(
         ),
     ),
     SettingsSection(
-        Strings.requestsSection,
+        Strings.settingsGroupPlugins,
         Strings.seerrRowHelp,
         items = listOf(
             LinkItem(
