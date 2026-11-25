@@ -85,6 +85,5 @@
     "storage_limit_help":"Neue Downloads warten, wenn das Limit erreicht ist. Gilt für dieses Profil.",
     "storage_limit_none":"Kein Limit",
     "storage_limit_title":"Speicherlimit für Downloads",
-    "tab_downloads":"Downloads",
-    "use_offline":"Offline nutzen"
+    "tab_downloads":"Downloads"
 }

@@ -78,7 +78,7 @@ Hard rules per screen, the same on iOS and Android — they describe behavior, n
 ## Sign-in and profiles
 
 - Server discovery on the local network first, manual URL second. Offer Quick Connect alongside username / password.
-- Android 17 and up: the system asks for local network access when the app opens, before anything connects. The app's screens wait for the answer, because a connection made earlier stays failed after Allow. Refusing still opens the app, with the "Can't reach the server" banner for a server on the local network.
+- Android 17 and up: the system asks for local network access when the app opens, before anything connects. The app's screens wait for the answer, because a connection made earlier stays failed after Allow. Refusing still opens the app; a server on the local network then can't be reached.
 - iOS has no network search until VibeyFin holds Apple's multicast entitlement; its first screen asks for the address and never shows an empty "On your network".
 - Quick Connect shows only when the server says it is on (`/QuickConnect/Enabled`), on the grid and in the password sheets. It signs in whoever approves the code. Closing its sheet stops the polling; coming back to the app resumes it.
 - Password fields allow paste, password managers and show/hide. The password is sent once and dropped; only the token is kept.
@@ -91,7 +91,7 @@ Hard rules per screen, the same on iOS and Android — they describe behavior, n
 ## Offline and errors
 
 - **Downloads are kept exactly as the server sent them**: nothing is converted on the device, so there is no "Converting" state. A video no engine on the device can play is refused before it downloads, with "This video is in a format this device can't play, so it can't be downloaded here." A download that fails for another reason says "The download failed. Remove it and try again." (not a connection problem). Offline there is no server to fall back to: a file the chosen engine can't open ends in the playback error. Only subtitles that came as separate files are offered offline.
-- Server unreachable: keep the last Home in cache and show a banner with "Try again"; Downloads stays fully usable.
+- Server unreachable: keep the last Home in cache, with no banner across the top (offline is only said as a toast); Downloads stays fully usable.
 - Failed actions retry silently (the same retries as a read), then say so with an action. Android: a `Snackbar`. iOS has no snackbar, so a small banner on the system material at the bottom, with the same "Try again" action, gone after a few seconds. **Never** a modal for a non-blocking error.
 
 ## Accessibility

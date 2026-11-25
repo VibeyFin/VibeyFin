@@ -88,7 +88,6 @@ struct TabShell: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            OfflineBannerView(model: banner)
             tabs
         }
         // Going offline is said once, in a toast over the bottom, not a strip across the top.

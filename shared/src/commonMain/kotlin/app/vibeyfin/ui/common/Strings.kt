@@ -1282,10 +1282,6 @@ object Strings {
 
     /** The toast when Offline mode is switched on. */
     val offlineModeToast: String get() = text("offline_mode_toast")
-    val goOnline: String get() = text("go_online")
-    val serverUnreachableBannerTitle: String get() = text("server_unreachable_banner_title")
-    val useOffline: String get() = text("use_offline")
-    val serverUnreachableBannerHelp: String get() = text("server_unreachable_banner_help")
     val offlineModeTitle: String get() = text("offline_mode_title")
     val offlineModeHelp: String get() = text("offline_mode_help")
     val offlineSearchHint: String get() = text("offline_search_hint")

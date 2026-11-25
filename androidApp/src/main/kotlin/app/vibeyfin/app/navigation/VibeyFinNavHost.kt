@@ -19,12 +19,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -66,7 +64,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.vibeyfin.app.addserver.AddServerRoute
 import app.vibeyfin.app.children.ChildrenRoute
-import app.vibeyfin.app.components.AppBanner
 import app.vibeyfin.app.components.TileMenuSheet
 import app.vibeyfin.app.downloads.DownloadConfirmDialog
 import app.vibeyfin.app.downloads.DownloadsRoute
@@ -219,7 +216,6 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
     val appOffline: OfflineMode = koinInject()
     val offline by appOffline.isOffline.collectAsStateWithLifecycle()
     val bannerModel: AppBannerViewModel = koinViewModel()
-    val banner by bannerModel.banner.collectAsStateWithLifecycle()
 
     ToastEffect(bannerModel)
 
@@ -284,12 +280,7 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
 
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                val shownBanner = banner.takeIf { !onPlayer }
-
-                // The banner takes the status bar's space, so the screen under it doesn't leave room for it again
-                shownBanner?.let { AppBanner(it, onAction = bannerModel::onAction) }
-
-                SharedTransitionLayout(Modifier.weight(1f).then(if (shownBanner != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
+                SharedTransitionLayout(Modifier.weight(1f)) {
                     CompositionLocalProvider(
                         LocalSharedTransitionScope provides this,
                         LocalBottomBarPadding provides bottomBarPadding,
