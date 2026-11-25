@@ -104,7 +104,7 @@ fun SettingsRoute(
     val page = state.pages[pageId]
 
     if (!twoPane) LaunchedEffect(pageId, state.locked) { if (!state.locked) viewModel.onPageOpened(pageId) }
-    val homeRows = HomeRowsEditing(state.homeRows, viewModel::onMoveHomeRow, viewModel::onShowHomeRow, viewModel::onRenameHomeRow)
+    val homeRows = HomeRowsEditing(state.homeRows, viewModel::onMoveHomeRow, viewModel::onShowHomeRow, viewModel::onRenameHomeRow, viewModel::onReorderHomeRows)
 
     if (state.locked) {
         // Nothing of Settings shows until the PIN is right, or is found not needed; a spinner, so the wait never reads as an empty page

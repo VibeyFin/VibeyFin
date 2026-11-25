@@ -76,6 +76,27 @@ class HomeLayoutTest {
     }
 
     @Test
+    fun aDraggedOrderMovesTheListedRowsAndLeavesTheOthersWhereTheyAre() {
+        val rows: List<HomeRowSetting> = available.map { HomeRowSetting(it, hidden = it == HomeLayout.MY_LIST) }
+        val listed: List<String> = listOf(HomeLayout.GENRES, HomeLayout.CONTINUE, HomeLayout.MY_LIST, "latest:movies", "latest:shows")
+
+        val reordered: List<HomeRowSetting> = HomeLayout.reorder(rows, listed)
+
+        assertEquals(
+            listOf(HomeLayout.GENRES, HomeLayout.REQUESTS, HomeLayout.CONTINUE, HomeLayout.MY_LIST, "latest:movies", HomeLayout.DISCOVER, "latest:shows"),
+            reordered.map { it.id },
+        )
+        assertEquals(true, reordered.single { it.id == HomeLayout.MY_LIST }.hidden)
+    }
+
+    @Test
+    fun anOrderThatIsNotTheSameRowsChangesNothing() {
+        val rows: List<HomeRowSetting> = available.map { HomeRowSetting(it) }
+
+        assertEquals(rows, HomeLayout.reorder(rows, listOf(HomeLayout.GENRES, "latest:unknown")))
+    }
+
+    @Test
     fun aBlankNameGoesBackToTheDefault() {
         val rows: List<HomeRowSetting> = listOf(HomeRowSetting(HomeLayout.MY_LIST, name = "Mine"))
 

@@ -87,6 +87,10 @@ final class SettingsObservable: ObservableObject {
         model.onMoveHomeRow(id: id, up: up)
     }
 
+    func reorderHomeRows(_ ids: [String]) {
+        model.onReorderHomeRows(ids: ids)
+    }
+
     func showHomeRow(_ id: String, _ shown: Bool) {
         model.onShowHomeRow(id: id, shown: shown)
     }

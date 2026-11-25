@@ -66,6 +66,20 @@ object HomeLayout {
         }
     }
 
+    /**
+     * [rows] with the ones named in [listed] put in that order, in the places those rows held: rows not in [listed] (Seerr's, when the
+     * editor leaves them out) keep theirs. A [listed] naming a row [rows] lacks, or naming one twice, changes nothing.
+     */
+    fun reorder(rows: List<HomeRowSetting>, listed: List<String>): List<HomeRowSetting> {
+        val byId: Map<String, HomeRowSetting> = rows.associateBy { it.id }
+
+        if (listed.distinct().size != listed.size || listed.any { it !in byId }) return rows
+
+        val inOrder: Iterator<HomeRowSetting> = listed.map { byId.getValue(it) }.iterator()
+
+        return rows.map { row -> if (row.id in listed) inOrder.next() else row }
+    }
+
     /** [rows] with [id] renamed to [name], trimmed; a blank one goes back to the row's default title. */
     fun rename(rows: List<HomeRowSetting>, id: String, name: String): List<HomeRowSetting> = rows.map { row ->
         if (row.id == id) row.copy(name = name.trim().ifEmpty { null }) else row

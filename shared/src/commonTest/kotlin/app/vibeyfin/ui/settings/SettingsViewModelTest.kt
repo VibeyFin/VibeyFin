@@ -944,6 +944,9 @@ class SettingsViewModelTest {
         assertEquals(listOf(HomeLayout.CONTINUE, HomeLayout.MY_LIST, HomeLayout.GENRES, "latest:lib-m"), rows.map { it.id })
         assertTrue(HomeLayout.parse(app.profileSettings.homeRowLayout.first().orEmpty()).any { it.name == "Keepers" })
 
+        viewModel.onReorderHomeRows(listOf("latest:lib-m", HomeLayout.CONTINUE, HomeLayout.MY_LIST, HomeLayout.GENRES))
+        assertEquals("latest:lib-m", viewModel.homeRowEntries { it.first().id == "latest:lib-m" }.first().id)
+
         viewModel.onAction(SettingKey.ResetHomeRows)
         assertEquals("", app.profileSettings.homeRowLayout.first { it == "" })
     }

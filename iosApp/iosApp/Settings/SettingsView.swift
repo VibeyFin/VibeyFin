@@ -27,6 +27,8 @@ struct SettingsPageView: View {
                     List { rows(of: page).themedRows() }
                         .listStyle(.insetGrouped)
                         .themedList()
+                        // The Home rows page's list is always in edit mode, so its rows show their reorder handles.
+                        .environment(\.editMode, .constant(holds(SettingKey.homerowseditor) ? .active : .inactive))
                 }
             } else {
                 // Only before the first state arrives: the shared state has every page from the start.

@@ -28,6 +28,8 @@ class SettingsModel : PinSheetModel {
 
     fun onShowHomeRow(id: String, shown: Boolean): Unit = host.viewModel.onShowHomeRow(id, shown)
 
+    fun onReorderHomeRows(ids: List<String>): Unit = host.viewModel.onReorderHomeRows(ids)
+
     fun onRenameHomeRow(id: String, name: String): Unit = host.viewModel.onRenameHomeRow(id, name)
 
     /** Tells a row from every other row of its page, also when several share a key. */

@@ -1,10 +1,16 @@
 package app.vibeyfin.app.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -17,15 +23,27 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.zIndex
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.settings.HomeRowEntry
+import kotlin.math.abs
 
 /** Home's rows for the Home rows page, with what changing them does. */
 class HomeRowsEditing(
@@ -33,36 +51,106 @@ class HomeRowsEditing(
     val onMove: (String, Boolean) -> Unit,
     val onShow: (String, Boolean) -> Unit,
     val onRename: (String, String) -> Unit,
+    /** The rows were dragged into this order, every row's id. */
+    val onReorder: (List<String>) -> Unit,
 )
 
-/** Every row of Home with a switch to show it and a menu to move or rename it; renaming asks for the name in a dialog. */
+/**
+ * Every row of Home with a handle to drag it, a switch to show it and a menu to move or rename it; renaming asks for the name in a
+ * dialog. A long press on the handle lifts the row; it swaps with a neighbour once it passes that row's middle, and the order is saved
+ * when it is let go. The menu's Move up and Move down do the same for TalkBack, which can't drag.
+ */
 @Composable
 internal fun HomeRowsEditor(editing: HomeRowsEditing) {
+    val order: SnapshotStateList<HomeRowEntry> = remember { mutableStateListOf() }
+    val heights: MutableMap<String, Int> = remember { mutableMapOf() }
     var renaming by remember { mutableStateOf<HomeRowEntry?>(null) }
+    var dragging by remember { mutableStateOf<String?>(null) }
+    var offset by remember { mutableFloatStateOf(0f) }
+
+    // The saved order wins again whenever nothing is being dragged
+    LaunchedEffect(editing.rows, dragging) {
+        if (dragging == null) {
+            order.clear()
+            order.addAll(editing.rows)
+        }
+    }
+
+    fun drag(amount: Float) {
+        offset += amount
+        val index: Int = order.indexOfFirst { it.id == dragging }
+        val neighbour: Int = if (offset > 0) index + 1 else index - 1
+        val height: Int = order.getOrNull(neighbour)?.let { heights[it.id] } ?: return
+
+        if (abs(offset) > height / 2f) {
+            order.add(neighbour, order.removeAt(index))
+            offset -= if (neighbour > index) height else -height
+        }
+    }
+
+    fun drop() {
+        if (order.map { it.id } != editing.rows.map { it.id }) editing.onReorder(order.map { it.id })
+        dragging = null
+        offset = 0f
+    }
 
     Column {
-        editing.rows.forEach { row -> HomeRowLine(row, editing) { renaming = row } }
+        order.forEach { row ->
+            key(row.id) {
+                val lifted: Boolean = dragging == row.id
+
+                HomeRowLine(
+                    row,
+                    editing,
+                    onRename = { renaming = row },
+                    handle = Modifier.pointerInput(row.id) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { dragging = row.id },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                drag(amount.y)
+                            },
+                            onDragEnd = { drop() },
+                            onDragCancel = { drop() },
+                        )
+                    },
+                    modifier = Modifier
+                        .onSizeChanged { heights[row.id] = it.height }
+                        .zIndex(if (lifted) 1f else 0f)
+                        .graphicsLayer { translationY = if (lifted) offset else 0f }
+                        .background(if (lifted) VibeyFinTokens.Colors.surface3 else Color.Transparent),
+                )
+            }
+        }
     }
 
     renaming?.let { row -> RenameDialog(row, onSave = { editing.onRename(row.id, it) }, onDismiss = { renaming = null }) }
 }
 
 @Composable
-private fun HomeRowLine(row: HomeRowEntry, editing: HomeRowsEditing, onRename: () -> Unit) {
+private fun HomeRowLine(row: HomeRowEntry, editing: HomeRowsEditing, onRename: () -> Unit, handle: Modifier, modifier: Modifier) {
     var menuOpen by remember { mutableStateOf(false) }
 
-    RowFrame(Modifier.toggleable(value = row.shown, role = Role.Switch) { editing.onShow(row.id, it) }) {
-        RowText(row.title, help = null, Modifier.weight(1f))
-        Switch(
-            checked = row.shown,
-            onCheckedChange = null,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = VibeyFinTokens.Colors.onSpark,
-                checkedTrackColor = VibeyFinTokens.Colors.spark,
-                uncheckedThumbColor = VibeyFinTokens.Colors.inkMuted,
-                uncheckedTrackColor = VibeyFinTokens.Colors.surface3,
-            ),
-        )
+    RowFrame(modifier) {
+        Icon(Icons.Filled.Menu, contentDescription = null, tint = VibeyFinTokens.Colors.inkMuted, modifier = handle.size(VibeyFinTokens.Space.s5))
+        // The title and the switch toggle the row; the handle and the menu do not
+        Row(
+            Modifier.weight(1f).toggleable(value = row.shown, role = Role.Switch) { editing.onShow(row.id, it) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s4),
+        ) {
+            RowText(row.title, help = null, Modifier.weight(1f))
+            Switch(
+                checked = row.shown,
+                onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = VibeyFinTokens.Colors.onSpark,
+                    checkedTrackColor = VibeyFinTokens.Colors.spark,
+                    uncheckedThumbColor = VibeyFinTokens.Colors.inkMuted,
+                    uncheckedTrackColor = VibeyFinTokens.Colors.surface3,
+                ),
+            )
+        }
         Box {
             IconButton(onClick = { menuOpen = true }) {
                 Icon(Icons.Filled.MoreVert, contentDescription = Strings.homeRowsActions(row.title), tint = VibeyFinTokens.Colors.inkMuted)

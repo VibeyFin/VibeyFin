@@ -444,6 +444,9 @@ class SettingsViewModel(
         HomeLayout.move(rows, id, up, unlisted)
     }
 
+    /** The Home rows page's rows were dragged into [ids], the order of every row the page lists. */
+    fun onReorderHomeRows(ids: List<String>) = editHomeRows { HomeLayout.reorder(it, ids) }
+
     /** Shows or hides Home's row [id]. */
     fun onShowHomeRow(id: String, shown: Boolean) = editHomeRows { HomeLayout.show(it, id, shown) }
 

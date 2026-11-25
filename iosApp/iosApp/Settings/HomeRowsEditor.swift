@@ -1,7 +1,8 @@
 import SwiftUI
 import Shared
 
-/// Every row of Home with a switch to show it and a menu to move or rename it; renaming asks for the name in an alert.
+/// Every row of Home, dragged by its handle to reorder (the page's list is in edit mode), with a switch to show it and a menu to move or
+/// rename it; renaming asks for the name in an alert. The menu's Move up and Move down do the same for VoiceOver.
 struct HomeRowsEditor: View {
     let rows: [HomeRowEntry]
     @ObservedObject var model: SettingsObservable
@@ -37,6 +38,11 @@ struct HomeRowsEditor: View {
                 }
                 .accessibilityLabel(Strings.shared.homeRowsActions(row: row.title))
             }
+        }
+        .onMove { from, to in
+            var ids = rows.map(\.id)
+            ids.move(fromOffsets: from, toOffset: to)
+            model.reorderHomeRows(ids)
         }
         .alert(
             Strings.shared.homeRowsRenameTitle.titleCased(),
