@@ -16,6 +16,7 @@ import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.CardMarks
 import app.vibeyfin.ui.home.WIDE_CARD_SCALE
 import app.vibeyfin.ui.home.scale
+import app.vibeyfin.ui.search.SearchFilter
 import app.vibeyfin.ui.seerr.SeerrListKind
 import app.vibeyfin.ui.seerr.homeRowId
 import app.vibeyfin.ui.seerr.title
@@ -37,6 +38,13 @@ data class HomeSettingsValues(
     val tabs: List<HomeRowEntry> = emptyList(),
     /** The tab the app opens on. */
     val startTab: AppTab = AppTab.Home,
+    /** [ProfileSettings.LIBRARY_POSTERS] or [ProfileSettings.LIBRARY_LIST]. */
+    val libraryView: Int = ProfileSettings.LIBRARY_POSTERS,
+    /** A [GridDensity] ordinal. */
+    val libraryGrid: Int = GridDensity.Standard.ordinal,
+    val searchStart: SearchFilter = SearchFilter.All,
+    val keepSearchHistory: Boolean = true,
+    val seerrInSearch: Boolean = true,
 )
 
 /** The row a row's own page is about: its [title], its [look], and what the page [offer]s for it. */
@@ -161,6 +169,7 @@ internal fun homeLinks(v: SettingsValues): List<LinkItem> = listOf(
     ),
     LinkItem(SettingKey.HomeRows, Strings.homeRowsTitle, target = SettingsPageId.HomeRows, visible = v.hasProfile),
     LinkItem(SettingKey.Tabs, Strings.tabsTitle, target = SettingsPageId.Tabs, value = v.home.startTab.label(), visible = v.hasProfile),
+    LinkItem(SettingKey.LibrarySearch, Strings.librarySearchTitle, target = SettingsPageId.LibrarySearch, visible = v.hasProfile),
 )
 
 /** The hero above Continue watching: how many titles, where from, its size and pace. Its other rows show only while it is on. */
@@ -356,4 +365,66 @@ fun AppTab.label(): String = when (this) {
     AppTab.Search -> Strings.tabSearch
     AppTab.Library -> Strings.tabLibrary
     AppTab.Downloads -> Strings.tabDownloads
+}
+
+/** How the Library tab and category pages list titles, and how Search starts, keeps its history and uses Seerr. */
+fun librarySearchPage(v: SettingsValues): SettingsPage = SettingsPage(
+    SettingsPageId.LibrarySearch,
+    Strings.librarySearchTitle,
+    listOf(
+        SettingsSection(
+            Strings.librarySection,
+            footer = null,
+            items = listOf(
+                ChoiceItem(
+                    SettingKey.LibraryView,
+                    Strings.libraryView,
+                    value = v.home.libraryView,
+                    options = listOf(
+                        SettingOption(ProfileSettings.LIBRARY_POSTERS, Strings.libraryViewPosters),
+                        SettingOption(ProfileSettings.LIBRARY_LIST, Strings.libraryViewList),
+                    ),
+                    visible = v.hasProfile,
+                ),
+                ChoiceItem(
+                    SettingKey.LibraryGrid,
+                    Strings.libraryGrid,
+                    value = v.home.libraryGrid,
+                    options = gridOptions(),
+                    visible = v.hasProfile && v.home.libraryView == ProfileSettings.LIBRARY_POSTERS,
+                ),
+            ),
+        ),
+        SettingsSection(
+            Strings.tabSearch,
+            footer = null,
+            items = listOf(
+                ChoiceItem(
+                    SettingKey.SearchStartFilter,
+                    Strings.searchStart,
+                    value = v.home.searchStart.ordinal,
+                    options = SearchFilter.entries.filter { it != SearchFilter.NotInLibrary }.map { SettingOption(it.ordinal, it.label()) },
+                    visible = v.hasProfile,
+                ),
+                ToggleItem(SettingKey.KeepSearchHistory, Strings.keepSearchHistory, Strings.keepSearchHistoryHelp, checked = v.home.keepSearchHistory, visible = v.hasProfile),
+                ToggleItem(
+                    SettingKey.SeerrInSearch,
+                    Strings.seerrInSearch,
+                    Strings.seerrInSearchHelp,
+                    checked = v.home.seerrInSearch,
+                    visible = v.hasProfile && v.seerrStatus != null,
+                ),
+            ),
+        ),
+    ),
+)
+
+private fun SearchFilter.label(): String = when (this) {
+    SearchFilter.All -> Strings.searchAll
+    SearchFilter.Movies -> Strings.searchMovies
+    SearchFilter.Shows -> Strings.searchShows
+    SearchFilter.Episodes -> Strings.searchEpisodes
+    SearchFilter.People -> Strings.searchPeople
+    SearchFilter.Collections -> Strings.searchCollections
+    SearchFilter.NotInLibrary -> Strings.seerrNotInLibraryChip
 }

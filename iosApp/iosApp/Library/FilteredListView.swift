@@ -13,6 +13,8 @@ struct FilteredListView: View {
     /// The Library tab's root page: the tabs' header with the profile, and no back button.
     var isRoot = false
     @State private var peopleQuery = ""
+    /// A Home row's See all brings its own grid size; any other way in uses the profile's.
+    @Environment(\.gridScale) private var rowGridScale
 
     init(filter: HomeFilter, isRoot: Bool = false, onOpen: @escaping (MediaItem) -> Void, onExit: @escaping (HomeExit) -> Void) {
         self.isRoot = isRoot
@@ -39,6 +41,7 @@ struct FilteredListView: View {
                     VStack(alignment: .leading, spacing: Space.s4) {
                         content(model.state.list)
                     }
+                    .environment(\.gridScale, rowGridScale != 1 ? rowGridScale : CGFloat(model.state.gridScale))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .screenMargin()
                     .padding(.bottom, Space.s5)
@@ -98,12 +101,16 @@ struct FilteredListView: View {
                 .font(.body)
                 .foregroundStyle(.secondary)
         } else {
-            ArtworkGrid(
-                items: state.items,
-                minimumWidth: isRoot ? 104 : 130,
-                onOpen: onOpen,
-                onNearEnd: { if state.hasMore { model.loadMore() } }
-            )
+            if model.state.listView {
+                ArtworkList(items: state.items, onOpen: onOpen, onNearEnd: { if state.hasMore { model.loadMore() } })
+            } else {
+                ArtworkGrid(
+                    items: state.items,
+                    minimumWidth: isRoot ? 104 : 130,
+                    onOpen: onOpen,
+                    onNearEnd: { if state.hasMore { model.loadMore() } }
+                )
+            }
             if state.loadingMore {
                 LoadingIndicator()
             }

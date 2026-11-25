@@ -13,10 +13,12 @@ import app.vibeyfin.domain.FilterOption
 import app.vibeyfin.domain.FilterSet
 import app.vibeyfin.domain.FilterValues
 import app.vibeyfin.domain.GenreMatch
+import app.vibeyfin.domain.GridDensity
 import app.vibeyfin.domain.HomeFilter
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.NamedValue
 import app.vibeyfin.domain.PageSort
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SortOrder
 import app.vibeyfin.domain.TypeFilter
 import app.vibeyfin.domain.VideoQuality
@@ -36,6 +38,7 @@ import app.vibeyfin.ui.children.ChildrenUiState
 import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.common.sessionEnded
+import app.vibeyfin.ui.home.scale
 import app.vibeyfin.ui.home.title
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -116,6 +119,10 @@ data class FilteredListUiState(
     val list: ChildrenUiState = ChildrenUiState(),
     val chips: List<ListChip> = emptyList(),
     val sheet: ListSheet? = null,
+    /** The profile lists these pages as rows instead of a grid of posters. */
+    val listView: Boolean = false,
+    /** How much wider than usual the grid's smallest poster is, from the profile's grid size. */
+    val gridScale: Float = 1f,
 )
 
 /** The sheet that is open: what it shows, its loading state, and whether a pick goes back to the Filters list. */
@@ -156,6 +163,7 @@ class FilteredListViewModel(
     private val library: LibraryRepository,
     connection: ConnectionManager,
     changes: WatchChanges,
+    profileSettings: ProfileSettings,
 ) : ViewModel() {
     /** The name at the top of the page. */
     val title: String
@@ -183,8 +191,13 @@ class FilteredListViewModel(
         content.copy(message = failure?.let { LoadMessages.forError(it) }, emptyText = listEmptyText(filters))
     }
 
-    val uiState: StateFlow<FilteredListUiState> = combine(listState, filters, openSheet, connection.sessionEnded(), Texts.language) { list, filters, open, exit, _ ->
-        FilteredListUiState(list.copy(exit = exit), chipsFor(filters), open?.let { sheetFor(it, filters) })
+    // How the profile lists these pages: as rows or posters, and the posters' size
+    private val look: Flow<Pair<Boolean, Float>> = combine(profileSettings.libraryView, profileSettings.libraryGrid) { view, grid ->
+        (view == ProfileSettings.LIBRARY_LIST) to (GridDensity.entries.getOrNull(grid ?: -1) ?: GridDensity.Standard).scale
+    }
+
+    val uiState: StateFlow<FilteredListUiState> = combine(listState, combine(filters, look, ::Pair), openSheet, connection.sessionEnded(), Texts.language) { list, (filters, look), open, exit, _ ->
+        FilteredListUiState(list.copy(exit = exit), chipsFor(filters), open?.let { sheetFor(it, filters) }, listView = look.first, gridScale = look.second)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FilteredListUiState(chips = chipsFor(filters.value)))
 
     init {

@@ -11,6 +11,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -40,7 +41,7 @@ class SearchViewModelTest {
         app.close()
     }
 
-    private fun viewModel() = viewModels.track(SearchViewModel(app.library, app.searchHistory, app.connection, app.offline, app.offlineLibrary, app.seerr, app.seerrRepository))
+    private fun viewModel() = viewModels.track(SearchViewModel(app.library, app.searchHistory, app.connection, app.offline, app.offlineLibrary, app.seerr, app.seerrRepository, app.profileSettings))
 
     private fun hints(vararg items: String) = """{"SearchHints":[${items.joinToString(",")}],"TotalRecordCount":${items.size}}"""
 
@@ -82,6 +83,32 @@ class SearchViewModelTest {
         assertEquals("Neon Show · S1 E4", state.groups[2].results.single().subtitle)
         assertNull(state.groups[3].results.single().subtitle)
         assertTrue(state.groups[0].results.single().imageUrl!!.contains("/Items/m1/Images/Primary?tag=t"))
+    }
+
+    @Test
+    fun searchOpensOnTheProfilesStartFilter() = runTest {
+        server(hints(hint("m1", "Neon Night", "Movie")))
+        app.profileSettings.setSearchStartFilter(SearchFilter.Shows.name)
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        assertEquals(SearchFilter.Shows, viewModel.uiState.first { it.filter == SearchFilter.Shows }.filter)
+    }
+
+    @Test
+    fun withHistoryOffNothingSearchedIsKeptOrShown() = runTest {
+        server(hints(hint("m1", "Neon Night", "Movie")))
+        app.searchHistory.record("before")
+        app.profileSettings.setKeepSearchHistory(false)
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        viewModel.onQueryChange("neon")
+        viewModel.uiState.first { it.searched == "neon" }
+        viewModel.onResultOpened()
+
+        assertEquals(emptyList(), viewModel.uiState.first { it.history.isEmpty() }.history)
+        assertEquals(listOf("before"), app.searchHistory.entries.first())
     }
 
     @Test

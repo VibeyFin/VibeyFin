@@ -361,6 +361,36 @@ class ProfileSettings(
     /** Puts the tabs back to today's: every tab, in today's order, opening on Home. Does nothing when nobody is signed in. */
     suspend fun resetTabs(): Unit = reset(listOf(ProfileSettingDefinitions.TabLayoutSetting, ProfileSettingDefinitions.StartTab))
 
+    /** How the Library tab and category pages list titles: [LIBRARY_POSTERS] or [LIBRARY_LIST]. Null when nobody is signed in. */
+    val libraryView: Flow<Int?> = observe(ProfileSettingDefinitions.LibraryView)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setLibraryView(value: Int): Unit = set(ProfileSettingDefinitions.LibraryView, value)
+
+    /** How many posters fit across those pages, a [GridDensity] ordinal. Null when nobody is signed in. */
+    val libraryGrid: Flow<Int?> = observe(ProfileSettingDefinitions.LibraryGrid)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setLibraryGrid(value: Int): Unit = set(ProfileSettingDefinitions.LibraryGrid, value)
+
+    /** The Search filter a new search starts on, by name. Null when nobody is signed in. */
+    val searchStartFilter: Flow<String?> = observe(ProfileSettingDefinitions.SearchStartFilter)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setSearchStartFilter(value: String): Unit = set(ProfileSettingDefinitions.SearchStartFilter, value)
+
+    /** Whether Search keeps what was searched for. Null when nobody is signed in. */
+    val keepSearchHistory: Flow<Boolean?> = observe(ProfileSettingDefinitions.KeepSearchHistory)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setKeepSearchHistory(value: Boolean): Unit = set(ProfileSettingDefinitions.KeepSearchHistory, value)
+
+    /** Whether Search also asks Seerr. Null when nobody is signed in. */
+    val seerrInSearch: Flow<Boolean?> = observe(ProfileSettingDefinitions.SeerrInSearch)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setSeerrInSearch(value: Boolean): Unit = set(ProfileSettingDefinitions.SeerrInSearch, value)
+
     /** Puts every setting on the Player page back to its default. Does nothing when nobody is signed in. */
     suspend fun resetPlayer(): Unit = reset(ProfileSettingDefinitions.playerPage)
 
@@ -449,6 +479,10 @@ class ProfileSettings(
         const val HERO_SHORT = 0
 
         const val HERO_STANDARD = 1
+
+        /** The Library tab and category pages show posters in a grid, or a list. */
+        const val LIBRARY_POSTERS = 0
+        const val LIBRARY_LIST = 1
 
         const val HERO_TALL = 2
 

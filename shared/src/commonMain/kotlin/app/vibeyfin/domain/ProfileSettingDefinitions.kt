@@ -323,6 +323,38 @@ object ProfileSettingDefinitions {
         write = { dao, a, v -> dao.setStartTab(a.serverId, a.userId, v) },
     )
 
+    val LibraryView = ProfileSetting(
+        default = ProfileSettings.LIBRARY_POSTERS,
+        accepts = { it == ProfileSettings.LIBRARY_POSTERS || it == ProfileSettings.LIBRARY_LIST },
+        read = { dao, a -> dao.observeLibraryView(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setLibraryView(a.serverId, a.userId, v) },
+    )
+
+    val LibraryGrid = ProfileSetting(
+        default = GridDensity.Standard.ordinal,
+        accepts = { it in GridDensity.entries.indices },
+        read = { dao, a -> dao.observeLibraryGrid(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setLibraryGrid(a.serverId, a.userId, v) },
+    )
+
+    val SearchStartFilter = ProfileSetting(
+        default = "All",
+        read = { dao, a -> dao.observeSearchStartFilter(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setSearchStartFilter(a.serverId, a.userId, v) },
+    )
+
+    val KeepSearchHistory = ProfileSetting(
+        default = true,
+        read = { dao, a -> dao.observeKeepSearchHistory(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setKeepSearchHistory(a.serverId, a.userId, v) },
+    )
+
+    val SeerrInSearch = ProfileSetting(
+        default = true,
+        read = { dao, a -> dao.observeSeerrInSearch(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setSeerrInSearch(a.serverId, a.userId, v) },
+    )
+
     /** The settings on the Player page, which "Reset player settings" puts back. */
     val playerPage: List<ProfileSetting<*>> = listOf(
         SkipBackSeconds, SkipForwardSeconds, SeekControls, AutoSkipSegments, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming, BingeThreshold,
@@ -339,6 +371,7 @@ object ProfileSettingDefinitions {
         SubtitleBackground, NotificationsEnabled, DownloadNotifications, NotificationScope, KidsProfile, PinGateSwitches, DownloadOverMobile, AutoCleanWatched,
         StorageLimitMb, ThemeId, DefaultSpeedPercent, OfferedSpeeds, SeekControls, AutoPlayNext, UpNextCountdownSeconds, UpNextTiming,
         ResumeRewindSeconds, ControlsHideSeconds, ShowTotalTime, VideoFit, ScrubPreviews, SubtitleOpacity, SubtitleBold, SubtitlePosition,
-        HeroSource, HeroHeight, HeroAdvanceSeconds, HomeGenreIds, HomeRowLayout, TabLayoutSetting, StartTab,
+        HeroSource, HeroHeight, HeroAdvanceSeconds, HomeGenreIds, HomeRowLayout, TabLayoutSetting, StartTab, LibraryView, LibraryGrid, SearchStartFilter,
+        KeepSearchHistory, SeerrInSearch,
     )
 }

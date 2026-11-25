@@ -35,6 +35,7 @@ import app.vibeyfin.testing.itemsJson
 import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.common.PinReason
 import app.vibeyfin.ui.common.Strings
+import app.vibeyfin.ui.search.SearchFilter
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +107,7 @@ class SettingsViewModelTest {
         appLanguages: List<AppLanguage> = emptyList(),
         devFlags: DevFlags? = null,
     ) = viewModels.track(
-        SettingsViewModel(preferences, profileSettings, app.connection, app.servers, pins, app.policy, app.languages, app.auth, app.downloadRepository, app.library, applicationScope, appVersion, downloadAlerts = downloadAlerts, seerr = seerr, appLanguages = appLanguages, devFlags = devFlags),
+        SettingsViewModel(preferences, profileSettings, app.connection, app.servers, pins, app.policy, app.languages, app.auth, app.downloadRepository, app.library, applicationScope, appVersion, downloadAlerts = downloadAlerts, seerr = seerr, appLanguages = appLanguages, searchHistory = app.searchHistory, devFlags = devFlags),
     )
 
     @Test
@@ -514,7 +515,7 @@ class SettingsViewModelTest {
             listOf(
                 SettingKey.ProfileCard, SettingKey.KidsProfile,
                 SettingKey.Skipping, SettingKey.AudioSubtitles, SettingKey.Quality,
-                SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.Theme,
+                SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.LibrarySearch, SettingKey.Theme,
                 SettingKey.Notifications, SettingKey.DownloadsPage,
                 SettingKey.Seerr,
                 SettingKey.ThisDevicePage, SettingKey.AdvancedPage,
@@ -535,13 +536,13 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `Home and look links to Featured Home rows Tabs and the Theme with its name`() = runTest {
+    fun `Home and look links to Featured Home rows Tabs Library and search and the Theme with its name`() = runTest {
         app.signedIn()
         app.profileSettings.setThemeId("forest")
         val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
 
         val group = root.sections.single { it.title == Strings.settingsGroupHomeAndLook }
-        assertEquals(listOf(SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.Theme), group.items.map { it.key })
+        assertEquals(listOf(SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.LibrarySearch, SettingKey.Theme), group.items.map { it.key })
         assertEquals(Strings.themeName("forest"), (group.items.last() as LinkItem).value)
     }
 
@@ -948,6 +949,25 @@ class SettingsViewModelTest {
         assertFalse(rows.last().canMoveDown)
         assertFalse(rows.last().canRename)
         assertTrue(rows.all { it.shown })
+    }
+
+    @Test
+    fun `the library and search page saves its choices and turning history off clears it`() = runTest {
+        homeRowsServer()
+        app.searchHistory.record("neon")
+        val viewModel = viewModel()
+        val page = viewModel.uiState.first { it.hasProfile }.pages.getValue(SettingsPageId.LibrarySearch)
+        assertTrue(page.item(SettingKey.LibraryGrid).visible)
+
+        viewModel.onChoose(SettingKey.LibraryView, ProfileSettings.LIBRARY_LIST)
+        viewModel.onChoose(SettingKey.SearchStartFilter, SearchFilter.Movies.ordinal)
+        viewModel.onToggle(SettingKey.KeepSearchHistory, false)
+
+        val list = viewModel.uiState.first { state -> (state.pages.getValue(SettingsPageId.LibrarySearch).item(SettingKey.LibraryView) as ChoiceItem).value == ProfileSettings.LIBRARY_LIST }
+        assertFalse(list.pages.getValue(SettingsPageId.LibrarySearch).item(SettingKey.LibraryGrid).visible)
+        assertEquals(SearchFilter.Movies.name, app.profileSettings.searchStartFilter.first { it == SearchFilter.Movies.name })
+        assertEquals(false, app.profileSettings.keepSearchHistory.first { it == false })
+        assertEquals(emptyList(), app.searchHistory.entries.first { it.isEmpty() })
     }
 
     @Test

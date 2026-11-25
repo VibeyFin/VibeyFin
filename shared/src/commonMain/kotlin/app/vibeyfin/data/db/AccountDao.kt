@@ -282,6 +282,36 @@ abstract class AccountDao {
     @Query("UPDATE account_settings SET startTab = :value WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun setStartTab(serverId: String, userId: String, value: String)
 
+    @Query("SELECT libraryView FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeLibraryView(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET libraryView = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setLibraryView(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT libraryGrid FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeLibraryGrid(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET libraryGrid = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setLibraryGrid(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT searchStartFilter FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeSearchStartFilter(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET searchStartFilter = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setSearchStartFilter(serverId: String, userId: String, value: String)
+
+    @Query("SELECT keepSearchHistory FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeKeepSearchHistory(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET keepSearchHistory = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setKeepSearchHistory(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT seerrInSearch FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeSeerrInSearch(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET seerrInSearch = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setSeerrInSearch(serverId: String, userId: String, value: Boolean)
+
     @Query(
         "UPDATE account_settings SET captionsFollowSystem = 1, subtitleSize = 1, subtitleTextColor = 0, subtitleBackground = 1, " +
             "subtitleOpacity = 100, subtitleBold = 0, subtitlePosition = 0 WHERE serverId = :serverId AND userId = :userId",

@@ -28,6 +28,7 @@ import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.ProfileValues
 import app.vibeyfin.domain.RowArtwork
 import app.vibeyfin.domain.RowLook
+import app.vibeyfin.domain.SearchHistory
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.ServerRepository
@@ -50,6 +51,7 @@ import app.vibeyfin.ui.common.PinReason
 import app.vibeyfin.ui.common.PinSheetControls
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.homeLibraryRows
+import app.vibeyfin.ui.search.SearchFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -129,6 +131,7 @@ class SettingsViewModel(
     seerr: SeerrConnection? = null,
     private val appLanguages: List<AppLanguage> = emptyList(),
     language: StateFlow<String> = Texts.language,
+    private val searchHistory: SearchHistory? = null,
     private val devFlags: DevFlags? = null,
 ) : ViewModel(),
     PinSheetControls {
@@ -344,6 +347,7 @@ class SettingsViewModel(
         SettingKey.PictureInPicture to ProfileSettings::setPictureInPicture,
         SettingKey.SwipeGestures to ProfileSettings::setSwipeGestures,
         SettingKey.ShowWatchedInRows to ProfileSettings::setShowWatchedInRows,
+        SettingKey.SeerrInSearch to ProfileSettings::setSeerrInSearch,
         SettingKey.CaptionsFollowSystem to ProfileSettings::setCaptionsFollowSystem,
         SettingKey.AutoPlayNext to ProfileSettings::setAutoPlayNext,
         SettingKey.ScrubPreviews to ProfileSettings::setScrubPreviews,
@@ -357,6 +361,8 @@ class SettingsViewModel(
     private val profileChoices: Map<SettingKey, suspend ProfileSettings.(Int) -> Unit> = mapOf(
         SettingKey.BingeThreshold to ProfileSettings::setBingeThreshold,
         SettingKey.HomeGenreRows to ProfileSettings::setHomeGenreRows,
+        SettingKey.LibraryView to ProfileSettings::setLibraryView,
+        SettingKey.LibraryGrid to ProfileSettings::setLibraryGrid,
         SettingKey.HomeHeroItems to ProfileSettings::setHomeHeroItems,
         SettingKey.SkipBack to ProfileSettings::setSkipBackSeconds,
         SettingKey.SkipForward to ProfileSettings::setSkipForwardSeconds,
@@ -409,6 +415,11 @@ class SettingsViewModel(
                     profileSettings.setNotificationsEnabled(value)
                     notificationsBlocked.value = false
                     requestNotificationPermission.value = value
+                }
+
+                SettingKey.KeepSearchHistory -> {
+                    profileSettings.setKeepSearchHistory(value)
+                    if (!value) searchHistory?.clear()
                 }
 
                 SettingKey.RowTitles -> editLook { it.copy(titles = value) }
@@ -482,6 +493,11 @@ class SettingsViewModel(
             rows = rowEntries,
             row = (v[OPEN_ROW] as String?)?.let { id -> lookEntry(id, arranged, rowEntries) },
             tabs = tabEntries(TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting])),
+            libraryView = settings[ProfileSettingDefinitions.LibraryView],
+            libraryGrid = settings[ProfileSettingDefinitions.LibraryGrid],
+            searchStart = SearchFilter.entries.firstOrNull { it.name == settings[ProfileSettingDefinitions.SearchStartFilter] } ?: SearchFilter.All,
+            keepSearchHistory = settings[ProfileSettingDefinitions.KeepSearchHistory],
+            seerrInSearch = settings[ProfileSettingDefinitions.SeerrInSearch],
             startTab = TabLayout.start(TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting]), settings[ProfileSettingDefinitions.StartTab], offline = false),
         )
     }
@@ -591,15 +607,11 @@ class SettingsViewModel(
                 // In gigabytes; 0 is no limit.
                 SettingKey.AppLanguage -> preferences.setAppLanguage(appLanguages.getOrNull(value - 1)?.tag)
 
+                SettingKey.SearchStartFilter -> SearchFilter.entries.getOrNull(value)?.let { profileSettings.setSearchStartFilter(it.name) }
+
                 SettingKey.StartTab -> AppTab.entries.getOrNull(value)?.let { profileSettings.setStartTab(it) }
 
-                SettingKey.RowArtwork -> RowArtwork.entries.getOrNull(value)?.let { artwork -> editLook { it.copy(artwork = artwork) } }
-
-                SettingKey.RowCardSize -> CardSize.entries.getOrNull(value)?.let { size -> editLook { it.copy(size = size) } }
-
-                SettingKey.RowCount -> if (value in RowLook.COUNT_CHOICES) editLook { it.copy(count = value) }
-
-                SettingKey.RowGrid -> GridDensity.entries.getOrNull(value)?.let { grid -> editLook { it.copy(grid = grid) } }
+                SettingKey.RowArtwork, SettingKey.RowCardSize, SettingKey.RowCount, SettingKey.RowGrid -> chooseRowLook(key, value)
 
                 SettingKey.StorageLimit -> {
                     profileSettings.setStorageLimitMb(value * MB_PER_GB)
@@ -608,6 +620,15 @@ class SettingsViewModel(
 
                 else -> Unit
             }
+        }
+    }
+
+    private fun chooseRowLook(key: SettingKey, value: Int) {
+        when (key) {
+            SettingKey.RowArtwork -> RowArtwork.entries.getOrNull(value)?.let { artwork -> editLook { it.copy(artwork = artwork) } }
+            SettingKey.RowCardSize -> CardSize.entries.getOrNull(value)?.let { size -> editLook { it.copy(size = size) } }
+            SettingKey.RowCount -> if (value in RowLook.COUNT_CHOICES) editLook { it.copy(count = value) }
+            else -> GridDensity.entries.getOrNull(value)?.let { grid -> editLook { it.copy(grid = grid) } }
         }
     }
 

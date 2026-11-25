@@ -56,10 +56,10 @@ fun appModule() = module {
     viewModelOf(::ProfileMenuViewModel)
     viewModel { params -> ChildrenViewModel(params.get(), get(), get(), get()) }
     viewModel { params -> PersonViewModel(params.get(), get(), get()) }
-    viewModel { SearchViewModel(get(), get(), get(), get(), get(), seerr = get(), seerrRepository = get()) }
+    viewModel { SearchViewModel(get(), get(), get(), get(), get(), seerr = get(), seerrRepository = get(), profileSettings = get()) }
     viewModelOf(::TileMenuViewModel)
     viewModelOf(::SubtitleSearchViewModel)
-    viewModel { params -> FilteredListViewModel(params.get(), get(), get(), get()) }
+    viewModel { params -> FilteredListViewModel(params.get(), get(), get(), get(), get()) }
     viewModel { params -> ItemViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params -> PlaybackViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), startOver = params.getOrNull() ?: false, network = get()) }
     viewModelOf(::StartupViewModel)
@@ -67,7 +67,7 @@ fun appModule() = module {
     viewModelOf(::NotificationOpenViewModel)
     viewModel {
         val device = get<DeviceInfo>()
-        SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(ApplicationScope), device.appVersion, device.subtitleStyleApplies, downloadAlerts = device.downloadAlerts, seerr = get(), devFlags = get(), appLanguages = if (device.languagePickedInSystem) emptyList() else get<AppLocale>().languages)
+        SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(ApplicationScope), device.appVersion, device.subtitleStyleApplies, downloadAlerts = device.downloadAlerts, seerr = get(), devFlags = get(), appLanguages = if (device.languagePickedInSystem) emptyList() else get<AppLocale>().languages, searchHistory = get())
     }
     viewModelOf(::AppBannerViewModel)
     viewModelOf(::DownloadsViewModel)

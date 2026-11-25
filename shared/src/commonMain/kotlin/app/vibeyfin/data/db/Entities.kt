@@ -254,6 +254,21 @@ class AccountSettingsEntity(
     /** The tab the app opens on, by `AppTab` name. */
     @ColumnInfo(defaultValue = "Home")
     val startTab: String = "Home",
+    /** How the Library tab and category pages list titles: 0 posters, 1 a list. */
+    @ColumnInfo(defaultValue = "0")
+    val libraryView: Int = 0,
+    /** How many posters fit across those pages, a `GridDensity` ordinal. */
+    @ColumnInfo(defaultValue = "1")
+    val libraryGrid: Int = 1,
+    /** The Search filter a new search starts on, by `SearchFilter` name. */
+    @ColumnInfo(defaultValue = "All")
+    val searchStartFilter: String = "All",
+    /** Whether Search keeps what was searched for. */
+    @ColumnInfo(defaultValue = "1")
+    val keepSearchHistory: Boolean = true,
+    /** Whether Search also asks Seerr, when it is set up. */
+    @ColumnInfo(defaultValue = "1")
+    val seerrInSearch: Boolean = true,
     /** The id of the colour theme the profile uses. */
     @ColumnInfo(defaultValue = "vibeyfin")
     val themeId: String = ThemeIds.DEFAULT,

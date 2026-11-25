@@ -1,5 +1,7 @@
 package app.vibeyfin.app.navigation
 
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import app.vibeyfin.domain.HomeFilter
 import app.vibeyfin.ui.home.SeeAll
 import kotlinx.serialization.Serializable
@@ -125,3 +127,6 @@ internal fun SeeAll.toRoute(gridScale: Float): Any = when (this) {
     is SeeAll.Genre -> filter.toRoute().copy(gridScale = gridScale)
     SeeAll.MyList -> HomeFilter.MyList.toRoute().copy(gridScale = gridScale)
 }
+
+/** A list page draws its titles as rows instead of a grid of posters, as the profile chose in Settings › Library and search. */
+val LocalListView: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }

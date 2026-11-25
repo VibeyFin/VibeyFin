@@ -1,7 +1,7 @@
 package app.vibeyfin.ui.settings
 
 /** The pages of the Settings tree. [Seerr] and [QuickConnect] are drawn by each app's own screen, since they have a text field; their shared pages are empty. */
-enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect, Theme, Speeds, HomeGenres, HomeRows, HomeRow, Tabs, Featured, Seeking, Autoplay, SpeedResume, PictureControls, GesturesScreen, Buffering, SubtitleStyle, Downloads, ThisDevice, Advanced }
+enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect, Theme, Speeds, HomeGenres, HomeRows, HomeRow, Tabs, LibrarySearch, Featured, Seeking, Autoplay, SpeedResume, PictureControls, GesturesScreen, Buffering, SubtitleStyle, Downloads, ThisDevice, Advanced }
 
 /** One entry per setting, so each platform can tell its rows apart. */
 enum class SettingKey {
@@ -115,6 +115,12 @@ enum class SettingKey {
     TabsEditor,
     StartTab,
     ResetTabs,
+    LibrarySearch,
+    LibraryView,
+    LibraryGrid,
+    SearchStartFilter,
+    KeepSearchHistory,
+    SeerrInSearch,
 }
 
 /**

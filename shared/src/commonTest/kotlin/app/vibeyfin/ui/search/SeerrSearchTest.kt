@@ -51,7 +51,7 @@ class SeerrSearchTest {
     }
 
     private fun viewModel() = viewModels.track(
-        SearchViewModel(app.library, app.searchHistory, app.connection, app.offline, app.offlineLibrary, app.seerr, app.seerrRepository),
+        SearchViewModel(app.library, app.searchHistory, app.connection, app.offline, app.offlineLibrary, app.seerr, app.seerrRepository, app.profileSettings),
     )
 
     private fun hints(vararg items: String) = """{"SearchHints":[${items.joinToString(",")}],"TotalRecordCount":${items.size}}"""
@@ -83,6 +83,19 @@ class SeerrSearchTest {
     private suspend fun SearchViewModel.typed(text: String): SearchUiState {
         onQueryChange(text)
         return withContext(Dispatchers.Default) { withTimeout(5.seconds) { uiState.first { !it.loading && it.searched == text && it.seerr !is SeerrSearch.Searching } } }
+    }
+
+    @Test
+    fun withSeerrTurnedOffInSearchSeerrIsNotAskedAndItsFilterIsNotOffered() = runTest {
+        signedInWithSeerr(hints(hint("m1", "Harbour", "Movie")))
+        app.profileSettings.setSeerrInSearch(false)
+        val viewModel = viewModel()
+
+        val state = viewModel.typed("harbour")
+
+        assertNull(state.seerrGroup)
+        assertTrue(state.chips.none { it.filter == SearchFilter.NotInLibrary })
+        assertTrue(app.jellyfin.requestsTo("GET", "/api/v1/search").isEmpty())
     }
 
     @Test

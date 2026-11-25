@@ -1,6 +1,8 @@
 package app.vibeyfin.ui.filtered
 
+import app.vibeyfin.domain.GridDensity
 import app.vibeyfin.domain.HomeFilter
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SortOrder
 import app.vibeyfin.testing.FakeServer
 import app.vibeyfin.testing.Reply
@@ -11,6 +13,7 @@ import app.vibeyfin.testing.itemJson
 import app.vibeyfin.testing.itemsJson
 import app.vibeyfin.ui.children.ChildrenUiState
 import app.vibeyfin.ui.common.Strings
+import app.vibeyfin.ui.home.scale
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,12 +52,23 @@ class FilteredListViewModelTest {
 
     private suspend fun FilteredListViewModel.list(until: (ChildrenUiState) -> Boolean) = uiState.map { it.list }.first(until)
 
-    private fun viewModel(filter: HomeFilter) = viewModels.track(FilteredListViewModel(filter, app.library, app.connection, app.watchChanges))
+    private fun viewModel(filter: HomeFilter) = viewModels.track(FilteredListViewModel(filter, app.library, app.connection, app.watchChanges, app.profileSettings))
 
     private fun FakeServer.listOf(all: List<String>, pageSize: Int) = on("GET", "/Items") { request ->
         val start = request.query["startIndex"]!!.toInt()
         val page = all.drop(start).take(pageSize)
         Reply.json(itemsJson(*page.map { itemJson(it) }.toTypedArray(), total = all.size, startIndex = start))
+    }
+
+    @Test
+    fun thePageIsAListOrAGridOfTheProfilesSize() = runTest {
+        app.signedIn().listOf(listOf("a"), 60)
+        app.profileSettings.setLibraryView(ProfileSettings.LIBRARY_LIST)
+        app.profileSettings.setLibraryGrid(GridDensity.Compact.ordinal)
+
+        val state = viewModel(HomeFilter.Library).uiState.first { it.listView }
+
+        assertEquals(GridDensity.Compact.scale, state.gridScale)
     }
 
     @Test

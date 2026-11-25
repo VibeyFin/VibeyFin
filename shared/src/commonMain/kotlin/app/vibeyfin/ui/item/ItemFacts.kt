@@ -17,6 +17,9 @@ internal fun MediaItem.facts(): List<String> = listOfNotNull(
     rating?.let(Strings::starRating),
 )
 
+/** The facts on one line, for a title listed as a row: "2024 · PG-13 · 1h 52m · ★ 7.4". */
+fun MediaItem.factsLine(): String = facts().joinToString(" \u00B7 ")
+
 /**
  * One line of the technical info: what it is, and what the file says. [reason] says why row [reasonRow] of [value] is a transcode.
  * [searchesSubtitles] puts "Search for subtitles" under the line's rows, and [deletesSubtitles] "Delete subtitles" after it.
