@@ -91,7 +91,7 @@ private fun rootSections(v: SettingsValues): List<SettingsSection> {
             items = homeLinks(v) + LinkItem(SettingKey.Theme, Strings.themeTitle, target = SettingsPageId.Theme, value = Strings.themeName(v.themeId), visible = profile),
         ),
         SettingsSection(
-            title = null,
+            Strings.settingsGroupNotificationsDownloads,
             footer = null,
             items = listOf(
                 LinkItem(
@@ -110,7 +110,7 @@ private fun rootSections(v: SettingsValues): List<SettingsSection> {
             items = listOf(LinkItem(SettingKey.Seerr, Strings.seerr, target = SettingsPageId.Seerr, value = v.seerrStatus, visible = grownUp && v.seerrStatus != null)),
         ),
         SettingsSection(
-            title = null,
+            Strings.settingsGroupSystem,
             footer = null,
             items = listOf(
                 LinkItem(SettingKey.ThisDevicePage, Strings.settingsGroupDevice, target = SettingsPageId.ThisDevice),

@@ -519,7 +519,14 @@ class SettingsViewModelTest {
             root.keys(),
         )
         assertEquals(
-            listOf(Strings.settingsGroupProfile, Strings.settingsGroupWatching, Strings.settingsGroupHomeAndLook, Strings.settingsGroupPlugins),
+            listOf(
+                Strings.settingsGroupProfile,
+                Strings.settingsGroupWatching,
+                Strings.settingsGroupHomeAndLook,
+                Strings.settingsGroupNotificationsDownloads,
+                Strings.settingsGroupPlugins,
+                Strings.settingsGroupSystem,
+            ),
             root.sections.mapNotNull { it.title },
         )
     }

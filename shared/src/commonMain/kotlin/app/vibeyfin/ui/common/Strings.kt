@@ -788,6 +788,8 @@ object Strings {
     val settingsGroupProfile: String get() = text("settings_group_profile")
     val settingsGroupWatching: String get() = text("settings_group_watching")
     val settingsGroupHomeAndLook: String get() = text("settings_group_home_and_look")
+    val settingsGroupNotificationsDownloads: String get() = text("settings_group_notifications_downloads")
+    val settingsGroupSystem: String get() = text("settings_group_system")
     val seekingTitle: String get() = text("seeking_title")
     val speedAndResumeTitle: String get() = text("speed_and_resume_title")
     val pictureAndControlsTitle: String get() = text("picture_and_controls_title")

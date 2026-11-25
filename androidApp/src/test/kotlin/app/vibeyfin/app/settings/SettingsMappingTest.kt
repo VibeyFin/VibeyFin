@@ -27,7 +27,13 @@ class SettingsMappingTest {
         val root = pages.getValue(SettingsPageId.Root).drawn { it in pages }
 
         assertEquals(
-            listOf(Strings.settingsGroupProfile, Strings.settingsGroupWatching, Strings.settingsGroupHomeAndLook, null, null),
+            listOf(
+                Strings.settingsGroupProfile,
+                Strings.settingsGroupWatching,
+                Strings.settingsGroupHomeAndLook,
+                Strings.settingsGroupNotificationsDownloads,
+                Strings.settingsGroupSystem,
+            ),
             root.sections.map { it.title },
         )
         assertTrue(links(root).all { it in pages })
