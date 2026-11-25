@@ -35,7 +35,7 @@ class HomeViewModelLanguageTest {
         app.close()
     }
 
-    private fun viewModel() = viewModels.track(HomeViewModel(app.connection, app.library, app.watch, app.watchChanges, app.clock, app.profileSettings, app.searchHistory, app.pins, app.auth, app.downloadRepository))
+    private fun viewModel() = viewModels.track(HomeViewModel(app.connection, app.library, app.watch, app.watchChanges, app.clock, app.profileSettings, app.searchHistory, app.pins, app.auth, app.downloadRepository, app.offline))
 
     @Test
     fun theCategoryButtonsFollowTheLanguage() = runTest {

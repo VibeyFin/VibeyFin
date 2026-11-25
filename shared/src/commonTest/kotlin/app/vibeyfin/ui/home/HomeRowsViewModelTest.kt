@@ -51,7 +51,7 @@ class HomeRowsViewModelTest {
         app.close()
     }
 
-    private fun viewModel() = viewModels.track(HomeViewModel(app.connection, app.library, app.watch, app.watchChanges, app.clock, app.profileSettings, app.searchHistory, app.pins, app.auth, app.downloadRepository))
+    private fun viewModel() = viewModels.track(HomeViewModel(app.connection, app.library, app.watch, app.watchChanges, app.clock, app.profileSettings, app.searchHistory, app.pins, app.auth, app.downloadRepository, app.offline))
 
     private val libraries = listOf(
         itemJson("lib-m", "Movies", type = "CollectionFolder", isFolder = true, collectionType = "movies"),
@@ -202,6 +202,20 @@ class HomeRowsViewModelTest {
         val state = viewModel().uiState.first { it.layout.isNotEmpty() }
 
         assertEquals("Pick up", (state.layout.first() as HomeBlock.ContinueWatching).title)
+    }
+
+    @Test
+    fun comingBackOnlineAsksForTheRowsAgain() = runTest {
+        server()
+        val viewModel = viewModel()
+        viewModel.rowsLoaded(7)
+        app.offline.setManual(true)
+        val before: Int = app.jellyfin.requestsTo("GET", "/Items/Latest").size
+
+        app.offline.setManual(false)
+
+        viewModel.uiState.first { app.jellyfin.requestsTo("GET", "/Items/Latest").size > before }
+        assertTrue(app.jellyfin.requestsTo("GET", "/Items/Latest").size > before)
     }
 
     @Test

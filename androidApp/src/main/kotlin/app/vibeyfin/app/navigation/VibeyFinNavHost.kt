@@ -252,6 +252,8 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
 
     val onPlayer = backStackEntry?.opensPlayer() == true
 
+    OfflineSwitchEffect(offline, onPlayer, navController)
+
     val playerTurns = rememberPlayerTurns()
 
     val tabs = Tab.entries.filter { !offline || it != Tab.Library }

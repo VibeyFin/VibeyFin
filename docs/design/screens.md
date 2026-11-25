@@ -285,6 +285,9 @@ download's progress is not playback progress.
 ## Offline
 
 - **Going offline:** said once, as a toast: "You're offline. Showing what you've downloaded." (no network) or "Offline mode is on. Showing what you've downloaded." (the switch in Settings). Android: the system `Toast`. iOS has none: a capsule on `.regularMaterial` above the tab bar for about 3.5 s, announced to VoiceOver, taking no taps. No strip across the page; Settings switches Offline mode off.
+- **Going offline** closes every page that needs the server, in every tab, and opens the offline Home afresh. **Coming back online**
+  reads the page in front again (Home refreshes in place, any other page is opened again). Neither happens under the player: the
+  change waits until it closes.
 - **No banner:** going offline is only ever said with the toast above. There is no strip across the top of the app, and a server that doesn't answer shows nothing; Offline mode is switched on and off under Settings › This device.
 - **Tabs:** Home, Search, Downloads. **Home** has Continue watching, then Movies and Shows rows from the device; a movie or a card plays at once and a show opens Downloads. **Search** searches downloads (All, Movies, Episodes) and a result plays. **Downloads** plays a finished row.
 - Offline nothing opens a page that needs the server; Library is not there.

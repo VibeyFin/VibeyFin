@@ -85,6 +85,22 @@ struct TabShell: View {
     @ObservedObject private var taps = NotificationTaps.shared
 
     private var offline: Bool { offlineMode.isOffline }
+    /// Raised each time the app comes back online: every page in the stacks is built again, so it reads afresh.
+    @State private var onlineEpoch = 0
+    /// A change of being offline that came while the player was open, applied once it closes.
+    @State private var waitingOfflineChange: Bool?
+
+    private func applyOfflineChange(_ isOffline: Bool) {
+        if isOffline {
+            homePath = []
+            searchPath = []
+            libraryPath = []
+            downloadsPath = []
+            selection = .home
+        } else {
+            onlineEpoch += 1
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -115,12 +131,22 @@ struct TabShell: View {
                 )
             }
         }
-        // Library needs the server: going offline while on it moves to Home, which the bar still offers.
         .onChange(of: profileMenu.state?.openQuickConnect == true) { _, open in
             if open { openQuickConnect() }
         }
+        // Going offline closes every page that needs the server and opens the offline Home; coming back online reads the page in
+        // front again. Not under the player: the change waits until it closes.
         .onChange(of: offline) { _, isOffline in
-            if isOffline && selection == .library { selection = .home }
+            if player.request != nil {
+                waitingOfflineChange = isOffline
+            } else {
+                applyOfflineChange(isOffline)
+            }
+        }
+        .onChange(of: player.request == nil) { _, closed in
+            guard closed, let change = waitingOfflineChange else { return }
+            waitingOfflineChange = nil
+            applyOfflineChange(change)
         }
     }
 
@@ -399,31 +425,37 @@ struct TabShell: View {
     private func stack<Root: View>(_ path: Binding<[TabRoute]>, @ViewBuilder root: () -> Root) -> some View {
         NavigationStack(path: path) {
             root()
+                .id(onlineEpoch)
                 .navigationDestination(for: TabRoute.self) { route in
-                    switch route {
-                    case .settings, .settingsPage:
-                        settingsDestination(route, in: path)
-                    case .children(let parentId, let title):
-                        ChildrenView(parentId: parentId, title: title, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onExit: onExit)
-                    case .item(let itemId):
-                        // On iOS 18 the page zooms out of the poster that was tapped.
-                        ItemView(itemId: itemId, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onOpenPerson: { path.wrappedValue.append(.person(personId: $0)) }, onExit: onExit, onOpenSeerr: { openSeerr($0, in: path) })
-                            .zoomDestination(itemId)
-                    case .person(let personId):
-                        PersonView(personId: personId, onOpen: { open($0, in: path) }, onExit: onExit)
-                    case .filtered:
-                        if let filter = route.filter() {
-                            FilteredListView(filter: filter, onOpen: { open($0, in: path) }, onExit: onExit)
-                        }
-                    case .seerrTitle, .seerrList, .myRequests:
-                        seerrDestination(route, in: path)
-                    }
+                    destination(route, in: path).id(onlineEpoch)
                 }
         }
         // Settings has no tab bar. Decided here from the path, not by the pushed page, so the bar is back as soon as the way back
         // starts instead of after the page has left.
         .toolbar(path.wrappedValue.contains(where: \.isSettings) ? .hidden : .automatic, for: .tabBar)
         .tint(Brand.ink)
+    }
+
+    @ViewBuilder
+    private func destination(_ route: TabRoute, in path: Binding<[TabRoute]>) -> some View {
+        switch route {
+        case .settings, .settingsPage:
+            settingsDestination(route, in: path)
+        case .children(let parentId, let title):
+            ChildrenView(parentId: parentId, title: title, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onExit: onExit)
+        case .item(let itemId):
+            // On iOS 18 the page zooms out of the poster that was tapped.
+            ItemView(itemId: itemId, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onOpenPerson: { path.wrappedValue.append(.person(personId: $0)) }, onExit: onExit, onOpenSeerr: { openSeerr($0, in: path) })
+                .zoomDestination(itemId)
+        case .person(let personId):
+            PersonView(personId: personId, onOpen: { open($0, in: path) }, onExit: onExit)
+        case .filtered:
+            if let filter = route.filter() {
+                FilteredListView(filter: filter, onOpen: { open($0, in: path) }, onExit: onExit)
+            }
+        case .seerrTitle, .seerrList, .myRequests:
+            seerrDestination(route, in: path)
+        }
     }
 }
 
