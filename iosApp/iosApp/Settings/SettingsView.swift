@@ -119,9 +119,9 @@ struct SettingsPageView: View {
             }
         } else if !items.isEmpty {
             Section {
-                // Keyed by page and setting (and flag, for developer switches), so a setting that ever sits on two pages stays distinct.
-                ForEach(items, id: \.rowID) { item in
-                    SettingsItemRow(item: item, page: page, model: model, selection: selection, onAction: perform) { id in
+                // Keyed by the row's own id, so rows that share a setting (one switch per speed) stay distinct.
+                ForEach(items.map { (id: model.rowId($0), item: $0) }, id: \.id) { entry in
+                    SettingsItemRow(item: entry.item, page: page, model: model, selection: selection, onAction: perform) { id in
                         // The list starts whole each time it opens.
                         model.pageOpened(id)
                         sheetPage = id

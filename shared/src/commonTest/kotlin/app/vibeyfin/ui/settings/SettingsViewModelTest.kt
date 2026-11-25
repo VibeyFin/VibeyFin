@@ -721,7 +721,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `the subtitle style offers opacity, bold and position, and five colours and four backgrounds`() = runTest {
+    fun `the subtitle style offers opacity and bold and position with five colours and four backgrounds`() = runTest {
         app.signedIn()
         app.profileSettings.setCaptionsFollowSystem(false)
         val viewModel = viewModel()

@@ -83,7 +83,7 @@ class PlayerSettingsTest {
     }
 
     @Test
-    fun `resetting the subtitle style also resets opacity, bold and position`() = runTest {
+    fun `resetting the subtitle style also resets opacity and bold and position`() = runTest {
         app.signedIn()
         val settings: ProfileSettings = app.profileSettings
         settings.setSubtitleOpacity(50)

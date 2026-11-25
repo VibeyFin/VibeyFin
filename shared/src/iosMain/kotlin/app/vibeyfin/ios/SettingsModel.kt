@@ -1,11 +1,14 @@
 package app.vibeyfin.ios
 
 import app.vibeyfin.ui.common.PinSheetControls
+import app.vibeyfin.ui.settings.SettingItem
 import app.vibeyfin.ui.settings.SettingKey
 import app.vibeyfin.ui.settings.SettingsPageId
 import app.vibeyfin.ui.settings.SettingsUiState
 import app.vibeyfin.ui.settings.SettingsViewModel
+import app.vibeyfin.ui.settings.ToggleItem
 import app.vibeyfin.ui.settings.firstSettablePage
+import app.vibeyfin.ui.settings.rowId
 
 /** The settings screen's [SettingsViewModel] as SwiftUI needs it. */
 class SettingsModel : PinSheetModel {
@@ -19,6 +22,10 @@ class SettingsModel : PinSheetModel {
 
     /** A developer flag's switch was flipped; [id] is the row's `devFlagId`. */
     fun onDevFlag(id: String, value: Boolean) = host.viewModel.onDevFlag(id, value)
+    fun onSwitch(item: ToggleItem, value: Boolean) = host.viewModel.onSwitch(item, value)
+
+    /** Tells a row from every other row of its page, also when several share a key. */
+    fun rowId(item: SettingItem): String = item.rowId
 
     fun onChoose(key: SettingKey, value: Int) = host.viewModel.onChoose(key, value)
 

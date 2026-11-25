@@ -19,6 +19,7 @@ extension PlayerView {
                     if hasStream && !isWaiting {
                         PlayerTransport(
                             isPlaying: controller.isPlaying,
+                            showsSkips: state?.seekButtons ?? true,
                             skipBackSeconds: Int(state?.skipBackSeconds ?? ProfileSettings.Companion.shared.DEFAULT_SKIP_BACK_SECONDS),
                             skipForwardSeconds: Int(state?.skipForwardSeconds ?? ProfileSettings.Companion.shared.DEFAULT_SKIP_FORWARD_SECONDS),
                             onSkipBack: { skip(.back) },
@@ -49,6 +50,7 @@ extension PlayerView {
             subtitle: state?.subtitle,
             badge: state?.badge,
             isPlaying: controller.isPlaying,
+            showsSkips: state?.seekButtons ?? true,
             skipBackSeconds: Int(state?.skipBackSeconds ?? ProfileSettings.Companion.shared.DEFAULT_SKIP_BACK_SECONDS),
             skipForwardSeconds: Int(state?.skipForwardSeconds ?? ProfileSettings.Companion.shared.DEFAULT_SKIP_FORWARD_SECONDS),
             speeds: state?.speeds.map { $0.floatValue } ?? [],
@@ -220,7 +222,8 @@ extension PlayerView {
                 controller.seek(to: seconds)
                 scheduleHide()
             },
-            trickplay: trickplayTiles
+            trickplay: trickplayTiles,
+            showsTotal: state?.showTotalTime ?? false
         )
     }
 

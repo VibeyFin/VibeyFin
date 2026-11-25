@@ -78,11 +78,13 @@ final class SettingsObservable: ObservableObject {
         return rootLinks().first { $0.target == first }?.key
     }
 
+    /// A switch row: one per option (a speed) goes by its code, the rest by their key.
     func toggle(_ item: ToggleItem, _ value: Bool) {
-        switch SettingsToggleRoute.of(devFlagId: item.devFlagId) {
-        case .devFlag(let id): model.onDevFlag(id: id, value: value)
-        case .setting: model.onToggle(key: item.key, value: value)
-        }
+        model.onSwitch(item: item, value: value)
+    }
+
+    func rowId(_ item: SettingItem) -> String {
+        model.rowId(item: item)
     }
 
     func choose(_ key: SettingKey, _ value: Int32) {

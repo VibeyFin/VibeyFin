@@ -5,6 +5,8 @@ import SwiftUI
 /// glyphs carry the number of seconds from the settings.
 struct PlayerTransport: View {
     let isPlaying: Bool
+    /// The skip buttons show beside Play; off, Play is alone.
+    var showsSkips: Bool = true
     let skipBackSeconds: Int
     let skipForwardSeconds: Int
     let onSkipBack: () -> Void
@@ -17,12 +19,16 @@ struct PlayerTransport: View {
 
     var body: some View {
         HStack(spacing: Space.s6) {
-            glassDisc(symbol: Self.symbol("gobackward", seconds: skipBackSeconds), font: .title2, diameter: skipDiameter, action: onSkipBack)
-                .accessibilityLabel(Strings.shared.skipBackLabel(seconds: Int32(skipBackSeconds)))
+            if showsSkips {
+                glassDisc(symbol: Self.symbol("gobackward", seconds: skipBackSeconds), font: .title2, diameter: skipDiameter, action: onSkipBack)
+                    .accessibilityLabel(Strings.shared.skipBackLabel(seconds: Int32(skipBackSeconds)))
+            }
             glassDisc(symbol: isPlaying ? "pause.fill" : "play.fill", font: .largeTitle, diameter: playDiameter, action: onTogglePlay)
                 .accessibilityLabel(isPlaying ? Strings.shared.pause : Strings.shared.play)
-            glassDisc(symbol: Self.symbol("goforward", seconds: skipForwardSeconds), font: .title2, diameter: skipDiameter, action: onSkipForward)
-                .accessibilityLabel(Strings.shared.skipForwardLabel(seconds: Int32(skipForwardSeconds)))
+            if showsSkips {
+                glassDisc(symbol: Self.symbol("goforward", seconds: skipForwardSeconds), font: .title2, diameter: skipDiameter, action: onSkipForward)
+                    .accessibilityLabel(Strings.shared.skipForwardLabel(seconds: Int32(skipForwardSeconds)))
+            }
         }
     }
 
