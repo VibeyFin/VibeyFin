@@ -11,7 +11,7 @@ class HomeLayoutTest {
         HomeLayout.MY_LIST,
         "latest:movies",
         "latest:shows",
-        HomeLayout.DISCOVER,
+        *HomeLayout.DISCOVER_ROWS.toTypedArray(),
         HomeLayout.GENRES,
     )
 
@@ -36,12 +36,12 @@ class HomeLayoutTest {
 
     @Test
     fun aNewLibrarySitsAfterTheRowThatComesBeforeItByDefault() {
-        val saved: List<HomeRowSetting> = listOf(HomeLayout.GENRES, HomeLayout.CONTINUE, "latest:movies", HomeLayout.MY_LIST, HomeLayout.REQUESTS, HomeLayout.DISCOVER)
+        val saved: List<HomeRowSetting> = listOf(HomeLayout.GENRES, HomeLayout.CONTINUE, "latest:movies", HomeLayout.MY_LIST, HomeLayout.REQUESTS, "discover")
             .map { HomeRowSetting(it) }
 
         val rows: List<String> = HomeLayout.arrange(saved, available).map { it.id }
 
-        assertEquals(listOf(HomeLayout.GENRES, HomeLayout.CONTINUE, "latest:movies", "latest:shows", HomeLayout.MY_LIST, HomeLayout.REQUESTS, HomeLayout.DISCOVER), rows)
+        assertEquals(listOf(HomeLayout.GENRES, HomeLayout.CONTINUE, "latest:movies", "latest:shows", HomeLayout.MY_LIST, HomeLayout.REQUESTS, *HomeLayout.DISCOVER_ROWS.toTypedArray()), rows)
     }
 
     @Test
@@ -49,6 +49,16 @@ class HomeLayoutTest {
         val saved: List<HomeRowSetting> = (available + "latest:gone").map { HomeRowSetting(it) }
 
         assertEquals(available, HomeLayout.arrange(saved, available).map { it.id })
+    }
+
+    @Test
+    fun anOldDiscoverRowBecomesSeerrsRowsInItsPlaceAndKeepsBeingHidden() {
+        val saved: List<HomeRowSetting> = listOf(HomeRowSetting(HomeLayout.GENRES), HomeRowSetting("discover", hidden = true), HomeRowSetting(HomeLayout.CONTINUE))
+
+        val rows: List<HomeRowSetting> = HomeLayout.arrange(saved, available)
+
+        assertEquals(listOf(HomeLayout.GENRES) + HomeLayout.DISCOVER_ROWS + HomeLayout.CONTINUE, rows.map { it.id }.take(6))
+        assertEquals(List(HomeLayout.DISCOVER_ROWS.size) { true }, rows.filter { it.id in HomeLayout.DISCOVER_ROWS }.map { it.hidden })
     }
 
     @Test
@@ -68,11 +78,11 @@ class HomeLayoutTest {
     @Test
     fun aMoveStepsOverRowsThatAreNotListed() {
         val rows: List<HomeRowSetting> = available.map { HomeRowSetting(it) }
-        val seerrRows: Set<String> = setOf(HomeLayout.REQUESTS, HomeLayout.DISCOVER)
+        val seerrRows: Set<String> = setOf(HomeLayout.REQUESTS) + HomeLayout.DISCOVER_ROWS
 
         val moved: List<String> = HomeLayout.move(rows, HomeLayout.GENRES, up = true, skip = seerrRows).map { it.id }
 
-        assertEquals(listOf(HomeLayout.CONTINUE, HomeLayout.REQUESTS, HomeLayout.MY_LIST, "latest:movies", HomeLayout.GENRES, HomeLayout.DISCOVER, "latest:shows"), moved)
+        assertEquals(listOf(HomeLayout.CONTINUE, HomeLayout.REQUESTS, HomeLayout.MY_LIST, "latest:movies", HomeLayout.GENRES, *HomeLayout.DISCOVER_ROWS.toTypedArray(), "latest:shows"), moved)
     }
 
     @Test
@@ -83,7 +93,7 @@ class HomeLayoutTest {
         val reordered: List<HomeRowSetting> = HomeLayout.reorder(rows, listed)
 
         assertEquals(
-            listOf(HomeLayout.GENRES, HomeLayout.REQUESTS, HomeLayout.CONTINUE, HomeLayout.MY_LIST, "latest:movies", HomeLayout.DISCOVER, "latest:shows"),
+            listOf(HomeLayout.GENRES, HomeLayout.REQUESTS, HomeLayout.CONTINUE, HomeLayout.MY_LIST, "latest:movies", *HomeLayout.DISCOVER_ROWS.toTypedArray(), "latest:shows"),
             reordered.map { it.id },
         )
         assertEquals(true, reordered.single { it.id == HomeLayout.MY_LIST }.hidden)

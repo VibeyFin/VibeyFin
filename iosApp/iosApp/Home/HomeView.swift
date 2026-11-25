@@ -171,8 +171,8 @@ struct HomeView: View {
             if let requests = seerr.state?.requests {
                 SeerrRowView(row: requests, onOpen: onOpenSeerr, onSeeAll: onMyRequests).transition(.opacity)
             }
-        } else if block is HomeBlockDiscover {
-            seerrDiscover
+        } else if let discover = block as? HomeBlockDiscover {
+            seerrDiscover(discover.kind)
         } else if block is HomeBlockPlaceholder {
             // Until the libraries are known two grey rows hold the place, so the rows that replace them don't push the rows below.
             RowPlaceholder()
@@ -200,9 +200,10 @@ struct HomeView: View {
         .transition(.opacity)
     }
 
-    private var seerrDiscover: some View {
-        ForEach(seerr.state?.discover ?? [], id: \.title) { row in
-            SeerrRowView(row: row, onOpen: onOpenSeerr, onSeeAll: { if let kind = row.kind { onSeerrSeeAll(kind) } })
+    @ViewBuilder
+    private func seerrDiscover(_ kind: SeerrListKind) -> some View {
+        if let row = seerr.state?.discover.first(where: { $0.kind == kind }) {
+            SeerrRowView(row: row, onOpen: onOpenSeerr, onSeeAll: { onSeerrSeeAll(kind) })
                 .transition(.opacity)
         }
     }

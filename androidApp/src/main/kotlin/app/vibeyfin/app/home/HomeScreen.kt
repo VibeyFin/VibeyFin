@@ -98,6 +98,7 @@ import app.vibeyfin.ui.home.SeeAll
 import app.vibeyfin.ui.seerr.SeerrHomeUiState
 import app.vibeyfin.ui.seerr.SeerrHomeViewModel
 import app.vibeyfin.ui.seerr.SeerrListKind
+import app.vibeyfin.ui.seerr.SeerrRow
 import org.koin.androidx.compose.koinViewModel
 import app.vibeyfin.ui.home.ContinueCard as ContinueCardState
 
@@ -432,19 +433,17 @@ private fun Content(
                         MediaRowSection(block.row, margin, onOpen, onSeeAll, onRetry = { onRetryRow(block.row.id) })
                     }
 
-                    HomeBlock.Discover -> seerrDiscover(seerr, margin, onOpenSeerr, onSeerrSeeAll)
+                    is HomeBlock.Discover -> seerrDiscover(seerr, block.kind, margin, onOpenSeerr, onSeerrSeeAll)
                 }
             }
         }
     }
 }
 
-private fun LazyGridScope.seerrDiscover(seerr: SeerrHomeUiState, margin: Dp, onOpen: (SeerrTitle) -> Unit, onSeeAll: (SeerrListKind) -> Unit) {
-    seerr.discover.forEach { row ->
-        val kind = row.kind ?: return@forEach
+private fun LazyGridScope.seerrDiscover(seerr: SeerrHomeUiState, kind: SeerrListKind, margin: Dp, onOpen: (SeerrTitle) -> Unit, onSeeAll: (SeerrListKind) -> Unit) {
+    val row: SeerrRow = seerr.discover.firstOrNull { it.kind == kind } ?: return
 
-        fullWidth(key = "seerr-${kind.name}", contentType = SEERR_ROW) { SeerrRowSection(row, margin, onOpen, onSeeAll = { onSeeAll(kind) }) }
-    }
+    fullWidth(key = "seerr-${kind.name}", contentType = SEERR_ROW) { SeerrRowSection(row, margin, onOpen, onSeeAll = { onSeeAll(kind) }) }
 }
 
 private fun LazyGridScope.fullWidth(key: String, animate: Boolean = true, contentType: String = key, content: @Composable () -> Unit) {

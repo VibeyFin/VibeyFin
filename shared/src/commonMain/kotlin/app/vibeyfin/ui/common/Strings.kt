@@ -906,7 +906,6 @@ object Strings {
     val homeRowsTitle: String get() = text("home_rows_title")
     val homeRowsFooter: String get() = text("home_rows_footer")
     val homeRowsRequests: String get() = text("home_rows_requests")
-    val homeRowsDiscover: String get() = text("home_rows_discover")
     val homeRowsGenres: String get() = text("home_rows_genres")
     val homeRowsMoveUp: String get() = text("home_rows_move_up")
     val homeRowsMoveDown: String get() = text("home_rows_move_down")

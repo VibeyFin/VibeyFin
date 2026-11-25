@@ -169,7 +169,7 @@ class HomeRowsViewModelTest {
         val state = viewModel().uiState.first { it.rows.size == 7 && it.rows.none { row -> row.loading } }
 
         assertEquals(
-            listOf(HomeLayout.CONTINUE, HomeLayout.REQUESTS, "latest:lib-m", "latest:lib-s", HomeLayout.DISCOVER, "genre:g-drama", "genre:g-thriller", "genre:g-action", "genre:g-comedy", "genre:g-scifi"),
+            listOf(HomeLayout.CONTINUE, HomeLayout.REQUESTS, "latest:lib-m", "latest:lib-s", *HomeLayout.DISCOVER_ROWS.toTypedArray(), "genre:g-drama", "genre:g-thriller", "genre:g-action", "genre:g-comedy", "genre:g-scifi"),
             state.layout.keys(),
         )
     }
@@ -191,7 +191,7 @@ class HomeRowsViewModelTest {
 
         // Recently added in Movies wasn't arranged, so it sits after My List, the row before it by default.
         assertEquals(
-            listOf("genre:g-drama", "genre:g-thriller", "genre:g-action", HomeLayout.MY_LIST, "latest:lib-m", HomeLayout.REQUESTS, HomeLayout.DISCOVER),
+            listOf("genre:g-drama", "genre:g-thriller", "genre:g-action", HomeLayout.MY_LIST, "latest:lib-m", HomeLayout.REQUESTS, *HomeLayout.DISCOVER_ROWS.toTypedArray()),
             state.layout.keys(),
         )
     }

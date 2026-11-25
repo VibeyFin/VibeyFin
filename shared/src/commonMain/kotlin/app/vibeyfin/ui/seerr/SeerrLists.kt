@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.vibeyfin.data.api.ApiError
 import app.vibeyfin.data.api.ApiResult
 import app.vibeyfin.domain.DiscoverList
+import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrRepository
 import app.vibeyfin.domain.SeerrState
@@ -67,6 +68,15 @@ data class SeerrHomeUiState(
     /** Trending, Popular movies, Popular shows, Coming soon: after the library's rows, before the genre rows. Only visible rows. */
     val discover: List<SeerrRow> = emptyList(),
 )
+
+/** The id of this list's row in Home's layout. */
+val SeerrListKind.homeRowId: String
+    get() = when (this) {
+        SeerrListKind.Trending -> HomeLayout.TRENDING
+        SeerrListKind.PopularMovies -> HomeLayout.POPULAR_MOVIES
+        SeerrListKind.PopularShows -> HomeLayout.POPULAR_SHOWS
+        SeerrListKind.ComingSoon -> HomeLayout.COMING_SOON
+    }
 
 internal fun SeerrListKind.title(): String = when (this) {
     SeerrListKind.Trending -> Strings.seerrTrending

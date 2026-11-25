@@ -9,20 +9,32 @@ data class HomeRowSetting(val id: String, val hidden: Boolean = false, val name:
 
 /**
  * The order of Home's rows, stored per profile as JSON. Rows are known by id: Continue watching, Seerr's own requests, My List,
- * "latest:<library id>" for each library's Recently added, Seerr's discover rows, and the genre rows as one block.
+ * "latest:<library id>" for each library's Recently added, each of Seerr's discover rows, and the genre rows as one block.
  */
 object HomeLayout {
     const val CONTINUE: String = "continue"
     const val REQUESTS: String = "requests"
     const val MY_LIST: String = "mylist"
-    const val DISCOVER: String = "discover"
+    const val TRENDING: String = "discover:trending"
+    const val POPULAR_MOVIES: String = "discover:popular-movies"
+    const val POPULAR_SHOWS: String = "discover:popular-shows"
+    const val COMING_SOON: String = "discover:coming-soon"
     const val GENRES: String = "genres"
+
+    /** Seerr's discover rows, in today's order. */
+    val DISCOVER_ROWS: List<String> = listOf(TRENDING, POPULAR_MOVIES, POPULAR_SHOWS, COMING_SOON)
+
+    /** Every row that shows only with Seerr set up. */
+    val SEERR_ROWS: Set<String> = setOf(REQUESTS) + DISCOVER_ROWS
+
+    // Before Seerr's discover rows were rows of their own they were one, saved under this id
+    private const val OLD_DISCOVER: String = "discover"
 
     /** The id of a library's Recently added row. */
     fun latest(libraryId: String): String = "latest:$libraryId"
 
-    /** Today's order around the libraries' rows: [CONTINUE], [REQUESTS], [MY_LIST], the libraries, [DISCOVER], [GENRES]. */
-    fun defaultOrder(libraryRowIds: List<String>): List<String> = listOf(CONTINUE, REQUESTS, MY_LIST) + libraryRowIds + listOf(DISCOVER, GENRES)
+    /** Today's order around the libraries' rows: [CONTINUE], [REQUESTS], [MY_LIST], the libraries, [DISCOVER_ROWS], [GENRES]. */
+    fun defaultOrder(libraryRowIds: List<String>): List<String> = listOf(CONTINUE, REQUESTS, MY_LIST) + libraryRowIds + DISCOVER_ROWS + GENRES
 
     private val json: Json = Json { ignoreUnknownKeys = true }
 
@@ -36,7 +48,7 @@ object HomeLayout {
      * that comes before it by default; a saved row no longer available is dropped.
      */
     fun arrange(saved: List<HomeRowSetting>, available: List<String>): List<HomeRowSetting> {
-        val arranged: MutableList<HomeRowSetting> = saved.filter { it.id in available }.distinctBy { it.id }.toMutableList()
+        val arranged: MutableList<HomeRowSetting> = saved.flatMap(::splitOldDiscover).filter { it.id in available }.distinctBy { it.id }.toMutableList()
 
         available.forEachIndexed { index, id ->
             if (arranged.none { it.id == id }) {
@@ -48,6 +60,8 @@ object HomeLayout {
 
         return arranged
     }
+
+    private fun splitOldDiscover(row: HomeRowSetting): List<HomeRowSetting> = if (row.id == OLD_DISCOVER) DISCOVER_ROWS.map { HomeRowSetting(it, hidden = row.hidden) } else listOf(row)
 
     /**
      * [rows] with [id] swapped with the nearest row above ([up]) or below it that is not in [skip] (rows the editor doesn't list, such as

@@ -439,7 +439,7 @@ class SettingsViewModel(
 
     /** Moves Home's row [id] one place up or down on the Home rows page. */
     fun onMoveHomeRow(id: String, up: Boolean) = editHomeRows { rows ->
-        val unlisted: Set<String> = if (uiState.value.homeRows.none { it.id == HomeLayout.DISCOVER }) setOf(HomeLayout.REQUESTS, HomeLayout.DISCOVER) else emptySet()
+        val unlisted: Set<String> = if (uiState.value.homeRows.none { it.id in HomeLayout.SEERR_ROWS }) HomeLayout.SEERR_ROWS else emptySet()
 
         HomeLayout.move(rows, id, up, unlisted)
     }

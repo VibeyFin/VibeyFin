@@ -5,6 +5,9 @@ import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.ui.common.Strings
+import app.vibeyfin.ui.seerr.SeerrListKind
+import app.vibeyfin.ui.seerr.homeRowId
+import app.vibeyfin.ui.seerr.title
 
 /** Home's settings beyond the row counts, as stored; each has today's Home as its default. */
 data class HomeSettingsValues(
@@ -38,14 +41,14 @@ data class HomeRowEntry(
  * Seerr's rows are left out while the profile has no Seerr ([seerr]).
  */
 fun homeRowEntries(arranged: List<HomeRowSetting>, libraries: Map<String, String>, seerr: Boolean): List<HomeRowEntry> {
-    val listed: List<HomeRowSetting> = arranged.filter { seerr || (it.id != HomeLayout.REQUESTS && it.id != HomeLayout.DISCOVER) }
+    val listed: List<HomeRowSetting> = arranged.filter { seerr || it.id !in HomeLayout.SEERR_ROWS }
 
     return listed.mapIndexed { index, row ->
         val default: String = when (row.id) {
             HomeLayout.CONTINUE -> Strings.continueWatching
             HomeLayout.REQUESTS -> Strings.homeRowsRequests
             HomeLayout.MY_LIST -> Strings.myList
-            HomeLayout.DISCOVER -> Strings.homeRowsDiscover
+            in HomeLayout.DISCOVER_ROWS -> SeerrListKind.entries.first { it.homeRowId == row.id }.title()
             HomeLayout.GENRES -> Strings.homeRowsGenres
             else -> libraries[row.id]?.let { Strings.recentlyAddedIn(it) } ?: Strings.recentlyAdded
         }

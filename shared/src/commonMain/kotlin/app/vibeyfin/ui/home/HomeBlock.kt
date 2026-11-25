@@ -4,6 +4,8 @@ import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.ui.common.Strings
+import app.vibeyfin.ui.seerr.SeerrListKind
+import app.vibeyfin.ui.seerr.homeRowId
 
 /** One part of Home under the hero, in the order the profile arranged them: the screens draw [HomeUiState.layout] top to bottom. */
 sealed interface HomeBlock {
@@ -20,9 +22,9 @@ sealed interface HomeBlock {
         override val key: String get() = HomeLayout.REQUESTS
     }
 
-    /** Seerr's discover rows, when Seerr is set up; the screen draws them from Seerr's own state. */
-    data object Discover : HomeBlock {
-        override val key: String get() = HomeLayout.DISCOVER
+    /** One of Seerr's discover rows, when Seerr is set up; the screen draws it from Seerr's own state. */
+    data class Discover(val kind: SeerrListKind) : HomeBlock {
+        override val key: String get() = kind.homeRowId
     }
 
     data class Row(val row: MediaRow) : HomeBlock {
@@ -46,7 +48,7 @@ internal fun homeBlocks(arranged: List<HomeRowSetting>, rows: List<MediaRow>, lo
         when (setting.id) {
             HomeLayout.CONTINUE -> listOf(HomeBlock.ContinueWatching(setting.name ?: Strings.continueWatching))
             HomeLayout.REQUESTS -> listOf(HomeBlock.Requests)
-            HomeLayout.DISCOVER -> listOf(HomeBlock.Discover)
+            in HomeLayout.DISCOVER_ROWS -> SeerrListKind.entries.filter { it.homeRowId == setting.id }.map { HomeBlock.Discover(it) }
             HomeLayout.GENRES -> rows.filter { it.seeAll is SeeAll.Genre }.map { HomeBlock.Row(it) }
             HomeLayout.MY_LIST -> if (placeholder) listOf(HomeBlock.Placeholder) else named(rows, setting)
             else -> named(rows, setting)
