@@ -44,6 +44,7 @@ import app.vibeyfin.ui.item.seasonIndex
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,6 +64,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlin.random.Random
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -165,6 +167,9 @@ sealed interface HeroNav {
 private const val HERO_CANDIDATES = 40
 private const val MILLIS_PER_SECOND = 1_000L
 
+// Back online, Home is read again at once and then after each of these, until the server answers.
+private val BACK_ONLINE_WAITS: List<Duration> = listOf(1.seconds, 2.seconds, 4.seconds, 8.seconds)
+
 // How many genre rows load from the server at the same time; the rest wait their turn, top to bottom.
 private const val GENRE_ROWS_AT_ONCE = 4
 
@@ -253,6 +258,8 @@ class HomeViewModel(
     auth: AuthRepository,
     private val downloads: DownloadRepository,
     offline: OfflineMode,
+    /** How long to wait between tries at reading Home again once the app is back online; the server may not answer at once. */
+    private val backOnlineWaits: List<Duration> = BACK_ONLINE_WAITS,
 ) : ViewModel(),
     PinSheetControls,
     RemovalControls {
@@ -446,9 +453,10 @@ class HomeViewModel(
                 }
             }
         }
-        // Back online after being offline: everything is read again, as a pull to refresh would.
+        // Back online after being offline: everything is read again, and again until the server answers, since a network that has just
+        // come back often can't reach it yet.
         viewModelScope.launch {
-            offline.isOffline.drop(1).distinctUntilChanged().filter { !it }.collect { onRefresh() }
+            offline.isOffline.drop(1).distinctUntilChanged().filter { !it }.collectLatest { reloadUntilAnswered() }
         }
         // What was watched changed (a play session ended, something was marked): bring the row up to date.
         viewModelScope.launch {
@@ -624,19 +632,30 @@ class HomeViewModel(
         refresh = viewModelScope.launch {
             refreshing.value = true
             try {
-                // Continue watching is asked first; the rest follow at once.
-                coroutineScope {
-                    launch { loadContinue(first = false) }
-                    launch {
-                        loadLibraries(quiet = true)
-                        loadLatestRows(quiet = true)
-                    }
-                    launch { loadGenreRows(quiet = true) }
-                    launch { loadMyList(quiet = true) }
-                }
+                reload()
             } finally {
                 refreshing.value = false
             }
+        }
+    }
+
+    // Reads everything again, keeping what is on screen where a read fails; true when the server answered Continue watching.
+    private suspend fun reload(): Boolean = coroutineScope {
+        // Continue watching is asked first; the rest follow at once.
+        val answered = async { loadContinue(first = false) }
+        launch {
+            loadLibraries(quiet = true)
+            loadLatestRows(quiet = true)
+        }
+        launch { loadGenreRows(quiet = true) }
+        launch { loadMyList(quiet = true) }
+        answered.await()
+    }
+
+    private suspend fun reloadUntilAnswered() {
+        for (wait in backOnlineWaits) {
+            if (connection.state.value is ConnectionState.Connected && reload()) return
+            delay(wait)
         }
     }
 
@@ -657,7 +676,8 @@ class HomeViewModel(
 
     // [first] puts the skeleton up (a new session, or "Try again"); otherwise the cards on screen stay
     // until the answer replaces them, and a failure leaves them as they were.
-    private suspend fun loadContinue(first: Boolean) {
+    // True when the server answered.
+    private suspend fun loadContinue(first: Boolean): Boolean {
         if (first) continueRow.value = ContinueSource(loading = true)
         val result = watch.continueWatching()
         continueLoadedAt = clock.now()
@@ -666,6 +686,7 @@ class HomeViewModel(
             is ApiResult.Success -> continueRow.value = ContinueSource(items = result.value)
             is ApiResult.Failure -> if (first) continueRow.value = ContinueSource(error = result.error)
         }
+        return result is ApiResult.Success
     }
 
     private suspend fun loadLibraries(quiet: Boolean = false) {

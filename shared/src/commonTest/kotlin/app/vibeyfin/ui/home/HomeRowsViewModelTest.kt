@@ -6,6 +6,7 @@ import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
+import app.vibeyfin.testing.ConnectionRefused
 import app.vibeyfin.testing.FakeServer
 import app.vibeyfin.testing.Reply
 import app.vibeyfin.testing.TestApp
@@ -32,6 +33,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 
 /** Home's rows between Continue watching and My media: Recently added per library, then a few genres. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -202,6 +204,28 @@ class HomeRowsViewModelTest {
         val state = viewModel().uiState.first { it.layout.isNotEmpty() }
 
         assertEquals("Pick up", (state.layout.first() as HomeBlock.ContinueWatching).title)
+    }
+
+    @Test
+    fun comingBackOnlineKeepsTryingUntilTheServerAnswers() = runTest {
+        val server = server()
+        val viewModel = viewModels.track(
+            HomeViewModel(
+                app.connection, app.library, app.watch, app.watchChanges, app.clock, app.profileSettings, app.searchHistory, app.pins, app.auth,
+                app.downloadRepository, app.offline, backOnlineWaits = List(4) { Duration.ZERO },
+            ),
+        )
+        viewModel.rowsLoaded(7)
+        app.offline.setManual(true)
+        var calls = 0
+        server.on("GET", "/UserItems/Resume") {
+            if (++calls <= 2) throw ConnectionRefused() else Reply.json(itemsJson(itemJson("r1", "Resumed", positionTicks = 600_000_000, runtimeTicks = 6_000_000_000)))
+        }
+
+        app.offline.setManual(false)
+
+        assertEquals(listOf("Resumed"), viewModel.uiState.first { it.continueRow.cards.isNotEmpty() }.continueRow.cards.map { it.title })
+        assertEquals(3, calls)
     }
 
     @Test
