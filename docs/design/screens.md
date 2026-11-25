@@ -461,7 +461,7 @@ the left, the chosen page on the right.
 - iPad: `NavigationSplitView`, the root as an inset grouped sidebar list with the system selection, the page in
   the detail column with its own title; the back chevron is in the sidebar only.
 - Android: a plain two-column layout at the existing 600dp breakpoint (not `material3-adaptive`), the selected
-  row in an `spark-soft` pill.
+  row filled edge to edge in `spark-soft` (no pill).
 - At compact width (Split View, a folded device) it collapses to the phone's push navigation.
 
 ## Sign-in

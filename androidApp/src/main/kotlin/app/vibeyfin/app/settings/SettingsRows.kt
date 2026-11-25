@@ -187,21 +187,19 @@ fun ChoiceRow(item: ChoiceItem, onChoose: (Int) -> Unit) {
 /** One option of an inline checklist. */
 @Composable
 fun ChecklistRow(option: SettingOption, selected: Boolean, onClick: () -> Unit) {
-    Box(Modifier.padding(horizontal = VibeyFinTokens.Space.s2, vertical = VibeyFinTokens.Space.s1)) {
-        Text(
-            text = option.label,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else null,
-            color = if (selected) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = VibeyFinTokens.Size.touch)
-                .clip(CircleShape)
-                .background(if (selected) VibeyFinTokens.Colors.sparkSoft else Color.Transparent)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .padding(horizontal = VibeyFinTokens.Space.s4, vertical = VibeyFinTokens.Space.s3),
-        )
-    }
+    // The chosen option is filled edge to edge, like a selected row
+    Text(
+        text = option.label,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = if (selected) FontWeight.SemiBold else null,
+        color = if (selected) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = VibeyFinTokens.Size.touch + VibeyFinTokens.Space.s2)
+            .background(if (selected) VibeyFinTokens.Colors.sparkSoft else Color.Transparent)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = VibeyFinTokens.Space.s4, vertical = VibeyFinTokens.Space.s3),
+    )
 }
 
 /** [selected] is for the tablet's list pane: the open page. Null (the phone) marks none. */
@@ -223,14 +221,12 @@ fun LinkRow(item: LinkItem, selected: Boolean? = null, onOpen: () -> Unit) {
     if (selected == null) {
         content(Modifier.dimmedUnless(item.enabled).clickable(enabled = item.enabled, role = Role.Button, onClick = onOpen))
     } else {
-        Box(Modifier.padding(horizontal = VibeyFinTokens.Space.s2, vertical = VibeyFinTokens.Space.s1)) {
-            content(
-                Modifier
-                    .clip(CircleShape)
-                    .background(if (selected) VibeyFinTokens.Colors.sparkSoft else Color.Transparent)
-                    .selectable(selected = selected, role = Role.Button, onClick = onOpen),
-            )
-        }
+        // The selected row is filled edge to edge; the card's rounded corners clip it at the top and bottom of the group
+        content(
+            Modifier
+                .background(if (selected) VibeyFinTokens.Colors.sparkSoft else Color.Transparent)
+                .selectable(selected = selected, role = Role.Button, onClick = onOpen),
+        )
     }
 }
 
