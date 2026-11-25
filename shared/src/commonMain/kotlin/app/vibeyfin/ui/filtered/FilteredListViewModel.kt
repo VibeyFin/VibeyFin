@@ -171,6 +171,9 @@ class FilteredListViewModel(
     // How the page opens and what Clear puts back: the Library tab opens on the first shown library while any is hidden
     private var opening = FilterSet()
     private var hiddenLibraries: Set<String> = emptySet()
+
+    // What each shown library of films and shows holds, by id: the Movies and Shows buttons offer only kinds the page can show
+    private val libraryKinds = MutableStateFlow<Map<String, Set<TypeFilter>>>(emptyMap())
     private val openSheet = MutableStateFlow<OpenSheet?>(null)
     private var genres: List<FilterOption>? = null
     private var choices: FilterChoices? = null
@@ -190,13 +193,14 @@ class FilteredListViewModel(
         content.copy(message = failure?.let { LoadMessages.forError(it) }, emptyText = listEmptyText(filters))
     }
 
-    val uiState: StateFlow<FilteredListUiState> = combine(listState, filters, openSheet, connection.sessionEnded(), Texts.language) { list, filters, open, exit, _ ->
+    val uiState: StateFlow<FilteredListUiState> = combine(listState, combine(filters, libraryKinds, ::Pair), openSheet, connection.sessionEnded(), Texts.language) { list, (filters, _), open, exit, _ ->
         FilteredListUiState(list.copy(exit = exit), chipsFor(filters), open?.let { sheetFor(it, filters) })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FilteredListUiState(chips = chipsFor(filters.value)))
 
     init {
         viewModelScope.launch {
             hiddenLibraries = profileSettings.hiddenLibraryIds.first().orEmpty()
+            if (filter.offersTypeFilter) libraryKinds.value = shownLibraryKinds()
             opening = openingFilters()
             filters.value = opening
             loadFirstPage()
@@ -490,8 +494,12 @@ class FilteredListViewModel(
         val count = set.filtersSheetCount() - if (opening.library != null && set.library == opening.library) 1 else 0
 
         if (filter.offersTypeFilter) {
-            add(ListChip(ListChipKind.Movies, Strings.filterMovies, active = set.type == TypeFilter.Movies))
-            add(ListChip(ListChipKind.Shows, Strings.filterShows, active = set.type == TypeFilter.Shows))
+            val kinds: Set<TypeFilter> = offeredKinds(set)
+            // A choice between the two only where the page holds both; a button already on stays, so it can be turned off
+            val both: Boolean = TypeFilter.Movies in kinds && TypeFilter.Shows in kinds
+
+            if (both || set.type == TypeFilter.Movies) add(ListChip(ListChipKind.Movies, Strings.filterMovies, active = set.type == TypeFilter.Movies))
+            if (both || set.type == TypeFilter.Shows) add(ListChip(ListChipKind.Shows, Strings.filterShows, active = set.type == TypeFilter.Shows))
             if (filter.offersCollections) add(ListChip(ListChipKind.Collections, Strings.searchCollections, active = set.type == TypeFilter.Collections))
         }
         add(ListChip(ListChipKind.Sort, Strings.sortChip(sortLabel(sort)), active = set.sort != null || set.order != null))
@@ -655,6 +663,24 @@ class FilteredListViewModel(
 
     private fun listEmptyText(set: FilterSet): String = if (set != opening) Strings.nothingMatchesFilters else Strings.emptyFolder
 
+    // The kinds the page's library holds, or every shown library's; both until the libraries are read
+    private fun offeredKinds(set: FilterSet): Set<TypeFilter> {
+        val kinds: Map<String, Set<TypeFilter>> = libraryKinds.value
+        val held: Set<TypeFilter> = set.library?.let { kinds[it.id] } ?: kinds.values.flatten().toSet()
+
+        return held.ifEmpty { setOf(TypeFilter.Movies, TypeFilter.Shows) }
+    }
+
+    private suspend fun shownLibraryKinds(): Map<String, Set<TypeFilter>> = library.libraries().valueOrNull().orEmpty()
+        .filter { it.holdsVideo && it.collectionType != BOXSETS && it.id !in hiddenLibraries }
+        .associate { lib ->
+            lib.id to when (lib.collectionType) {
+                MOVIES -> setOf(TypeFilter.Movies)
+                TV_SHOWS -> setOf(TypeFilter.Shows)
+                else -> setOf(TypeFilter.Movies, TypeFilter.Shows)
+            }
+        }
+
     private suspend fun openingFilters(): FilterSet {
         if (filter != HomeFilter.Library || hiddenLibraries.isEmpty()) return FilterSet()
 
@@ -713,6 +739,10 @@ class FilteredListViewModel(
 }
 
 private fun FilterOption.row(selected: Boolean): ListSheetRow = ListSheetRow(id, name, count?.let { Formats.current.integer(it.toLong()) }, selected)
+
+private const val BOXSETS = "boxsets"
+private const val MOVIES = "movies"
+private const val TV_SHOWS = "tvshows"
 
 private fun List<FilterOption>.named(id: String): NamedValue? = firstOrNull { it.id == id }?.let { NamedValue(it.id, it.name) }
 
