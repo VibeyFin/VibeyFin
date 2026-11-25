@@ -546,7 +546,10 @@ class PlaybackViewModel(
     private fun collectPlayerSettings() {
         viewModelScope.launch {
             profileSettings.offeredSpeeds.collect { value ->
-                content.update { it.copy(speeds = speedsFor(value ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)) }
+                val speeds: List<Float> = speedsFor(value ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)
+
+                // A speed taken off the menu while it plays goes back to 1x, so the menu always ticks one
+                content.update { it.copy(speeds = speeds, speed = if (it.speed in speeds) it.speed else 1f) }
             }
         }
         viewModelScope.launch {
@@ -591,7 +594,12 @@ class PlaybackViewModel(
         viewModelScope.launch {
             profileSettings.scrubPreviews.collect { on ->
                 scrubPreviews = on ?: true
-                if (!scrubPreviews) content.update { if (it.trickplay == null) it else it.copy(trickplay = null) }
+                if (scrubPreviews) {
+                    plan?.mediaSourceId?.let(::loadTrickplay)
+                } else {
+                    trickplayFor = null
+                    content.update { if (it.trickplay == null) it else it.copy(trickplay = null) }
+                }
             }
         }
     }

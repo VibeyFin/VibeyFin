@@ -385,8 +385,8 @@ class SettingsViewModel(
      * default back to 1x, so playback never starts at a speed the menu doesn't offer. Other keys are ignored.
      */
     fun onToggleOption(key: SettingKey, code: String, value: Boolean) {
-        if (key != SettingKey.SpeedOption) return
-        val percent: Int = code.toIntOrNull() ?: return
+        val percent: Int = code.toIntOrNull()?.takeIf { key == SettingKey.SpeedOption } ?: return
+
         viewModelScope.launch {
             val offered: List<Int> = ProfileSettings.offeredSpeeds(profileSettings.offeredSpeeds.first() ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)
             val changed: List<Int> = if (value) offered + percent else offered - percent

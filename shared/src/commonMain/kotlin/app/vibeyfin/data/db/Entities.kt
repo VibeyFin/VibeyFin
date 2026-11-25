@@ -5,6 +5,7 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.ThemeIds
 
 // Times are epoch milliseconds. Deleting a server cascades to its addresses, accounts and settings.
@@ -199,7 +200,7 @@ class AccountSettingsEntity(
     val defaultSpeedPercent: Int = 100,
     /** The speeds the player's menu offers, as percents joined by commas; 100 is always one. */
     @ColumnInfo(defaultValue = "50,75,100,125,150,200")
-    val offeredSpeeds: String = "50,75,100,125,150,200",
+    val offeredSpeeds: String = ProfileSettings.DEFAULT_OFFERED_SPEEDS,
     /** How the player seeks besides the scrubber, one of SEEK_CONTROLS_CHOICES. */
     @ColumnInfo(defaultValue = "0")
     val seekControls: Int = 0,

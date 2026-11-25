@@ -2652,6 +2652,31 @@ class PlaybackViewModelTest {
     }
 
     @Test
+    fun `scrub previews turned off and on again come back while the same stream plays`() = runTest {
+        server(item = withTrickplay(itemJson("m1", "Heat", year = 1995), "ms-1"))
+        val vm = viewModel()
+        vm.uiState.first { it.trickplay != null }
+
+        app.profileSettings.setScrubPreviews(false)
+        vm.uiState.first { it.trickplay == null }
+        app.profileSettings.setScrubPreviews(true)
+
+        assertEquals("ms-1", assertNotNull(vm.uiState.first { it.trickplay != null }.trickplay).mediaSourceId)
+    }
+
+    @Test
+    fun `turning off the speed that plays goes back to 1x`() = runTest {
+        server()
+        val vm = viewModel()
+        vm.uiState.first { it.stream != null }
+        vm.onSelectSpeed(1.5f)
+
+        app.profileSettings.setOfferedSpeeds("50,100,200")
+
+        assertEquals(1f, vm.uiState.first { 1.5f !in it.speeds }.speed)
+    }
+
+    @Test
     fun `the player's look follows the profile`() = runTest {
         server()
         val settings = app.profileSettings
