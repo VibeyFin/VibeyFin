@@ -120,9 +120,9 @@ class AccountSettingsEntity(
     /** Whether Home features anything above Continue watching; off, [homeHeroItems] is kept for when it is switched on again. */
     @ColumnInfo(defaultValue = "1")
     val showHomeHero: Boolean = true,
-    /** How many items the hero features while [showHomeHero] is on: 1 to 5, a carousel from 2. */
+    /** How many items the hero features while [showHomeHero] is on: 1 to 5, a carousel from 2. A profile from before keeps its one. */
     @ColumnInfo(defaultValue = "1")
-    val homeHeroItems: Int = 1,
+    val homeHeroItems: Int = NEW_PROFILE_HERO_ITEMS,
     /** Whether Home's Recently added and genre rows, and More like this, include what the profile has watched. */
     @ColumnInfo(defaultValue = "1")
     val showWatchedInRows: Boolean = true,
@@ -265,7 +265,7 @@ class AccountSettingsEntity(
     val showCommunityRating: Boolean = true,
     /** Whether a title shows its critics' score. */
     @ColumnInfo(defaultValue = "0")
-    val showCriticRating: Boolean = false,
+    val showCriticRating: Boolean = true,
     /** Whether a title shows its age rating. */
     @ColumnInfo(defaultValue = "1")
     val showAgeRating: Boolean = true,
@@ -305,6 +305,8 @@ data class NotifiableProfile(val serverId: String, val userId: String, val name:
 
 /** Home's genre rows for a profile that has never chosen: the top five, so Home stays a sensible length on a big library. */
 const val NEW_PROFILE_HOME_GENRE_ROWS = 5
+
+const val NEW_PROFILE_HERO_ITEMS = 3
 
 /** [PendingReportEntity.kind] of a play session whose `Stopped` the server may not have heard yet. */
 const val PENDING_STOPPED = "stopped"

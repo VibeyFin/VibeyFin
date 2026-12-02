@@ -368,7 +368,7 @@ object ProfileSettingDefinitions {
     )
 
     val ShowCriticRating = ProfileSetting(
-        default = false,
+        default = true,
         read = { dao, a -> dao.observeShowCriticRating(a.serverId, a.userId) },
         write = { dao, a, v -> dao.setShowCriticRating(a.serverId, a.userId, v) },
     )

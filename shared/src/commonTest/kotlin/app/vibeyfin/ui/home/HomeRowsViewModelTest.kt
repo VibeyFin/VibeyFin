@@ -703,6 +703,7 @@ class HomeRowsViewModelTest {
     @Test
     fun aNewNumberInSettingsPicksAgainForIt() = runTest {
         threeHeroServer()
+        app.profileSettings.setHomeHeroItems(1)
         val viewModel = viewModel()
         assertEquals(1, viewModel.uiState.first { it.heroes.isNotEmpty() }.heroes.size)
 

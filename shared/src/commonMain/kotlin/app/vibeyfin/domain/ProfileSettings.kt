@@ -415,7 +415,7 @@ class ProfileSettings(
         const val HOME_GENRES_NONE = -1
 
         /** The Home hero features one item, as before it could feature more. */
-        const val DEFAULT_HOME_HERO_ITEMS = 1
+        const val DEFAULT_HOME_HERO_ITEMS = 3
 
         /** How many items the Home hero features, in the order the setting lists them; 0 is off, 2 and up a carousel. */
         val HOME_HERO_CHOICES = listOf(0, 1, 2, 3, 4, 5)

@@ -8,7 +8,7 @@ import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.ui.common.Strings
 
 /** Which ratings a title shows, as the profile chose; today's are the age rating and the community rating. */
-data class ShownRatings(val community: Boolean = true, val critic: Boolean = false, val age: Boolean = true)
+data class ShownRatings(val community: Boolean = true, val critic: Boolean = true, val age: Boolean = true)
 
 /** The short facts under a title, in reading order: "S1 E3", year, age rating, runtime, rating, critics' score. */
 internal fun MediaItem.facts(ratings: ShownRatings = ShownRatings()): List<String> = listOfNotNull(

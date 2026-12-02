@@ -351,13 +351,13 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `the home hero features one title until the profile picks another number`() = runTest {
+    fun `the home hero features three titles until the profile picks another number`() = runTest {
         app.signedIn()
         val viewModel = viewModel()
-        assertEquals(1, viewModel.uiState.first { it.hasProfile }.value(SettingKey.HomeHeroItems))
+        assertEquals(3, viewModel.uiState.first { it.hasProfile }.value(SettingKey.HomeHeroItems))
 
-        viewModel.onChoose(SettingKey.HomeHeroItems, 3)
-        assertEquals(3, viewModel.uiState.first { it.value(SettingKey.HomeHeroItems) == 3 }.value(SettingKey.HomeHeroItems))
+        viewModel.onChoose(SettingKey.HomeHeroItems, 1)
+        assertEquals(1, viewModel.uiState.first { it.value(SettingKey.HomeHeroItems) == 1 }.value(SettingKey.HomeHeroItems))
         viewModel.onChoose(SettingKey.HomeHeroItems, 0)
         assertEquals(0, viewModel.uiState.first { it.value(SettingKey.HomeHeroItems) == 0 }.value(SettingKey.HomeHeroItems))
     }
@@ -380,7 +380,7 @@ class SettingsViewModelTest {
         viewModel.uiState.first { it.hasProfile }
         for (invalid in listOf(-1, 6, 10)) {
             viewModel.onChoose(SettingKey.HomeHeroItems, invalid)
-            assertEquals(1, app.profileSettings.homeHeroItems.first())
+            assertEquals(ProfileSettings.DEFAULT_HOME_HERO_ITEMS, app.profileSettings.homeHeroItems.first())
         }
     }
 
@@ -922,6 +922,7 @@ class SettingsViewModelTest {
     @Test
     fun `the hero's source and size show while it is on and its pace only for a carousel`() = runTest {
         app.signedIn()
+        app.profileSettings.setHomeHeroItems(1)
         val viewModel = viewModel()
         val one = viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.Featured).keys()
         assertTrue(SettingKey.HeroSource in one)
