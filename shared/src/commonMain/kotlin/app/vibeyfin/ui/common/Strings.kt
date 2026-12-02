@@ -996,6 +996,8 @@ object Strings {
     fun settingsSearchNone(query: String): String = text("settings_search_none", "query" to query)
 
     val resetPlayer: String get() = text("reset_player")
+    val autoCleanWatchedTitle: String get() = text("auto_clean_watched_title")
+    val autoCleanWatchedHelp: String get() = text("auto_clean_watched_help")
 
     /** "Reset Featured": the reset at the end of a page, named after it. */
     fun resetNamed(page: String): String = text("reset_named", "name" to page)
@@ -1125,7 +1127,6 @@ object Strings {
     fun subtitleResultDescription(name: String, details: String, isMatch: Boolean, added: Boolean): String = listOfNotNull(name, details, if (isMatch) text("subtitle_result_description_matches") else null, if (added) text("subtitle_result_description_already_added") else null).joinToString(", ")
 
     val noLanguageMatches: String get() = text("no_language_matches")
-    val languagesDefaultsSummary: String get() = text("languages_defaults_summary")
 
     /** The label of one subtitle mode. */
     fun subtitleModeLabel(mode: SubtitleMode): String = when (mode) {
@@ -1143,18 +1144,6 @@ object Strings {
         SubtitleMode.OnlyForced -> text("subtitle_mode_footer_only_forced")
         SubtitleMode.Smart -> text("subtitle_mode_footer_smart")
         SubtitleMode.None -> text("subtitle_mode_footer_none")
-    }
-
-    fun languagesSummary(audio: String?, subtitles: String?, mode: SubtitleMode): String {
-        if (audio == null && subtitles == null && mode == SubtitleMode.Default) return languagesDefaultsSummary
-        val subs = when (mode) {
-            SubtitleMode.Default -> subtitles?.let { text("languages_summary_named_subs_default", "name" to it) } ?: text("languages_summary_any_subs_default")
-            SubtitleMode.Always -> subtitles?.let { text("languages_summary_named_subs_always", "name" to it) } ?: text("languages_summary_any_subs_always")
-            SubtitleMode.OnlyForced -> subtitles?.let { text("languages_summary_named_subs_only_forced", "name" to it) } ?: text("languages_summary_any_subs_only_forced")
-            SubtitleMode.Smart -> subtitles?.let { text("languages_summary_named_subs_smart", "name" to it) } ?: text("languages_summary_any_subs_smart")
-            SubtitleMode.None -> text("languages_summary_subs_none")
-        }
-        return "${audio ?: anyLanguage} · $subs"
     }
 
     // Subtitle style, on the Audio and subtitles page

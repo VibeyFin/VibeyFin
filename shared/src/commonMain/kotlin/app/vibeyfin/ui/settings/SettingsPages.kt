@@ -82,6 +82,7 @@ data class SettingsValues(
     val offlineMode: Boolean = false,
     /** Downloads may use mobile data; off, they wait for Wi-Fi. */
     val downloadOverMobile: Boolean = false,
+    val autoCleanWatched: Boolean = false,
     /** The most the profile's downloads may take, in gigabytes; 0 is no limit. */
     val storageLimitGb: Int = 0,
     val maxStreamingBitrate: Int = 0,
@@ -516,13 +517,7 @@ fun languageChoices(languages: List<Language>, prefs: LanguagePrefs): List<Langu
 
 private fun choiceValue(code: String?, choices: List<Language>): Int = code?.let { c -> choices.indexOfFirst { it.matches(c) }.takeIf { it >= 0 }?.plus(1) } ?: 0
 
-private fun languageName(code: String?, languages: List<Language>): String = code?.let { c -> languages.firstOrNull { it.matches(c) }?.name ?: c } ?: Strings.anyLanguage
-
-internal fun languagesSummary(prefs: LanguagePrefs, languages: List<Language>) = Strings.languagesSummary(
-    prefs.audioLanguage?.let { languageName(it, languages) },
-    prefs.subtitleLanguage?.let { languageName(it, languages) },
-    prefs.subtitleMode,
-)
+internal fun languageName(code: String?, languages: List<Language>): String = code?.let { c -> languages.firstOrNull { it.matches(c) }?.name ?: c } ?: Strings.anyLanguage
 
 // How subtitles look, at the end of the Audio and subtitles page.
 private fun subtitleStyleSections(v: SettingsValues): List<SettingsSection> {

@@ -132,6 +132,7 @@ enum class SettingKey {
     ResetFeatured,
     ResetLibrarySearch,
     ResetDownloads,
+    AutoCleanWatched,
     ResetNotifications,
     NewTitlesCheck,
 }

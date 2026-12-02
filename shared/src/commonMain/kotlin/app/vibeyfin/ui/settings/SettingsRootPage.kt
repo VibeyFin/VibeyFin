@@ -76,7 +76,7 @@ private fun rootSections(v: SettingsValues): List<SettingsSection> {
                     SettingKey.AudioSubtitles,
                     Strings.audioAndSubtitles,
                     target = SettingsPageId.AudioSubtitles,
-                    value = v.languagePrefs?.let { languagesSummary(it, v.languages) },
+                    value = v.languagePrefs?.let { languageName(it.audioLanguage, v.languages) },
                     visible = profile,
                 ),
                 LinkItem(SettingKey.Quality, Strings.qualityTitle, target = SettingsPageId.Quality, value = Strings.qualityLabel(v.maxStreamingBitrate), visible = profile),
@@ -157,6 +157,7 @@ fun downloadsPage(v: SettingsValues): SettingsPage = SettingsPage(
                     checked = v.downloadOverMobile,
                     visible = v.hasProfile,
                 ),
+                ToggleItem(SettingKey.AutoCleanWatched, Strings.autoCleanWatchedTitle, Strings.autoCleanWatchedHelp, checked = v.autoCleanWatched, visible = v.hasProfile),
                 ChoiceItem(
                     SettingKey.StorageLimit,
                     Strings.storageLimitTitle,

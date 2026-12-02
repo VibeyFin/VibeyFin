@@ -30,6 +30,7 @@ import app.vibeyfin.domain.ServerResolver
 import app.vibeyfin.domain.StartupRouter
 import app.vibeyfin.domain.WatchChanges
 import app.vibeyfin.domain.WatchRepository
+import app.vibeyfin.domain.WatchedDownloads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,7 +74,7 @@ fun apiModule() = module {
     single { OfflineProgress(get(), get(), get()) }
     single { OfflineSync(get(), get(), get(), get()) }
     // One per player, like PlaybackReporter: it holds where this playback is.
-    factory { LocalPlaybackReporter(get(), get(ApplicationScope), get(), get(), get(), get()) }
+    factory { LocalPlaybackReporter(get(), get(ApplicationScope), get(), get(), get(), get(), WatchedDownloads(get(), get())) }
     single { DownloadRepository(get(), get(), get(), get(), get(), get(), get(), get()) }
     single { DownloadRunner(get(), get(), get(), get(), get(), get(), get(), speeds = get(), external = getOrNull(), playable = getOrNull(), alerts = getOrNull() ?: NoDownloadAlerts) }
     single { AuthRepository(get(), get(), get(), get()) }

@@ -310,6 +310,7 @@ class SettingsViewModel(
             dimWhenPausedMinutes = settings[ProfileSettingDefinitions.DimWhenPausedMinutes],
             offlineMode = latest[OFFLINE_MODE] as Boolean? ?: defaults.offlineMode,
             downloadOverMobile = settings[ProfileSettingDefinitions.DownloadOverMobile],
+            autoCleanWatched = settings[ProfileSettingDefinitions.AutoCleanWatched],
             storageLimitGb = (settings[ProfileSettingDefinitions.StorageLimitMb] / MB_PER_GB).toInt(),
             maxStreamingBitrate = settings[ProfileSettingDefinitions.MaxStreamingBitrate],
             themeId = settings[ProfileSettingDefinitions.ThemeId],
@@ -385,6 +386,7 @@ class SettingsViewModel(
         SettingKey.AutoPlayNext to ProfileSettingDefinitions.AutoPlayNext,
         SettingKey.ScrubPreviews to ProfileSettingDefinitions.ScrubPreviews,
         SettingKey.SubtitleBold to ProfileSettingDefinitions.SubtitleBold,
+        SettingKey.AutoCleanWatched to ProfileSettingDefinitions.AutoCleanWatched,
         SettingKey.DownloadNotifications to ProfileSettingDefinitions.DownloadNotifications,
     )
 

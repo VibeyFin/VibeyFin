@@ -2148,12 +2148,12 @@ class SettingsViewModelTest {
     private fun SettingsUiState.linkValue(key: SettingKey) = (pages.getValue(SettingsPageId.AudioSubtitles).sections.flatMap { it.items }.first { it.key == key } as LinkItem).value
 
     @Test
-    fun `the languages are read with the profile and summed up on the root`() = runTest {
+    fun `the languages are read with the profile and the root shows the audio language`() = runTest {
         signedInWithLanguages("""{"AudioLanguagePreference":"ger","SubtitleLanguagePreference":"eng","SubtitleMode":"Always"}""")
 
         val state = viewModel().uiState.first { it.languagesReady() }
 
-        assertEquals("German \u00B7 English subtitles always", state.rootLanguageSummary())
+        assertEquals("German", state.rootLanguageSummary())
         assertEquals("German", state.linkValue(SettingKey.AudioLanguage))
         assertEquals("English", state.linkValue(SettingKey.SubtitleLanguage))
         assertEquals(SubtitleModeAlways, state.value(SettingKey.SubtitleMode))
@@ -2166,7 +2166,7 @@ class SettingsViewModelTest {
 
         val state = viewModel().uiState.first { it.languagesReady() }
 
-        assertEquals(Strings.languagesDefaultsSummary, state.rootLanguageSummary())
+        assertEquals(Strings.anyLanguage, state.rootLanguageSummary())
         assertEquals(Strings.anyLanguage, state.linkValue(SettingKey.AudioLanguage))
         assertEquals(0, state.languageChoice(SettingsPageId.AudioLanguage).value)
         assertTrue(state.checked(SettingKey.RememberTracks))

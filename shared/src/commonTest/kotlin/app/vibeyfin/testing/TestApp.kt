@@ -38,6 +38,7 @@ import app.vibeyfin.domain.StartupRouter
 import app.vibeyfin.domain.SubtitleRepository
 import app.vibeyfin.domain.WatchChanges
 import app.vibeyfin.domain.WatchRepository
+import app.vibeyfin.domain.WatchedDownloads
 import app.vibeyfin.domain.hashPin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -103,7 +104,7 @@ class TestApp {
     val seerrRepository by lazy { SeerrRepository(seerr) }
 
     /** The reporter a download plays with, wired like the app's, working on [scope], which the test cancels before closing the app. */
-    fun localReporter(scope: CoroutineScope, interval: Duration = PROGRESS_INTERVAL) = LocalPlaybackReporter(connection, scope, offlineProgress, offlineSync, progressScheduler, watchChanges, interval)
+    fun localReporter(scope: CoroutineScope, interval: Duration = PROGRESS_INTERVAL) = LocalPlaybackReporter(connection, scope, offlineProgress, offlineSync, progressScheduler, watchChanges, WatchedDownloads(profileSettings, downloadRepository), interval)
 
     /** A reporter wired like the app's, working on [scope], which the test cancels before closing the app. */
     fun reporter(scope: CoroutineScope, interval: Duration = PROGRESS_INTERVAL) = PlaybackReporter(connection, scope, pending, recovery, watchChanges, interval)
