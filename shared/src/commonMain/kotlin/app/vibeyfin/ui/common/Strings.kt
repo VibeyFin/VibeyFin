@@ -2,8 +2,11 @@ package app.vibeyfin.ui.common
 
 import app.vibeyfin.domain.PlayMethod
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.SeekControls
 import app.vibeyfin.domain.SegmentType
 import app.vibeyfin.domain.SubtitleMode
+import app.vibeyfin.domain.UpNextTiming
+import app.vibeyfin.domain.VideoFit
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.RequestState
 import app.vibeyfin.domain.model.SeerrMediaType
@@ -999,12 +1002,11 @@ object Strings {
     val seekControlsTitle: String get() = text("seek_controls_title")
     val seekControlsHelp: String get() = text("seek_controls_help")
 
-    /** A "How to seek" choice, one of [ProfileSettings.SEEK_CONTROLS_CHOICES]. */
-    fun seekControlsLabel(value: Int): String = when (value) {
-        ProfileSettings.SEEK_BUTTONS_ONLY -> text("seek_controls_buttons")
-        ProfileSettings.SEEK_DOUBLE_TAP_ONLY -> text("seek_controls_double_tap")
-        ProfileSettings.SEEK_SCRUBBER_ONLY -> text("seek_controls_none")
-        else -> text("seek_controls_both")
+    fun seekControlsLabel(value: SeekControls): String = when (value) {
+        SeekControls.ButtonsAndDoubleTap -> text("seek_controls_both")
+        SeekControls.ButtonsOnly -> text("seek_controls_buttons")
+        SeekControls.DoubleTapOnly -> text("seek_controls_double_tap")
+        SeekControls.ScrubberOnly -> text("seek_controls_none")
     }
 
     val autoplayNextTitle: String get() = text("autoplay_next_title")
@@ -1013,8 +1015,10 @@ object Strings {
     val upNextTimingTitle: String get() = text("up_next_timing_title")
     val upNextTimingHelp: String get() = text("up_next_timing_help")
 
-    /** When Up next shows, one of [ProfileSettings.UP_NEXT_TIMING_CHOICES]. */
-    fun upNextTimingLabel(value: Int): String = if (value == ProfileSettings.UP_NEXT_AT_END) text("up_next_timing_end") else text("up_next_timing_credits")
+    fun upNextTimingLabel(value: UpNextTiming): String = when (value) {
+        UpNextTiming.AtCredits -> text("up_next_timing_credits")
+        UpNextTiming.AtEnd -> text("up_next_timing_end")
+    }
 
     val defaultSpeedTitle: String get() = text("default_speed_title")
     val offeredSpeedsTitle: String get() = text("offered_speeds_title")
@@ -1032,11 +1036,10 @@ object Strings {
     val videoFitTitle: String get() = text("video_fit_title")
     val videoFitHelp: String get() = text("video_fit_help")
 
-    /** A picture size, one of [ProfileSettings.VIDEO_FIT_CHOICES]. */
-    fun videoFitLabel(value: Int): String = when (value) {
-        ProfileSettings.VIDEO_FILL -> text("video_fit_fill")
-        ProfileSettings.VIDEO_ZOOM -> text("video_fit_zoom")
-        else -> text("video_fit_fit")
+    fun videoFitLabel(value: VideoFit): String = when (value) {
+        VideoFit.Fit -> text("video_fit_fit")
+        VideoFit.Fill -> text("video_fit_fill")
+        VideoFit.Zoom -> text("video_fit_zoom")
     }
 
     val controlsGroup: String get() = text("controls_group")

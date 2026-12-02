@@ -3,6 +3,8 @@ package app.vibeyfin.app.settings
 import app.vibeyfin.app.player.SubtitleViewStyle
 import app.vibeyfin.app.player.subtitleStyle
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.SubtitlePosition
+import app.vibeyfin.domain.storedChoice
 import app.vibeyfin.ui.playback.PlaybackUiState
 import app.vibeyfin.ui.settings.ChoiceItem
 import app.vibeyfin.ui.settings.LinkItem
@@ -64,7 +66,7 @@ internal fun SettingsPage.subtitlePreviewStyle(): SubtitleViewStyle {
             subtitleBackground = choice(SettingKey.SubtitleBackground),
             subtitleOpacity = choice(SettingKey.SubtitleOpacity, ProfileSettings.DEFAULT_SUBTITLE_OPACITY),
             subtitleBold = toggle(SettingKey.SubtitleBold, default = false),
-            subtitlePosition = choice(SettingKey.SubtitlePosition),
+            subtitlePosition = storedChoice(choice(SettingKey.SubtitlePosition), SubtitlePosition.Bottom),
         ),
     )
 }

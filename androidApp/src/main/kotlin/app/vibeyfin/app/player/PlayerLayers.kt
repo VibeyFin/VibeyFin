@@ -19,7 +19,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import app.vibeyfin.R
-import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.VideoFit
 
 /** Which side of the picture a double-tap skips. */
 internal enum class SkipSide { Back, Forward }
@@ -31,7 +31,7 @@ internal enum class SkipSide { Back, Forward }
  * same kind, so the next episode doesn't flash. Nothing is drawn until [hdrVideo] is known.
  */
 @Composable
-internal fun PlayerVideoSurface(hdrVideo: Boolean?, player: Player, hidden: Boolean, subtitleStyle: SubtitleViewStyle, videoFit: Int) {
+internal fun PlayerVideoSurface(hdrVideo: Boolean?, player: Player, hidden: Boolean, subtitleStyle: SubtitleViewStyle, videoFit: VideoFit) {
     val hdr = hdrVideo ?: return
 
     key(hdr) {
@@ -89,8 +89,8 @@ internal fun PlayerTapLayer(seeking: Boolean, doubleTapSeek: Boolean, onTap: () 
 
 /** The PlayerView resize mode for a picture size setting (fit, fill or zoom). */
 @OptIn(UnstableApi::class)
-internal fun resizeModeFor(videoFit: Int): Int = when (videoFit) {
-    ProfileSettings.VIDEO_FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-    ProfileSettings.VIDEO_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-    else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+internal fun resizeModeFor(videoFit: VideoFit): Int = when (videoFit) {
+    VideoFit.Fit -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+    VideoFit.Fill -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+    VideoFit.Zoom -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
 }

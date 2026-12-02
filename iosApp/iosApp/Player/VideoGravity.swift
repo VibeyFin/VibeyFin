@@ -2,11 +2,11 @@ import AVFoundation
 import Shared
 
 /// The profile's picture size as the layer gravity both engines take.
-enum VideoFit {
-    static func gravity(_ fit: Int32) -> AVLayerVideoGravity {
+enum VideoGravity {
+    static func of(_ fit: VideoFit) -> AVLayerVideoGravity {
         switch fit {
-        case ProfileSettings.Companion.shared.VIDEO_FILL: return .resize
-        case ProfileSettings.Companion.shared.VIDEO_ZOOM: return .resizeAspectFill
+        case .fill: return .resize
+        case .zoom: return .resizeAspectFill
         default: return .resizeAspect
         }
     }

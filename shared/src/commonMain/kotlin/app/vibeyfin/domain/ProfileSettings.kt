@@ -241,10 +241,10 @@ class ProfileSettings(
     /** Accepts a list [offeredSpeedsValue] writes; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setOfferedSpeeds(value: String): Unit = set(ProfileSettingDefinitions.OfferedSpeeds, value)
 
-    /** How the player seeks besides the scrubber, one of [SEEK_CONTROLS_CHOICES]. Null when nobody is signed in. */
-    val seekControls: Flow<Int?> = observe(ProfileSettingDefinitions.SeekControls)
+    /** Null when nobody is signed in. */
+    val seekControls: Flow<SeekControls?> = observe(ProfileSettingDefinitions.SeekControls).map { code -> code?.let { storedChoice(it, SeekControls.ButtonsAndDoubleTap) } }
 
-    /** Accepts one of [SEEK_CONTROLS_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    /** Accepts a [SeekControls] code; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setSeekControls(value: Int): Unit = set(ProfileSettingDefinitions.SeekControls, value)
 
     /** Whether the next episode starts by itself after a countdown. Null when nobody is signed in. */
@@ -259,10 +259,10 @@ class ProfileSettings(
     /** Accepts one of [UP_NEXT_COUNTDOWN_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setUpNextCountdownSeconds(value: Int): Unit = set(ProfileSettingDefinitions.UpNextCountdownSeconds, value)
 
-    /** When the Up next card shows, one of [UP_NEXT_TIMING_CHOICES]. Null when nobody is signed in. */
-    val upNextTiming: Flow<Int?> = observe(ProfileSettingDefinitions.UpNextTiming)
+    /** Null when nobody is signed in. */
+    val upNextTiming: Flow<UpNextTiming?> = observe(ProfileSettingDefinitions.UpNextTiming).map { code -> code?.let { storedChoice(it, UpNextTiming.AtCredits) } }
 
-    /** Accepts one of [UP_NEXT_TIMING_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    /** Accepts an [UpNextTiming] code; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setUpNextTiming(value: Int): Unit = set(ProfileSettingDefinitions.UpNextTiming, value)
 
     /** How far before where the user stopped resuming starts, in seconds, one of [RESUME_REWIND_CHOICES]. Null when nobody is signed in. */
@@ -283,10 +283,10 @@ class ProfileSettings(
     /** Does nothing when nobody is signed in. */
     suspend fun setShowTotalTime(value: Boolean): Unit = set(ProfileSettingDefinitions.ShowTotalTime, value)
 
-    /** How the picture fills the screen, one of [VIDEO_FIT_CHOICES]. Null when nobody is signed in. */
-    val videoFit: Flow<Int?> = observe(ProfileSettingDefinitions.VideoFit)
+    /** Null when nobody is signed in. */
+    val videoFit: Flow<VideoFit?> = observe(ProfileSettingDefinitions.VideoFit).map { code -> code?.let { storedChoice(it, VideoFit.Fit) } }
 
-    /** Accepts one of [VIDEO_FIT_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    /** Accepts a [VideoFit] code; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setVideoFit(value: Int): Unit = set(ProfileSettingDefinitions.VideoFit, value)
 
     /** Whether the scrubber shows trickplay pictures while dragging. Null when nobody is signed in. */
@@ -307,10 +307,10 @@ class ProfileSettings(
     /** Does nothing when nobody is signed in. */
     suspend fun setSubtitleBold(value: Boolean): Unit = set(ProfileSettingDefinitions.SubtitleBold, value)
 
-    /** How high subtitles sit, one of [SUBTITLE_POSITION_CHOICES]. Null when nobody is signed in. */
-    val subtitlePosition: Flow<Int?> = observe(ProfileSettingDefinitions.SubtitlePosition)
+    /** Null when nobody is signed in. */
+    val subtitlePosition: Flow<SubtitlePosition?> = observe(ProfileSettingDefinitions.SubtitlePosition).map { code -> code?.let { storedChoice(it, SubtitlePosition.Bottom) } }
 
-    /** Accepts one of [SUBTITLE_POSITION_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
+    /** Accepts a [SubtitlePosition] code; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setSubtitlePosition(value: Int): Unit = set(ProfileSettingDefinitions.SubtitlePosition, value)
 
     /** Where the hero picks its titles from, one of [HERO_SOURCE_CHOICES]. Null when nobody is signed in. */
@@ -484,15 +484,6 @@ class ProfileSettings(
         /** Subtitle text opacity, in percent. */
         val SUBTITLE_OPACITY_CHOICES = listOf(100, 75, 50)
 
-        const val SUBTITLE_AT_BOTTOM = 0
-
-        const val SUBTITLE_RAISED = 1
-
-        const val SUBTITLE_HIGH = 2
-
-        /** How high subtitles sit: at the bottom, raised, high. */
-        val SUBTITLE_POSITION_CHOICES = listOf(SUBTITLE_AT_BOTTOM, SUBTITLE_RAISED, SUBTITLE_HIGH)
-
         /** The hero picks from what was added lately and from My List, as before it could be chosen. */
         const val HERO_FROM_NEW_AND_MY_LIST = 0
 
@@ -546,29 +537,10 @@ class ProfileSettings(
         /** How [speeds] are stored: the same normalised list [offeredSpeeds] reads. */
         fun offeredSpeedsValue(speeds: Collection<Int>): String = offeredSpeeds(speeds.joinToString(",")).joinToString(",")
 
-        const val SEEK_BUTTONS_AND_DOUBLE_TAP = 0
-
-        const val SEEK_BUTTONS_ONLY = 1
-
-        const val SEEK_DOUBLE_TAP_ONLY = 2
-
-        const val SEEK_SCRUBBER_ONLY = 3
-
-        /** How the player seeks besides the scrubber. */
-        val SEEK_CONTROLS_CHOICES = listOf(SEEK_BUTTONS_AND_DOUBLE_TAP, SEEK_BUTTONS_ONLY, SEEK_DOUBLE_TAP_ONLY, SEEK_SCRUBBER_ONLY)
-
         const val DEFAULT_UP_NEXT_COUNTDOWN_SECONDS = 10
 
         /** How long the Up next card counts down, in seconds. */
         val UP_NEXT_COUNTDOWN_CHOICES = listOf(5, 10, 15, 20, 30)
-
-        /** Up next shows when the credits start, or in the last 30 seconds when the episode has none marked. */
-        const val UP_NEXT_AT_CREDITS = 0
-
-        /** Up next shows in the last 30 seconds, whatever the credits. */
-        const val UP_NEXT_AT_END = 1
-
-        val UP_NEXT_TIMING_CHOICES = listOf(UP_NEXT_AT_CREDITS, UP_NEXT_AT_END)
 
         const val DEFAULT_RESUME_REWIND_SECONDS = 5
 
@@ -579,17 +551,6 @@ class ProfileSettings(
 
         /** How long the controls stay after a touch, in seconds. */
         val CONTROLS_HIDE_CHOICES = listOf(2, 3, 5, 8)
-
-        /** The whole picture shows, with bars where its shape differs from the screen's. */
-        const val VIDEO_FIT = 0
-
-        /** The picture is stretched to the screen. */
-        const val VIDEO_FILL = 1
-
-        /** The picture fills the screen and its edges are cut off. */
-        const val VIDEO_ZOOM = 2
-
-        val VIDEO_FIT_CHOICES = listOf(VIDEO_FIT, VIDEO_FILL, VIDEO_ZOOM)
 
         /** Notification scope: new episodes of the shows the profile follows, and new movies. */
         const val NOTIFY_FOLLOWED = 0

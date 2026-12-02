@@ -6,6 +6,7 @@ import android.view.accessibility.CaptioningManager
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.SubtitlePosition
 import app.vibeyfin.ui.playback.PlaybackUiState
 
 // Caption colors over video, not brand tokens
@@ -23,7 +24,6 @@ internal val SUBTITLE_SIZE_FRACTIONS = floatArrayOf(0.04f, 0.0533f, 0.07f, 0.09f
 private val SUBTITLE_COLORS = intArrayOf(SUBTITLE_WHITE, SUBTITLE_YELLOW, SUBTITLE_LIGHT_BLUE, SUBTITLE_GREEN, SUBTITLE_PINK)
 
 // The gap under the subtitles as a fraction of the player height, for the positions bottom, raised and high
-private val SUBTITLE_BOTTOM_PADDINGS = floatArrayOf(SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION, 0.18f, 0.3f)
 
 // The values of the Subtitle background setting (see PlaybackUiState.subtitleBackground)
 private const val BACKGROUND_SHADOW = 1
@@ -64,7 +64,7 @@ internal fun subtitleStyle(state: PlaybackUiState): SubtitleViewStyle {
         edgeType = edgeType,
         edgeColor = SUBTITLE_SHADOW,
         typeface = if (state.subtitleBold) Typeface.DEFAULT_BOLD else null,
-        bottomPaddingFraction = SUBTITLE_BOTTOM_PADDINGS[state.subtitlePosition.coerceIn(0, SUBTITLE_BOTTOM_PADDINGS.lastIndex)],
+        bottomPaddingFraction = bottomPaddingFor(state.subtitlePosition),
     )
 }
 
@@ -93,3 +93,12 @@ internal fun SubtitleView.apply(style: SubtitleViewStyle) {
         setBottomPaddingFraction(style.bottomPaddingFraction)
     }
 }
+
+private fun bottomPaddingFor(position: SubtitlePosition): Float = when (position) {
+    SubtitlePosition.Bottom -> SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION
+    SubtitlePosition.Raised -> SUBTITLE_RAISED_PADDING
+    SubtitlePosition.High -> SUBTITLE_HIGH_PADDING
+}
+
+private const val SUBTITLE_RAISED_PADDING: Float = 0.18f
+private const val SUBTITLE_HIGH_PADDING: Float = 0.3f

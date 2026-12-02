@@ -3,6 +3,7 @@ package app.vibeyfin.app.player
 import android.graphics.Typeface
 import androidx.media3.ui.CaptionStyleCompat
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.SubtitlePosition
 import app.vibeyfin.ui.playback.PlaybackUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,7 +18,7 @@ class SubtitleStyleTest {
         background: Int = 0,
         opacity: Int = 100,
         bold: Boolean = false,
-        position: Int = ProfileSettings.SUBTITLE_AT_BOTTOM,
+        position: SubtitlePosition = SubtitlePosition.Bottom,
     ): SubtitleViewStyle = subtitleStyle(
         PlaybackUiState(
             captionsFollowSystem = false,
@@ -76,7 +77,7 @@ class SubtitleStyleTest {
 
     @Test
     fun `a higher position lifts the subtitles further from the bottom`() {
-        val paddings = ProfileSettings.SUBTITLE_POSITION_CHOICES.map { custom(position = it).bottomPaddingFraction }
+        val paddings = SubtitlePosition.entries.map { custom(position = it).bottomPaddingFraction }
 
         assertEquals(paddings.sorted(), paddings)
         assertEquals(3, paddings.toSet().size)

@@ -27,10 +27,14 @@ import app.vibeyfin.domain.PlaybackReporter
 import app.vibeyfin.domain.PlaybackRepository
 import app.vibeyfin.domain.PlaybackTrack
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.SeekControls
 import app.vibeyfin.domain.SegmentType
 import app.vibeyfin.domain.SubtitleFile
+import app.vibeyfin.domain.SubtitlePosition
 import app.vibeyfin.domain.SubtitleRepository
 import app.vibeyfin.domain.TrickplayTrack
+import app.vibeyfin.domain.UpNextTiming
+import app.vibeyfin.domain.VideoFit
 import app.vibeyfin.domain.VideoFormat
 import app.vibeyfin.domain.WatchRepository
 import app.vibeyfin.domain.model.ItemKind
@@ -257,13 +261,11 @@ data class PlaybackUiState(
     val controlsHideSeconds: Int = ProfileSettings.DEFAULT_CONTROLS_HIDE_SECONDS,
     /** The time under the scrubber's right end is the total length, not the time left. */
     val showTotalTime: Boolean = false,
-    /** How the picture fills the screen: [ProfileSettings.VIDEO_FIT], [ProfileSettings.VIDEO_FILL] or [ProfileSettings.VIDEO_ZOOM]. */
-    val videoFit: Int = ProfileSettings.VIDEO_FIT,
+    val videoFit: VideoFit = VideoFit.Fit,
     /** Subtitle text opacity, in percent. */
     val subtitleOpacity: Int = ProfileSettings.DEFAULT_SUBTITLE_OPACITY,
     val subtitleBold: Boolean = false,
-    /** How high subtitles sit, one of [ProfileSettings.SUBTITLE_POSITION_CHOICES]. */
-    val subtitlePosition: Int = ProfileSettings.SUBTITLE_AT_BOTTOM,
+    val subtitlePosition: SubtitlePosition = SubtitlePosition.Bottom,
     /** The one badge for the picture ("4K", "HDR10"); null when there is none to show. */
     val badge: String? = null,
     /** The player is in a picture-in-picture window; the screen is gone but the session goes on. */
@@ -296,14 +298,6 @@ val PLAYBACK_SPEEDS: List<Float> = speedsFor(ProfileSettings.DEFAULT_OFFERED_SPE
 
 /** The offered speeds stored as [value] (percents), as playback rates. */
 fun speedsFor(value: String): List<Float> = ProfileSettings.offeredSpeeds(value).map { it / PERCENT }
-
-/** Whether [seekControls] shows the skip buttons (first) and lets a double tap skip (second). */
-fun seekControlsFor(seekControls: Int): Pair<Boolean, Boolean> = when (seekControls) {
-    ProfileSettings.SEEK_BUTTONS_ONLY -> true to false
-    ProfileSettings.SEEK_DOUBLE_TAP_ONLY -> false to true
-    ProfileSettings.SEEK_SCRUBBER_ONLY -> false to false
-    else -> true to true
-}
 
 private const val PERCENT: Float = 100f
 
@@ -493,7 +487,7 @@ class PlaybackViewModel(
     // The profile's autoplay: on or off, how long the card counts, and whether it waits for the credits.
     private var autoPlayNext = true
     private var upNextSeconds = ProfileSettings.DEFAULT_UP_NEXT_COUNTDOWN_SECONDS
-    private var upNextTiming = ProfileSettings.UP_NEXT_AT_CREDITS
+    private var upNextTiming: UpNextTiming = UpNextTiming.AtCredits
     private var scrubPreviews = true
     private var screenRest: Job? = null
 
@@ -554,8 +548,9 @@ class PlaybackViewModel(
         }
         viewModelScope.launch {
             profileSettings.seekControls.collect { value ->
-                val (buttons: Boolean, doubleTap: Boolean) = seekControlsFor(value ?: ProfileSettings.SEEK_BUTTONS_AND_DOUBLE_TAP)
-                content.update { it.copy(seekButtons = buttons, doubleTapSeek = doubleTap) }
+                val controls: SeekControls = value ?: SeekControls.ButtonsAndDoubleTap
+
+                content.update { it.copy(seekButtons = controls.skipButtons, doubleTapSeek = controls.doubleTap) }
             }
         }
         viewModelScope.launch {
@@ -567,7 +562,7 @@ class PlaybackViewModel(
             profileSettings.showTotalTime.collect { on -> content.update { it.copy(showTotalTime = on ?: false) } }
         }
         viewModelScope.launch {
-            profileSettings.videoFit.collect { fit -> content.update { it.copy(videoFit = fit ?: ProfileSettings.VIDEO_FIT) } }
+            profileSettings.videoFit.collect { fit -> content.update { it.copy(videoFit = fit ?: VideoFit.Fit) } }
         }
         viewModelScope.launch {
             profileSettings.subtitleOpacity.collect { opacity ->
@@ -579,7 +574,7 @@ class PlaybackViewModel(
         }
         viewModelScope.launch {
             profileSettings.subtitlePosition.collect { position ->
-                content.update { it.copy(subtitlePosition = position ?: ProfileSettings.SUBTITLE_AT_BOTTOM) }
+                content.update { it.copy(subtitlePosition = position ?: SubtitlePosition.Bottom) }
             }
         }
         viewModelScope.launch {
@@ -589,7 +584,7 @@ class PlaybackViewModel(
             profileSettings.upNextCountdownSeconds.collect { seconds -> upNextSeconds = seconds ?: ProfileSettings.DEFAULT_UP_NEXT_COUNTDOWN_SECONDS }
         }
         viewModelScope.launch {
-            profileSettings.upNextTiming.collect { timing -> upNextTiming = timing ?: ProfileSettings.UP_NEXT_AT_CREDITS }
+            profileSettings.upNextTiming.collect { timing -> upNextTiming = timing ?: UpNextTiming.AtCredits }
         }
         viewModelScope.launch {
             profileSettings.scrubPreviews.collect { on ->
@@ -1083,7 +1078,7 @@ class PlaybackViewModel(
         val outroStartMs: Long? = segments.filter { it.type == SegmentType.Outro && it.endMs > it.startMs }.minOfOrNull { it.startMs }
         val endMs: Long = runtimeMs - UP_NEXT_WINDOW_MS
 
-        return if (upNextTiming == ProfileSettings.UP_NEXT_AT_END) endMs else outroStartMs ?: endMs
+        return if (upNextTiming == UpNextTiming.AtEnd) endMs else outroStartMs ?: endMs
     }
 
     private fun startCountdown(upcoming: MediaItem) {

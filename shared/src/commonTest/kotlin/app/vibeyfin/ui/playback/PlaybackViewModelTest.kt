@@ -9,6 +9,10 @@ import app.vibeyfin.domain.DynamicRange
 import app.vibeyfin.domain.LiveDiagnostics
 import app.vibeyfin.domain.PlayMethod
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.SeekControls
+import app.vibeyfin.domain.SubtitlePosition
+import app.vibeyfin.domain.UpNextTiming
+import app.vibeyfin.domain.VideoFit
 import app.vibeyfin.testing.FakeJellyfin
 import app.vibeyfin.testing.HLS_PATH
 import app.vibeyfin.testing.RecordedRequest
@@ -2628,7 +2632,7 @@ class PlaybackViewModelTest {
     fun `a card set for the end waits for the last 30 seconds even when the credits start earlier`() = runTest {
         val jellyfin = seriesServer()
         jellyfin.server("http://nas:8096").on("GET", "/MediaSegments/m1", Reply.json(segmentsJson(segmentJson("Outro", tenMinutes - 120_000, tenMinutes))))
-        app.profileSettings.setUpNextTiming(ProfileSettings.UP_NEXT_AT_END)
+        app.profileSettings.setUpNextTiming(UpNextTiming.AtEnd.code)
         val viewModel = viewModel()
         val seen = playing(viewModel, jellyfin)
         jellyfin.awaitRequests("GET", "/MediaSegments/m1")
@@ -2680,30 +2684,22 @@ class PlaybackViewModelTest {
     fun `the player's look follows the profile`() = runTest {
         server()
         val settings = app.profileSettings
-        settings.setSeekControls(ProfileSettings.SEEK_DOUBLE_TAP_ONLY)
+        settings.setSeekControls(SeekControls.DoubleTapOnly.code)
         settings.setControlsHideSeconds(8)
         settings.setShowTotalTime(true)
-        settings.setVideoFit(ProfileSettings.VIDEO_ZOOM)
+        settings.setVideoFit(VideoFit.Zoom.code)
         settings.setSubtitleOpacity(75)
         settings.setSubtitleBold(true)
-        settings.setSubtitlePosition(ProfileSettings.SUBTITLE_HIGH)
+        settings.setSubtitlePosition(SubtitlePosition.High.code)
 
-        val state = viewModel().uiState.first { it.stream != null && it.controlsHideSeconds == 8 && it.subtitlePosition == ProfileSettings.SUBTITLE_HIGH }
+        val state = viewModel().uiState.first { it.stream != null && it.controlsHideSeconds == 8 && it.subtitlePosition == SubtitlePosition.High }
 
         assertFalse(state.seekButtons)
         assertTrue(state.doubleTapSeek)
         assertTrue(state.showTotalTime)
-        assertEquals(ProfileSettings.VIDEO_ZOOM, state.videoFit)
+        assertEquals(VideoFit.Zoom, state.videoFit)
         assertEquals(75, state.subtitleOpacity)
         assertTrue(state.subtitleBold)
-    }
-
-    @Test
-    fun `seek controls map to buttons and double tap`() {
-        assertEquals(true to true, seekControlsFor(ProfileSettings.SEEK_BUTTONS_AND_DOUBLE_TAP))
-        assertEquals(true to false, seekControlsFor(ProfileSettings.SEEK_BUTTONS_ONLY))
-        assertEquals(false to true, seekControlsFor(ProfileSettings.SEEK_DOUBLE_TAP_ONLY))
-        assertEquals(false to false, seekControlsFor(ProfileSettings.SEEK_SCRUBBER_ONLY))
     }
 }
 

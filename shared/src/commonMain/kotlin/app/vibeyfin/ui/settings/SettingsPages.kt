@@ -9,7 +9,9 @@ import app.vibeyfin.domain.PinGates
 import app.vibeyfin.domain.PolicySummary
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SubtitleMode
+import app.vibeyfin.domain.SubtitlePosition
 import app.vibeyfin.domain.ThemeIds
+import app.vibeyfin.domain.storedCodes
 import app.vibeyfin.i18n.AppLanguage
 import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.common.Strings
@@ -91,7 +93,7 @@ data class SettingsValues(
     val subtitleBackground: Int = ProfileSettings.DEFAULT_SUBTITLE_BACKGROUND,
     val subtitleOpacity: Int = ProfileSettings.DEFAULT_SUBTITLE_OPACITY,
     val subtitleBold: Boolean = false,
-    val subtitlePosition: Int = ProfileSettings.SUBTITLE_AT_BOTTOM,
+    val subtitlePosition: Int = SubtitlePosition.Bottom.code,
     /** Home's own settings beyond the row counts. */
     val home: HomeSettingsValues = HomeSettingsValues(),
     /** The player's own settings, on the Player page. */
@@ -623,7 +625,7 @@ private fun subtitleStyleExtras(v: SettingsValues, custom: Boolean, applies: Boo
         Strings.subtitlePositionTitle,
         value = v.subtitlePosition,
         options = options(
-            ProfileSettings.SUBTITLE_POSITION_CHOICES,
+            storedCodes<SubtitlePosition>(),
             Strings.subtitlePositionBottom,
             Strings.subtitlePositionRaised,
             Strings.subtitlePositionHigh,

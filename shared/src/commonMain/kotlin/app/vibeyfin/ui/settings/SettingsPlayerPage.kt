@@ -1,19 +1,22 @@
 package app.vibeyfin.ui.settings
 
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.SeekControls
+import app.vibeyfin.domain.UpNextTiming
+import app.vibeyfin.domain.VideoFit
 import app.vibeyfin.ui.common.Strings
 
 /** The profile's player settings shown on the Player page, as stored; each has today's behaviour as its default. */
 data class PlayerSettingsValues(
-    val seekControls: Int = ProfileSettings.SEEK_BUTTONS_AND_DOUBLE_TAP,
+    val seekControls: Int = SeekControls.ButtonsAndDoubleTap.code,
     val autoPlayNext: Boolean = true,
     val upNextCountdownSeconds: Int = ProfileSettings.DEFAULT_UP_NEXT_COUNTDOWN_SECONDS,
-    val upNextTiming: Int = ProfileSettings.UP_NEXT_AT_CREDITS,
+    val upNextTiming: Int = UpNextTiming.AtCredits.code,
     val defaultSpeedPercent: Int = ProfileSettings.DEFAULT_SPEED_PERCENT,
     /** The speeds the menu offers, in percent, 100 always among them. */
     val offeredSpeeds: List<Int> = ProfileSettings.offeredSpeeds(ProfileSettings.DEFAULT_OFFERED_SPEEDS),
     val resumeRewindSeconds: Int = ProfileSettings.DEFAULT_RESUME_REWIND_SECONDS,
-    val videoFit: Int = ProfileSettings.VIDEO_FIT,
+    val videoFit: Int = VideoFit.Fit.code,
     val controlsHideSeconds: Int = ProfileSettings.DEFAULT_CONTROLS_HIDE_SECONDS,
     val showTotalTime: Boolean = false,
     val scrubPreviews: Boolean = true,
@@ -139,7 +142,7 @@ private fun skippingSection(v: SettingsValues): SettingsSection = SettingsSectio
             Strings.seekControlsTitle,
             Strings.seekControlsHelp,
             value = v.player.seekControls,
-            options = ProfileSettings.SEEK_CONTROLS_CHOICES.map { SettingOption(it, Strings.seekControlsLabel(it)) },
+            options = SeekControls.entries.map { SettingOption(it.code, Strings.seekControlsLabel(it)) },
             visible = v.hasProfile,
         ),
         ToggleItem(SettingKey.AutoSkip, Strings.autoSkipSegments, Strings.autoSkipHelp, checked = v.autoSkipSegments, visible = v.hasProfile),
@@ -166,7 +169,7 @@ private fun autoplaySection(v: SettingsValues): SettingsSection {
                 SettingKey.UpNextTiming,
                 Strings.upNextTimingTitle,
                 value = v.player.upNextTiming,
-                options = ProfileSettings.UP_NEXT_TIMING_CHOICES.map { SettingOption(it, Strings.upNextTimingLabel(it)) },
+                options = UpNextTiming.entries.map { SettingOption(it.code, Strings.upNextTimingLabel(it)) },
                 visible = autoplay,
             ),
             ChoiceItem(
@@ -218,7 +221,7 @@ private fun pictureSection(v: SettingsValues): SettingsSection = SettingsSection
             SettingKey.VideoFit,
             Strings.videoFitTitle,
             value = v.player.videoFit,
-            options = ProfileSettings.VIDEO_FIT_CHOICES.map { SettingOption(it, Strings.videoFitLabel(it)) },
+            options = VideoFit.entries.map { SettingOption(it.code, Strings.videoFitLabel(it)) },
             visible = v.hasProfile,
         ),
     ),

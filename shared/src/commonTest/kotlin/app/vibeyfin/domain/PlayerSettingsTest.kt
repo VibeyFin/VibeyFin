@@ -24,18 +24,18 @@ class PlayerSettingsTest {
 
         assertEquals(100, settings.defaultSpeedPercent.first())
         assertEquals(listOf(50, 75, 100, 125, 150, 200), ProfileSettings.offeredSpeeds(settings.offeredSpeeds.first()!!))
-        assertEquals(ProfileSettings.SEEK_BUTTONS_AND_DOUBLE_TAP, settings.seekControls.first())
+        assertEquals(SeekControls.ButtonsAndDoubleTap, settings.seekControls.first())
         assertEquals(true, settings.autoPlayNext.first())
         assertEquals(10, settings.upNextCountdownSeconds.first())
-        assertEquals(ProfileSettings.UP_NEXT_AT_CREDITS, settings.upNextTiming.first())
+        assertEquals(UpNextTiming.AtCredits, settings.upNextTiming.first())
         assertEquals(5, settings.resumeRewindSeconds.first())
         assertEquals(3, settings.controlsHideSeconds.first())
         assertEquals(false, settings.showTotalTime.first())
-        assertEquals(ProfileSettings.VIDEO_FIT, settings.videoFit.first())
+        assertEquals(VideoFit.Fit, settings.videoFit.first())
         assertEquals(true, settings.scrubPreviews.first())
         assertEquals(100, settings.subtitleOpacity.first())
         assertEquals(false, settings.subtitleBold.first())
-        assertEquals(ProfileSettings.SUBTITLE_AT_BOTTOM, settings.subtitlePosition.first())
+        assertEquals(SubtitlePosition.Bottom, settings.subtitlePosition.first())
     }
 
     @Test
@@ -54,13 +54,13 @@ class PlayerSettingsTest {
         settings.setSubtitleTextColor(9)
 
         assertEquals(100, settings.defaultSpeedPercent.first())
-        assertEquals(ProfileSettings.SEEK_BUTTONS_AND_DOUBLE_TAP, settings.seekControls.first())
+        assertEquals(SeekControls.ButtonsAndDoubleTap, settings.seekControls.first())
         assertEquals(10, settings.upNextCountdownSeconds.first())
         assertEquals(5, settings.resumeRewindSeconds.first())
         assertEquals(3, settings.controlsHideSeconds.first())
-        assertEquals(ProfileSettings.VIDEO_FIT, settings.videoFit.first())
+        assertEquals(VideoFit.Fit, settings.videoFit.first())
         assertEquals(100, settings.subtitleOpacity.first())
-        assertEquals(ProfileSettings.SUBTITLE_AT_BOTTOM, settings.subtitlePosition.first())
+        assertEquals(SubtitlePosition.Bottom, settings.subtitlePosition.first())
         assertEquals(ProfileSettings.DEFAULT_SUBTITLE_TEXT_COLOR, settings.subtitleTextColor.first())
     }
 
@@ -88,14 +88,14 @@ class PlayerSettingsTest {
         val settings: ProfileSettings = app.profileSettings
         settings.setSubtitleOpacity(50)
         settings.setSubtitleBold(true)
-        settings.setSubtitlePosition(ProfileSettings.SUBTITLE_HIGH)
+        settings.setSubtitlePosition(SubtitlePosition.High.code)
         settings.setSubtitleBackground(ProfileSettings.SUBTITLE_BACKGROUND_OUTLINE)
 
         settings.resetSubtitleStyle()
 
         assertEquals(100, settings.subtitleOpacity.first())
         assertFalse(settings.subtitleBold.first()!!)
-        assertEquals(ProfileSettings.SUBTITLE_AT_BOTTOM, settings.subtitlePosition.first())
+        assertEquals(SubtitlePosition.Bottom, settings.subtitlePosition.first())
         assertEquals(ProfileSettings.DEFAULT_SUBTITLE_BACKGROUND, settings.subtitleBackground.first())
     }
 
@@ -105,12 +105,12 @@ class PlayerSettingsTest {
         val settings: ProfileSettings = app.profileSettings
 
         settings.setAutoPlayNext(false)
-        settings.setUpNextTiming(ProfileSettings.UP_NEXT_AT_END)
+        settings.setUpNextTiming(UpNextTiming.AtEnd.code)
         settings.setShowTotalTime(true)
         settings.setScrubPreviews(false)
 
         assertFalse(settings.autoPlayNext.first()!!)
-        assertEquals(ProfileSettings.UP_NEXT_AT_END, settings.upNextTiming.first())
+        assertEquals(UpNextTiming.AtEnd, settings.upNextTiming.first())
         assertTrue(settings.showTotalTime.first()!!)
         assertFalse(settings.scrubPreviews.first()!!)
     }

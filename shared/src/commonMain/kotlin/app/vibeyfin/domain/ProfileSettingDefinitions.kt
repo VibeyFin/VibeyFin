@@ -198,8 +198,8 @@ object ProfileSettingDefinitions {
     )
 
     val SeekControls = ProfileSetting(
-        default = ProfileSettings.SEEK_BUTTONS_AND_DOUBLE_TAP,
-        accepts = { it in ProfileSettings.SEEK_CONTROLS_CHOICES },
+        default = app.vibeyfin.domain.SeekControls.ButtonsAndDoubleTap.code,
+        accepts = { it in storedCodes<app.vibeyfin.domain.SeekControls>() },
         read = { dao, a -> dao.observeSeekControls(a.serverId, a.userId) },
         write = { dao, a, v -> dao.setSeekControls(a.serverId, a.userId, v) },
     )
@@ -218,8 +218,8 @@ object ProfileSettingDefinitions {
     )
 
     val UpNextTiming = ProfileSetting(
-        default = ProfileSettings.UP_NEXT_AT_CREDITS,
-        accepts = { it in ProfileSettings.UP_NEXT_TIMING_CHOICES },
+        default = app.vibeyfin.domain.UpNextTiming.AtCredits.code,
+        accepts = { it in storedCodes<app.vibeyfin.domain.UpNextTiming>() },
         read = { dao, a -> dao.observeUpNextTiming(a.serverId, a.userId) },
         write = { dao, a, v -> dao.setUpNextTiming(a.serverId, a.userId, v) },
     )
@@ -245,8 +245,8 @@ object ProfileSettingDefinitions {
     )
 
     val VideoFit = ProfileSetting(
-        default = ProfileSettings.VIDEO_FIT,
-        accepts = { it in ProfileSettings.VIDEO_FIT_CHOICES },
+        default = app.vibeyfin.domain.VideoFit.Fit.code,
+        accepts = { it in storedCodes<app.vibeyfin.domain.VideoFit>() },
         read = { dao, a -> dao.observeVideoFit(a.serverId, a.userId) },
         write = { dao, a, v -> dao.setVideoFit(a.serverId, a.userId, v) },
     )
@@ -271,8 +271,8 @@ object ProfileSettingDefinitions {
     )
 
     val SubtitlePosition = ProfileSetting(
-        default = ProfileSettings.SUBTITLE_AT_BOTTOM,
-        accepts = { it in ProfileSettings.SUBTITLE_POSITION_CHOICES },
+        default = app.vibeyfin.domain.SubtitlePosition.Bottom.code,
+        accepts = { it in storedCodes<app.vibeyfin.domain.SubtitlePosition>() },
         read = { dao, a -> dao.observeSubtitlePosition(a.serverId, a.userId) },
         write = { dao, a, v -> dao.setSubtitlePosition(a.serverId, a.userId, v) },
     )
