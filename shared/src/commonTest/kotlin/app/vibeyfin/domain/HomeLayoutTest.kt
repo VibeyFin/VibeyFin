@@ -2,7 +2,9 @@ package app.vibeyfin.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class HomeLayoutTest {
     private val available: List<String> = listOf(
@@ -80,6 +82,17 @@ class HomeLayoutTest {
         assertEquals(RowLookOffer.SizeOnly, rowLookOffer(HomeLayout.REQUESTS))
         assertEquals(RowLookOffer.Everything, rowLookOffer("latest:movies"))
         assertEquals(RowLookOffer.Everything, rowLookOffer(HomeLayout.GENRES))
+    }
+
+    @Test
+    fun everyRowHiddenCountsSeerrsRowsOnlyWithSeerr() {
+        val hiddenButSeerr: List<HomeRowSetting> = available.map { HomeRowSetting(it, hidden = it !in HomeLayout.SEERR_ROWS) }
+
+        assertTrue(allRowsHidden(hiddenButSeerr, seerr = false))
+        assertFalse(allRowsHidden(hiddenButSeerr, seerr = true))
+        assertTrue(allRowsHidden(available.map { HomeRowSetting(it, hidden = true) }, seerr = true))
+        assertFalse(allRowsHidden(available.map { HomeRowSetting(it, hidden = it != HomeLayout.GENRES) }, seerr = false))
+        assertFalse(allRowsHidden(emptyList(), seerr = false))
     }
 
     @Test

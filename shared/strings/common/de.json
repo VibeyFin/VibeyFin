@@ -231,6 +231,7 @@
     "new_titles_check_every_one":"Alle {{count}} Stunde",
     "new_titles_check_every_other":"Alle {{count}} Stunden",
     "new_titles_check_footer":"Das Gerät sucht so oft wie das Profil, das am häufigsten sucht. Dein Telefon sucht manchmal später, um Akku zu sparen.",
+    "home_rows_hidden":"Alle Reihen der Startseite sind ausgeblendet. Blende sie wieder ein unter {{settings}} › {{group}} › {{page}}.",
     "home_rows_reset":"Reihen der Startseite zurücksetzen",
     "home_rows_reset_name":"Ursprünglichen Namen verwenden",
     "home_rows_title":"Reihen der Startseite",

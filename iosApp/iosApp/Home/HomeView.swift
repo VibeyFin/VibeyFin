@@ -61,6 +61,15 @@ struct HomeView: View {
                             ForEach(state.layout, id: \.key) { block in
                                 layoutBlock(block, state: state)
                             }
+                            if state.rowsHidden {
+                                Text(Strings.shared.homeRowsHidden)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Brand.inkMuted)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, Space.s6)
+                                    .screenMargin()
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.bottom, Space.s5)

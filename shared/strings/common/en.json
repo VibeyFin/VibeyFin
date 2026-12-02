@@ -234,6 +234,7 @@
     "new_titles_check_every_one":"Every {{count}} hour",
     "new_titles_check_every_other":"Every {{count}} hours",
     "new_titles_check_footer":"The device checks as often as the profile that asks most often. Your phone may check later to save battery.",
+    "home_rows_hidden":"Every Home row is hidden. Show them again in {{settings}} › {{group}} › {{page}}.",
     "home_rows_reset":"Reset Home rows",
     "home_rows_reset_name":"Use the original name",
     "home_rows_title":"Home rows",

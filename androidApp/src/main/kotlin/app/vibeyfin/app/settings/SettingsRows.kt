@@ -120,7 +120,6 @@ internal fun ValueRow(title: String, value: String) {
             value,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f).padding(start = VibeyFinTokens.Space.s4),
         )

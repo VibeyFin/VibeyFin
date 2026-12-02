@@ -23,9 +23,12 @@ import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.SearchHistory
+import app.vibeyfin.domain.SeerrConnection
+import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.WatchChanges
 import app.vibeyfin.domain.WatchRepository
 import app.vibeyfin.domain.WatchedFilter
+import app.vibeyfin.domain.allRowsHidden
 import app.vibeyfin.domain.model.FilteredPage
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
@@ -58,6 +61,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -108,6 +112,8 @@ data class HomeUiState(
     val rows: List<MediaRow> = emptyList(),
     /** Everything under the hero, in the profile's order with its hidden rows left out: what the screens draw, top to bottom. */
     val layout: List<HomeBlock> = emptyList(),
+    /** The profile hid every Home row: under the hero, Home says where to show them again ([Strings.homeRowsHidden]). */
+    val rowsHidden: Boolean = false,
     /** Where in [rows] the genre rows begin (its size when there are none): Seerr's discover rows go just before them. */
     val firstGenreRow: Int = 0,
     /** The featured items above Continue watching, in the order they page; empty until they are picked, and when nothing qualifies. */
@@ -147,6 +153,9 @@ private data class HeroState(val items: List<MediaItem> = emptyList(), val loadi
     /** [items] with the one with [id] changed; the same when it is no longer featured. */
     fun withItem(id: String, change: (MediaItem) -> MediaItem) = copy(items = items.map { if (it.id == id) change(it) else it })
 }
+
+/** Home's rows in the profile's order; [seerr] is whether the Home rows editor lists Seerr's. */
+private data class ArrangedRows(val rows: List<HomeRowSetting>, val seerr: Boolean)
 
 /** The sheet and the page to open, which change together. */
 private data class CategoryUi(
@@ -267,6 +276,7 @@ class HomeViewModel(
     offline: OfflineMode,
     /** How long to wait between tries at reading Home again once the app is back online; the server may not answer at once. */
     private val backOnlineWaits: List<Duration> = BACK_ONLINE_WAITS,
+    seerr: SeerrConnection? = null,
 ) : ViewModel(),
     PinSheetControls,
     RemovalControls {
@@ -341,10 +351,10 @@ class HomeViewModel(
     }
 
     // The profile's arrangement of Home's rows over the rows there are: the libraries' rows come from the libraries as listed.
-    private val arranged: Flow<List<HomeRowSetting>> = combine(profileSettings.homeRowLayout, libraries) { stored, libs ->
+    private val arranged: Flow<ArrangedRows> = combine(profileSettings.homeRowLayout, libraries, seerr?.state ?: flowOf(SeerrState.Hidden)) { stored, libs, seerrState ->
         val libraryRows: List<String> = if (libs.error != null) listOf(LIBRARIES_FAILED_ID) else homeLibraryRows(libs.items).map { latestId(it) }
 
-        HomeLayout.arrange(HomeLayout.parse(stored.orEmpty()), HomeLayout.defaultOrder(libraryRows))
+        ArrangedRows(HomeLayout.arrange(HomeLayout.parse(stored.orEmpty()), HomeLayout.defaultOrder(libraryRows)), seerrState !is SeerrState.Hidden)
     }
 
     private val content = combine(screen, actionText, categories, combine(rows, arranged) { rows, arranged -> rows to arranged }, hero) { screen, message, categories, (rows, arranged), hero ->
@@ -359,7 +369,8 @@ class HomeViewModel(
             openList = categories.openList,
             heroNav = categories.heroNav,
             rows = rows,
-            layout = homeBlocks(arranged, rows, screen.loadingLibraries),
+            layout = homeBlocks(arranged.rows, rows, screen.loadingLibraries),
+            rowsHidden = allRowsHidden(arranged.rows, arranged.seerr),
             firstGenreRow = rows.indexOfFirst { it.seeAll is SeeAll.Genre }.let { if (it < 0) rows.size else it },
         )
     }

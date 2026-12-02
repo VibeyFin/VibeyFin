@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -442,8 +443,21 @@ private fun Content(
                     is HomeBlock.Discover -> seerrDiscover(seerr, block, margin, onOpenSeerr, onSeerrSeeAll)
                 }
             }
+
+            if (state.rowsHidden) fullWidth(key = "rows-hidden") { RowsHiddenNote(margin) }
         }
     }
+}
+
+@Composable
+private fun RowsHiddenNote(margin: Dp) {
+    Text(
+        Strings.homeRowsHidden,
+        style = MaterialTheme.typography.bodyMedium,
+        color = VibeyFinTokens.Colors.inkMuted,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = margin, vertical = VibeyFinTokens.Space.s6),
+    )
 }
 
 private fun LazyGridScope.seerrDiscover(seerr: SeerrHomeUiState, block: HomeBlock.Discover, margin: Dp, onOpen: (SeerrTitle) -> Unit, onSeeAll: (SeerrListKind) -> Unit) {

@@ -904,6 +904,9 @@ object Strings {
     fun chooseGenresSummary(count: Int): String = plural("choose_genres_summary", count)
 
     val homeRowsTitle: String get() = text("home_rows_title")
+
+    /** Home's note when the profile hid every row, with where to show them again. */
+    val homeRowsHidden: String get() = text("home_rows_hidden", "settings" to settings, "group" to settingsGroupHomeAndLook, "page" to homeRowsTitle)
     val homeRowsFooter: String get() = text("home_rows_footer")
     val homeRowsRequests: String get() = text("home_rows_requests")
     val homeRowsGenres: String get() = text("home_rows_genres")

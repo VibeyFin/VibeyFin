@@ -213,6 +213,21 @@ class HomeRowsViewModelTest {
     }
 
     @Test
+    fun homeSaysSoWhenTheProfileHidEveryRow() = runTest {
+        server()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.layout.isNotEmpty() }
+        assertFalse(viewModel.uiState.value.rowsHidden)
+
+        app.profileSettings.setHomeRowLayout(
+            HomeLayout.defaultOrder(listOf("latest:lib-m", "latest:lib-s")).map { HomeRowSetting(it, hidden = it !in HomeLayout.SEERR_ROWS) },
+        )
+
+        // Without Seerr its rows aren't in the editor, so they don't count.
+        assertTrue(viewModel.uiState.first { it.rowsHidden }.layout.none { it is HomeBlock.Row })
+    }
+
+    @Test
     fun aRenamedContinueRowCarriesItsName() = runTest {
         server()
         app.profileSettings.setHomeRowLayout(listOf(HomeRowSetting(HomeLayout.CONTINUE, name = "Pick up")))

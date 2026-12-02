@@ -1,18 +1,18 @@
 # UX guardrails
 
-Hard rules per screen, the same on iOS and Android — they describe behavior, not looks. **Must** and **never** are non-negotiable in v1; anything else is a default you may change with a reason. Copy examples are in sentence case; iOS shows them in title case (see **Voice**).
+Hard rules per screen, the same on iOS and Android — they describe behavior, not looks. **Must** and **never** are non-negotiable in v1; anything else is a default you may change with a reason. Many defaults are also the profile's to change in Settings (#16): the rule then describes the default and the setting, and a profile's choice wins over it. Copy examples are in sentence case; iOS shows them in title case (see **Voice**).
 
 ## Home
 
-- **Must** order rows: hero (optional, up to five items in one carousel) → Continue watching (Next up is part of it, not a row of its own) → Recently added (one row per library) → collections / genres.
+- Rows come in this order by default: hero (optional, up to five items in one carousel) → Continue watching (Next up is part of it, not a row of its own) → Recently added (one row per library) → collections / genres. A profile can reorder, hide and rename them (see Home rows below).
 - **Must** show the category buttons under the header, above the hero, as one scrolling row in this order: Shows, Movies, New, Categories. Home is never filtered. Shows, Movies and New open a category page titled with their name; Categories carries a chevron and opens a sheet of genres (the player's picker component, no search), and the genre picked opens a page titled with its name. The state colour (`spark`, copper in the default theme) is never used on the buttons.
-- **Must** show Continue watching above the fold on a 6.1" phone, even with the hero present.
+- **Must** show Continue watching above the fold on a 6.1" phone, even with the hero present, while it is the first row (the default).
 - **Must** hide empty rows. Never show a row that says "No items" on Home.
-- Each row holds at most 20 items, then a "See all" action in its header.
+- Each row holds 20 items by default (a profile can choose 10, 20, 30 or 50 per row), then a "See all" action in its header.
 - The tab bar shows Home, Search, Library and Downloads by default. A profile can reorder them and hide any but Home in Settings › Home and look › Tabs, and pick the tab the app opens on (`TabLayout`, stored per profile; the shared `TabsViewModel` is what both bars draw). Offline, Library leaves the bar, and a start tab the bar doesn't show opens Home.
 - Settings › Home and look › Title pages, per profile: a title page's sections (Episodes, Cast, Special features, Collections, More like this, Technical info) in the profile's order, each one hideable (`ItemLayout`; the shared `ItemUiState.sections` is what both apps draw), and which ratings its facts show: community rating and age rating by default, the critics' score when chosen.
 - Settings › Home and look › Library and search, per profile: the Library tab and category pages show posters (compact, standard or large) or a list of rows (poster, title, facts); a Home row's own See all grid size wins when opened from that row. Search opens on the profile's start filter (a filter picked later is kept, also when the field is cleared), keeps its history or not (turning it off clears it), and asks Seerr or not.
-- Home's rows under the hero come in today's order by default: Continue watching, Seerr's requests, My List, Recently added per library, Seerr's discover rows, then the genre rows. A profile can reorder, hide and rename them in Settings › Home › Home rows (`HomeLayout`, stored per profile; the shared `HomeUiState.layout` is what both apps draw, top to bottom). Each of Seerr's discover rows (Trending, Popular movies, Popular shows, Coming soon) is a row of its own, shown, hidden and moved like any other; a layout saved before they were split keeps them together where the one Discover row stood. Tapping a row opens its own page (`homeRowPage`) with a live preview: its artwork (poster, landscape backdrop, or Thumb), card size, how many titles it holds (10 to 50), its See all grid (compact, standard, large) and what its cards show (titles, progress bars, watched, downloaded, rating), stored with the row as `RowLook`; the defaults are today's Home. Continue watching offers its size and count, Seerr's rows their size. The genre rows move as one block and share one look. A library added later sits after the row before it by default. Hiding every row still leaves the hero and the category buttons, so Home is never blank.
+- Home's rows under the hero come in today's order by default: Continue watching, Seerr's requests, My List, Recently added per library, Seerr's discover rows, then the genre rows. A profile can reorder, hide and rename them in Settings › Home › Home rows (`HomeLayout`, stored per profile; the shared `HomeUiState.layout` is what both apps draw, top to bottom). Each of Seerr's discover rows (Trending, Popular movies, Popular shows, Coming soon) is a row of its own, shown, hidden and moved like any other; a layout saved before they were split keeps them together where the one Discover row stood. Tapping a row opens its own page (`homeRowPage`) with a live preview: its artwork (poster, landscape backdrop, or Thumb), card size, how many titles it holds (10 to 50), its See all grid (compact, standard, large) and what its cards show (titles, progress bars, watched, downloaded, rating), stored with the row as `RowLook`; the defaults are today's Home. Continue watching offers its size and count, Seerr's rows their size. The genre rows move as one block and share one look. A library added later sits after the row before it by default. **Never** a blank Home: hiding every row still leaves the hero and the category buttons, and a line under them in `ink-muted` saying the rows are hidden and where to show them again (`HomeUiState.rowsHidden`; Seerr's rows count only while the editor lists them).
 - Home has no fixed cap on rows: every genre the server lists gets one (biggest first), unless the profile limits them in Settings ("Genre rows on Home": all, top 20, 10, 5 or 3, chosen, or none; with Chosen, "Choose genres" lists the server's genres as switches and the rows follow the order they were turned on). A new profile starts at the top 5; a profile from before the setting existed keeps all. Rows load a few at a time and show from top to bottom.
 - Hero: as many items as the profile's setting ("Featured titles on Home": Off, 1 to 5; 1 by default), picked once per app session at random from where the profile says ("Featured from": New and My List by default, Recently added, My List, or Unwatched picks from the whole library, best rated first), each with both a Backdrop and a Logo image and **not** watched, never one twice. Fewer qualify: only those show. A rounded card (4:3 on a phone, 2.6:1 from 600dp; "Featured size" Short makes it a quarter wider, Tall a quarter narrower, `heroAspectRatio`) with Play beside My List, acting on the item showing. Two or more are a swipeable carousel with page dots under the card (never the state colour). It advances by itself every 8 seconds (the profile's "Move on every": Never, 5, 8, 12 or 20 s) and goes round: after the last comes the first, and swipes go round the same way. A swipe or a long press stops it for good, a touch pauses it, it runs only while Home is on screen, and it **never** moves under Reduce Motion / Remove animations or with a screen reader on. Its skeleton is in the first frame, and Home waits for the setting before drawing, so nothing slides in.
 - Pull to refresh reloads Continue watching first.
@@ -25,15 +25,15 @@ Hard rules per screen, the same on iOS and Android — they describe behavior, n
 - A row of a menu or sheet that is held (a subtitle picker, the poster menu, a dropdown) lights up in `spark-soft`; it does not shrink or move. Buttons and cards elsewhere still dip slightly when pressed.
 - Pressing Play opens the player with a short fade and a slight grow from the page behind it, never an instant cut.
 - Progress bar only while in progress (between the server's resume thresholds). Watched items get the check badge, no bar.
-- **Never** more than one badge per card. Priority: New episode > 4K / HDR > rating.
+- One badge per card by default. Priority: New episode > 4K / HDR > rating. A row's look can add the downloaded mark and the rating (Home rows › a row's page), each in its own corner, so they never cover each other or the title.
 
 ## Detail
 
-- Opens on a full-width backdrop hero; title (Logo image, else `brand-display`), facts, overview and actions sit over the image, always on `scrim`. Cast and More like this scroll below it.
+- Opens on a full-width backdrop hero; title (Logo image, else `brand-display`), facts, overview and actions sit over the image, always on `scrim`. The sections below it (Episodes, Cast, Special features, Collections, More like this, Technical info) come in that order by default; a profile reorders and hides them in Title pages.
 - Exactly one primary button, and its label says what happens: "Play", "Resume · 38m left" (the time left; a round icon-only "start over" arrow sits beside it as the secondary button, only when there is something to resume), "Play S2 E4".
 - Secondary actions (icon over label) after it: My List (a heart), Trailer (only when the item has one) and Watched (a tick); Download is the fourth, shown only when the server lets the user download. Max four. There is no Like and no overflow menu. They sit in four places of one width (the widest label's), the first at Play's left edge and the fourth ending at its right edge, evenly spread; with fewer (an episode has no trailer) they keep those places and the last stay empty. Phones and tablets alike.
 - Series: a row of season buttons (about four visible, scrolling sideways) and the selected season's episode list below. **Must** open on the season of the episode Play / Resume starts, with that episode marked; picking a season swaps the list in place.
-- Synopsis 3 lines + "More". Technical info (video, audio, subtitles, file) in a collapsed section at the bottom.
+- Synopsis 3 lines + "More". Technical info (video, audio, subtitles, file) in a collapsed section, at the bottom by default.
 - A trailer the server holds plays in the player; one on the web opens straight in YouTube (or the system's viewer for another site). **Never** inline with sound on the detail screen.
 - Opening a detail page: the screen dims at once, a skeleton shaped like the page shows, and the finished page fades up whole. **Never** a spinner, and never a page that builds itself piece by piece in front of the user.
 - **A skeleton is the real view with placeholder data:** the same composable or SwiftUI view the content uses, fed `Placeholders` and drawn as grey shapes, so its size can't drift from the real one. **Never** a second hand-built skeleton layout. Image shapes (poster, backdrop, episode still) read `MediaAspect`; a row draws `PlaceholderCount.forRow` (the visible width plus one peeking tile, the real count when known) and a grid fills the screen height.
@@ -68,13 +68,13 @@ Hard rules per screen, the same on iOS and Android — they describe behavior, n
 
 ## Navigation
 
-- Four tabs: Home, Search, Library, Downloads. Profile avatar top-right on Home switches Jellyfin user.
+- Four tabs by default: Home, Search, Library, Downloads; Home is always there (see Home above for the Tabs setting). Profile avatar top-right on Home switches Jellyfin user.
 - Re-tapping the active tab scrolls to top, then pops to the tab's root.
 - Each tab keeps its own back stack; switching tabs never loses scroll position.
 
 ## Search
 
-- Results after a 300ms debounce, posters in a 3-column grid; recent searches when the field is empty.
+- Results after a 300ms debounce, posters in a 3-column grid; recent searches when the field is empty, unless the profile turned search history off.
 - Group by type (Movies, Shows, Episodes, People, Collections) once there are results in more than one; filter buttons (All, Movies, Shows, Episodes, People, Collections) narrow them. A person opens their own page, a collection its own page.
 - Recent searches are kept per profile on the device, at most ten. Signing out clears that profile's list; an expired session keeps it, because the profile is coming back.
 
@@ -99,6 +99,7 @@ Hard rules per screen, the same on iOS and Android — they describe behavior, n
 
 ## Accessibility
 
+- Every setting works with large text (Dynamic Type, font scale), high contrast and a screen reader: rows wrap instead of cutting text, a list that is reordered by dragging also offers Move up and Move down in its menu, and every theme and its high-contrast variant pass the contrast test.
 - Card accessibility label: "{title}, {year}, {n}% watched" (or "watched"). Rows are announced as lists with item counts.
 - Every pair in the color tokens holds the contrast its usage note names on both platforms; artwork text always sits on `scrim`.
 - Captions / subtitles styling follows the OS caption settings when the user hasn't chosen one.

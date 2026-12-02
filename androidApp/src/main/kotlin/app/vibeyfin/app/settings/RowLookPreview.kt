@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.vibeyfin.app.components.DownloadedBadge
@@ -50,7 +51,7 @@ internal fun RowLookPreview(entry: HomeRowLookEntry) {
                 .clearAndSetSemantics { contentDescription = Strings.homeRowPreview },
             verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
         ) {
-            Text(entry.title, style = MaterialTheme.typography.titleMedium, color = VibeyFinTokens.Colors.ink, maxLines = 1)
+            Text(entry.title, style = MaterialTheme.typography.titleMedium, color = VibeyFinTokens.Colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.horizontalScroll(rememberScrollState(), enabled = false), horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
                 repeat(PREVIEW_CARDS) { index -> SampleCard(entry.previewMarks(index), width, aspect) }
             }

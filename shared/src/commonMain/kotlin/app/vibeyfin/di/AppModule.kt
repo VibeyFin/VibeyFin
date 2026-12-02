@@ -50,7 +50,7 @@ fun appModule() = module {
     viewModel { params ->
         WhoIsWatchingViewModel(params.get(), get(), get(), get(), get(), get(), get(), params.getOrNull(), get())
     }
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), seerr = get()) }
     viewModelOf(::OfflineHomeViewModel)
     viewModelOf(::TabsViewModel)
     viewModelOf(::ProfileMenuViewModel)

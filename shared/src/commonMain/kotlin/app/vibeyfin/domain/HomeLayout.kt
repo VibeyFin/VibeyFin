@@ -141,6 +141,9 @@ object HomeLayout {
     fun show(rows: List<HomeRowSetting>, id: String, shown: Boolean): List<HomeRowSetting> = rows.map { if (it.id == id) it.copy(hidden = !shown) else it }
 }
 
+/** The profile hid every row of [rows] the editor lists: Seerr's count only with [seerr]. */
+fun allRowsHidden(rows: List<HomeRowSetting>, seerr: Boolean): Boolean = rows.filter { seerr || it.id !in HomeLayout.SEERR_ROWS }.let { listed -> listed.isNotEmpty() && listed.all { it.hidden } }
+
 /** What the page of Home's row [id] offers. */
 fun rowLookOffer(id: String): RowLookOffer = when (id) {
     HomeLayout.CONTINUE -> RowLookOffer.SizeAndCount
