@@ -33,8 +33,8 @@ struct HomeRowsEditor: View {
                     .tint(Brand.spark)
                     .disabled(!row.canHide)
                 Menu {
-                    Button(Strings.shared.homeRowsMoveUp.titleCased()) { actions.move(row.id, true) }.disabled(!row.canMoveUp)
-                    Button(Strings.shared.homeRowsMoveDown.titleCased()) { actions.move(row.id, false) }.disabled(!row.canMoveDown)
+                    Button(Strings.shared.homeRowsMoveUp.titleCased()) { actions.move(row.id, .up) }.disabled(!row.canMoveUp)
+                    Button(Strings.shared.homeRowsMoveDown.titleCased()) { actions.move(row.id, .down) }.disabled(!row.canMoveDown)
                     if row.canRename {
                         Button(Strings.shared.homeRowsRename.titleCased()) {
                             name = row.title
@@ -76,7 +76,7 @@ struct HomeRowsEditor: View {
 /// What a row list on a Settings page does with its rows: Home's rows or the tabs.
 struct RowListActions {
     let show: (String, Bool) -> Void
-    let move: (String, Bool) -> Void
+    let move: (String, MoveDirection) -> Void
     let reorder: ([String]) -> Void
     var rename: (String, String) -> Void = { _, _ in }
     var open: (String) -> Void = { _ in }

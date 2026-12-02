@@ -21,7 +21,7 @@ class TabLayoutTest {
 
     @Test
     fun homeCannotBeHidden() {
-        val tabs: List<TabSetting> = TabLayout.show(TabLayout.parse(""), AppTab.Home, shown = false)
+        val tabs: List<TabSetting> = TabLayout.parse("").withShown(AppTab.Home, shown = false)
 
         assertEquals(AppTab.entries.toList(), TabLayout.shown(tabs, offline = false))
         assertEquals(AppTab.entries.toList(), TabLayout.shown(TabLayout.parse("""[{"tab":"Home","hidden":true}]"""), offline = false))
@@ -29,7 +29,7 @@ class TabLayoutTest {
 
     @Test
     fun offlineLeavesLibraryOutAndTheStartTabFallsBackToHome() {
-        val tabs: List<TabSetting> = TabLayout.show(TabLayout.parse(""), AppTab.Downloads, shown = false)
+        val tabs: List<TabSetting> = TabLayout.parse("").withShown(AppTab.Downloads, shown = false)
 
         assertEquals(listOf(AppTab.Home, AppTab.Search), TabLayout.shown(tabs, offline = true))
         assertEquals(AppTab.Search, TabLayout.start(tabs, AppTab.Search.name, offline = false))
@@ -41,9 +41,9 @@ class TabLayoutTest {
     fun movingAndReordering() {
         val tabs: List<TabSetting> = TabLayout.parse("")
 
-        assertEquals(listOf(AppTab.Search, AppTab.Home, AppTab.Library, AppTab.Downloads), TabLayout.move(tabs, AppTab.Search, up = true).map { it.tab })
-        assertEquals(tabs, TabLayout.move(tabs, AppTab.Home, up = true))
-        assertEquals(AppTab.entries.reversed(), TabLayout.reorder(tabs, AppTab.entries.reversed()).map { it.tab })
-        assertEquals(tabs, TabLayout.reorder(tabs, listOf(AppTab.Home)))
+        assertEquals(listOf(AppTab.Search, AppTab.Home, AppTab.Library, AppTab.Downloads), tabs.moved(AppTab.Search, MoveDirection.Up).map { it.tab })
+        assertEquals(tabs, tabs.moved(AppTab.Home, MoveDirection.Up))
+        assertEquals(AppTab.entries.reversed(), tabs.reordered(AppTab.entries.reversed()).map { it.tab })
+        assertEquals(tabs, tabs.reordered(listOf(AppTab.Home)))
     }
 }

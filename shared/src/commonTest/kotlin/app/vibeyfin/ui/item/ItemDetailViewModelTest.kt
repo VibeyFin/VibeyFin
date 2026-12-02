@@ -2,6 +2,9 @@ package app.vibeyfin.ui.item
 
 import app.vibeyfin.domain.ItemLayout
 import app.vibeyfin.domain.ItemSection
+import app.vibeyfin.domain.MoveDirection
+import app.vibeyfin.domain.moved
+import app.vibeyfin.domain.withShown
 import app.vibeyfin.testing.FakeServer
 import app.vibeyfin.testing.Reply
 import app.vibeyfin.testing.TICKS_PER_MINUTE
@@ -95,7 +98,7 @@ class ItemDetailViewModelTest {
     fun thePageDrawsTheProfilesSectionsInItsOrderAndOnlyTheRatingsItChose() = runTest {
         val server = app.signedIn()
         server.on("GET", "/Items", Reply.json(itemsJson(itemJson("m1", "Heat", year = 1995, communityRating = 7.4, criticRating = 87.0, officialRating = "R"))))
-        val sections = ItemLayout.show(ItemLayout.move(ItemLayout.parse(""), ItemSection.MoreLikeThis, up = true), ItemSection.Cast, shown = false)
+        val sections = ItemLayout.parse("").moved(ItemSection.MoreLikeThis, MoveDirection.Up).withShown(ItemSection.Cast, shown = false)
         app.profileSettings.setItemSections(sections)
         app.profileSettings.setShowCommunityRating(false)
         app.profileSettings.setShowCriticRating(true)

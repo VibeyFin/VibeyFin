@@ -1,5 +1,6 @@
 package app.vibeyfin.ios
 
+import app.vibeyfin.domain.MoveDirection
 import app.vibeyfin.ui.common.PinSheetControls
 import app.vibeyfin.ui.settings.SettingItem
 import app.vibeyfin.ui.settings.SettingKey
@@ -25,7 +26,7 @@ class SettingsModel : PinSheetModel {
 
     fun onSwitch(item: ToggleItem, value: Boolean): Unit = host.viewModel.onSwitch(item, value)
 
-    fun onMoveHomeRow(id: String, up: Boolean): Unit = host.viewModel.onMoveHomeRow(id, up)
+    fun onMoveHomeRow(id: String, direction: MoveDirection): Unit = host.viewModel.onMoveHomeRow(id, direction)
 
     fun onShowHomeRow(id: String, shown: Boolean): Unit = host.viewModel.onShowHomeRow(id, shown)
 
@@ -35,13 +36,13 @@ class SettingsModel : PinSheetModel {
 
     fun onOpenHomeRow(id: String): Unit = host.viewModel.onOpenHomeRow(id)
 
-    fun onMoveTab(id: String, up: Boolean): Unit = host.viewModel.onMoveTab(id, up)
+    fun onMoveTab(id: String, direction: MoveDirection): Unit = host.viewModel.onMoveTab(id, direction)
 
     fun onShowTab(id: String, shown: Boolean): Unit = host.viewModel.onShowTab(id, shown)
 
     fun onReorderTabs(ids: List<String>): Unit = host.viewModel.onReorderTabs(ids)
 
-    fun onMoveItemSection(id: String, up: Boolean): Unit = host.viewModel.onMoveItemSection(id, up)
+    fun onMoveItemSection(id: String, direction: MoveDirection): Unit = host.viewModel.onMoveItemSection(id, direction)
 
     fun onShowItemSection(id: String, shown: Boolean): Unit = host.viewModel.onShowItemSection(id, shown)
 

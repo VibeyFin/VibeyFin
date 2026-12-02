@@ -2,9 +2,11 @@ package app.vibeyfin.ui.tabs
 
 import app.vibeyfin.domain.AppTab
 import app.vibeyfin.domain.TabLayout
+import app.vibeyfin.domain.withShown
 import app.vibeyfin.testing.TestApp
 import app.vibeyfin.testing.ViewModelTracker
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -15,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TabsViewModelTest {
     private val app: TestApp = TestApp()
     private val viewModels: ViewModelTracker = ViewModelTracker()
@@ -30,7 +33,7 @@ class TabsViewModelTest {
     fun theBarShowsTheProfilesTabsAndOpensOnItsStartTabAndOfflineLeavesLibraryOut() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         app.signedIn()
-        app.profileSettings.setTabLayout(TabLayout.show(TabLayout.parse(""), AppTab.Search, shown = false))
+        app.profileSettings.setTabLayout(TabLayout.parse("").withShown(AppTab.Search, shown = false))
         app.profileSettings.setStartTab(AppTab.Library)
         val viewModel: TabsViewModel = viewModels.track(TabsViewModel(app.profileSettings, app.offline))
 
@@ -75,7 +78,7 @@ class TabsViewModelTest {
         viewModel.onTabShown(AppTab.Home)
         viewModel.onTabShown(AppTab.Search)
 
-        app.profileSettings.setTabLayout(TabLayout.show(TabLayout.parse(""), AppTab.Search, shown = false))
+        app.profileSettings.setTabLayout(TabLayout.parse("").withShown(AppTab.Search, shown = false))
 
         assertEquals(AppTab.Home, viewModel.uiState.first { it.goTo != null }.goTo)
     }

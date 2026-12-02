@@ -83,8 +83,8 @@ final class SettingsObservable: ObservableObject {
         model.onSwitch(item: item, value: value)
     }
 
-    func moveHomeRow(_ id: String, up: Bool) {
-        model.onMoveHomeRow(id: id, up: up)
+    func moveHomeRow(_ id: String, _ direction: MoveDirection) {
+        model.onMoveHomeRow(id: id, direction: direction)
     }
 
     func reorderHomeRows(_ ids: [String]) {
@@ -103,8 +103,8 @@ final class SettingsObservable: ObservableObject {
         model.onOpenHomeRow(id: id)
     }
 
-    func moveTab(_ id: String, up: Bool) {
-        model.onMoveTab(id: id, up: up)
+    func moveTab(_ id: String, _ direction: MoveDirection) {
+        model.onMoveTab(id: id, direction: direction)
     }
 
     func showTab(_ id: String, _ shown: Bool) {
@@ -115,8 +115,8 @@ final class SettingsObservable: ObservableObject {
         model.onReorderTabs(ids: ids)
     }
 
-    func moveItemSection(_ id: String, up: Bool) {
-        model.onMoveItemSection(id: id, up: up)
+    func moveItemSection(_ id: String, _ direction: MoveDirection) {
+        model.onMoveItemSection(id: id, direction: direction)
     }
 
     func showItemSection(_ id: String, _ shown: Bool) {

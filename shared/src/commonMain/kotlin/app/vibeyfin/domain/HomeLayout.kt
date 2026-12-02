@@ -5,7 +5,11 @@ import kotlinx.serialization.json.Json
 
 /** One row of Home as the profile arranged it: shown or [hidden], its own [name] instead of the default title, and its [look]. */
 @Serializable
-data class HomeRowSetting(val id: String, val hidden: Boolean = false, val name: String? = null, val look: RowLook = RowLook())
+data class HomeRowSetting(val id: String, override val hidden: Boolean = false, val name: String? = null, val look: RowLook = RowLook()) : Arranged<String, HomeRowSetting> {
+    override val key: String get() = id
+
+    override fun withHidden(hidden: Boolean): HomeRowSetting = copy(hidden = hidden)
+}
 
 /** Which picture a row's cards show: the tall poster, the wide backdrop, or the wide Thumb (which often carries the title's logo). */
 @Serializable
@@ -87,39 +91,12 @@ object HomeLayout {
 
     private fun splitOldDiscover(row: HomeRowSetting): List<HomeRowSetting> = if (row.id == OLD_DISCOVER) DISCOVER_ROWS.map { HomeRowSetting(it, hidden = row.hidden) } else listOf(row)
 
-    /** Steps over rows in [skip]: the editor doesn't list them (Seerr's, without Seerr). */
-    fun move(rows: List<HomeRowSetting>, id: String, up: Boolean, skip: Set<String> = emptySet()): List<HomeRowSetting> {
-        val from: Int = rows.indexOfFirst { it.id == id }
-        val step: Int = if (up) -1 else 1
-        val to: Int = generateSequence(from + step) { it + step }.takeWhile { it in rows.indices }.firstOrNull { rows[it].id !in skip } ?: -1
-
-        if (from < 0 || to < 0) return rows
-
-        return rows.toMutableList().apply {
-            this[from] = rows[to]
-            this[to] = rows[from]
-        }
-    }
-
-    /** Rows not in [listed] keep their places: the editor leaves Seerr's out without Seerr. */
-    fun reorder(rows: List<HomeRowSetting>, listed: List<String>): List<HomeRowSetting> {
-        val byId: Map<String, HomeRowSetting> = rows.associateBy { it.id }
-
-        if (listed.distinct().size != listed.size || listed.any { it !in byId }) return rows
-
-        val inOrder: Iterator<HomeRowSetting> = listed.map { byId.getValue(it) }.iterator()
-
-        return rows.map { row -> if (row.id in listed) inOrder.next() else row }
-    }
-
     /** [rows] with [id] renamed to [name], trimmed; a blank one goes back to the row's default title. */
     fun rename(rows: List<HomeRowSetting>, id: String, name: String): List<HomeRowSetting> = rows.map { row ->
         if (row.id == id) row.copy(name = name.trim().ifEmpty { null }) else row
     }
 
     fun setLook(rows: List<HomeRowSetting>, id: String, look: RowLook): List<HomeRowSetting> = rows.map { if (it.id == id) it.copy(look = look) else it }
-
-    fun show(rows: List<HomeRowSetting>, id: String, shown: Boolean): List<HomeRowSetting> = rows.map { if (it.id == id) it.copy(hidden = !shown) else it }
 }
 
 /** The profile hid every row of [rows] the editor lists: Seerr's count only with [seerr]. */

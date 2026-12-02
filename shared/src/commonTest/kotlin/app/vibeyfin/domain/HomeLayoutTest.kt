@@ -104,9 +104,9 @@ class HomeLayoutTest {
     fun moveSwapsWithTheNeighbourAndStopsAtTheEnds() {
         val rows: List<HomeRowSetting> = available.map { HomeRowSetting(it) }
 
-        assertEquals(HomeLayout.MY_LIST, HomeLayout.move(rows, HomeLayout.MY_LIST, up = true)[1].id)
-        assertEquals(rows, HomeLayout.move(rows, HomeLayout.CONTINUE, up = true))
-        assertEquals(rows, HomeLayout.move(rows, HomeLayout.GENRES, up = false))
+        assertEquals(HomeLayout.MY_LIST, rows.moved(HomeLayout.MY_LIST, MoveDirection.Up)[1].id)
+        assertEquals(rows, rows.moved(HomeLayout.CONTINUE, MoveDirection.Up))
+        assertEquals(rows, rows.moved(HomeLayout.GENRES, MoveDirection.Down))
     }
 
     @Test
@@ -114,7 +114,7 @@ class HomeLayoutTest {
         val rows: List<HomeRowSetting> = available.map { HomeRowSetting(it) }
         val seerrRows: Set<String> = setOf(HomeLayout.REQUESTS) + HomeLayout.DISCOVER_ROWS
 
-        val moved: List<String> = HomeLayout.move(rows, HomeLayout.GENRES, up = true, skip = seerrRows).map { it.id }
+        val moved: List<String> = rows.moved(HomeLayout.GENRES, MoveDirection.Up, skip = seerrRows).map { it.id }
 
         assertEquals(listOf(HomeLayout.CONTINUE, HomeLayout.REQUESTS, HomeLayout.MY_LIST, "latest:movies", HomeLayout.GENRES, *HomeLayout.DISCOVER_ROWS.toTypedArray(), "latest:shows"), moved)
     }
@@ -124,7 +124,7 @@ class HomeLayoutTest {
         val rows: List<HomeRowSetting> = available.map { HomeRowSetting(it, hidden = it == HomeLayout.MY_LIST) }
         val listed: List<String> = listOf(HomeLayout.GENRES, HomeLayout.CONTINUE, HomeLayout.MY_LIST, "latest:movies", "latest:shows")
 
-        val reordered: List<HomeRowSetting> = HomeLayout.reorder(rows, listed)
+        val reordered: List<HomeRowSetting> = rows.reordered(listed)
 
         assertEquals(
             listOf(HomeLayout.GENRES, HomeLayout.REQUESTS, HomeLayout.CONTINUE, HomeLayout.MY_LIST, "latest:movies", *HomeLayout.DISCOVER_ROWS.toTypedArray(), "latest:shows"),
@@ -137,7 +137,7 @@ class HomeLayoutTest {
     fun anOrderThatIsNotTheSameRowsChangesNothing() {
         val rows: List<HomeRowSetting> = available.map { HomeRowSetting(it) }
 
-        assertEquals(rows, HomeLayout.reorder(rows, listOf(HomeLayout.GENRES, "latest:unknown")))
+        assertEquals(rows, rows.reordered(listOf(HomeLayout.GENRES, "latest:unknown")))
     }
 
     @Test

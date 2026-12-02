@@ -28,6 +28,7 @@ import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrTitle
 import app.vibeyfin.domain.model.notInLibrary
 import app.vibeyfin.domain.profileOrNull
+import app.vibeyfin.domain.shownKeys
 import app.vibeyfin.i18n.Texts
 import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.common.Strings
@@ -329,7 +330,7 @@ class ItemViewModel(
         ShownRatings(community = community != false, critic = critic == true, age = age != false)
     }
 
-    private val sections: Flow<List<ItemSection>> = profileSettings.itemSections.map { ItemLayout.shown(ItemLayout.parse(it.orEmpty())) }
+    private val sections: Flow<List<ItemSection>> = profileSettings.itemSections.map { ItemLayout.parse(it.orEmpty()).shownKeys() }
 
     private val localizedContent: Flow<ItemUiState> = combine(content, failures, shownRatings, sections, Texts.language) { content, failures, ratings, sections, _ ->
         content.localized(failures, ratings).copy(sections = sections)

@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.zIndex
 import app.vibeyfin.app.theme.VibeyFinTokens
+import app.vibeyfin.domain.MoveDirection
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.settings.HomeRowEntry
 import app.vibeyfin.ui.settings.HomeRowLookEntry
@@ -53,7 +54,7 @@ import kotlin.math.abs
 /** Home's rows for the Home rows page, with what changing them does. */
 class HomeRowsEditing(
     val rows: List<HomeRowEntry>,
-    val onMove: (String, Boolean) -> Unit,
+    val onMove: (String, MoveDirection) -> Unit,
     val onShow: (String, Boolean) -> Unit,
     val onRename: (String, String) -> Unit,
     /** The rows were dragged into this order, every row's id. */
@@ -188,8 +189,8 @@ private fun HomeRowLine(row: HomeRowEntry, editing: HomeRowsEditing, onRename: (
                     }
                 }
 
-                MenuEntry(Strings.homeRowsMoveUp, row.canMoveUp, close { editing.onMove(row.id, true) })
-                MenuEntry(Strings.homeRowsMoveDown, row.canMoveDown, close { editing.onMove(row.id, false) })
+                MenuEntry(Strings.homeRowsMoveUp, row.canMoveUp, close { editing.onMove(row.id, MoveDirection.Up) })
+                MenuEntry(Strings.homeRowsMoveDown, row.canMoveDown, close { editing.onMove(row.id, MoveDirection.Down) })
                 if (row.canRename) MenuEntry(Strings.homeRowsRename, enabled = true, close(onRename))
                 if (row.name != null) MenuEntry(Strings.homeRowsResetName, enabled = true, close { editing.onRename(row.id, "") })
             }

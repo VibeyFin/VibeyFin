@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 class ItemLayoutTest {
     @Test
     fun nothingSavedIsTodaysSections() {
-        assertEquals(ItemSection.entries.toList(), ItemLayout.shown(ItemLayout.parse("")))
+        assertEquals(ItemSection.entries.toList(), ItemLayout.parse("").shownKeys())
     }
 
     @Test
@@ -16,17 +16,17 @@ class ItemLayoutTest {
         val sections: List<ItemSectionSetting> = ItemLayout.parse(saved)
 
         assertEquals(listOf(ItemSection.MoreLikeThis, ItemSection.Cast, ItemSection.Episodes, ItemSection.Extras, ItemSection.Collections, ItemSection.TechnicalInfo), sections.map { it.section })
-        assertEquals(listOf(ItemSection.MoreLikeThis, ItemSection.Episodes, ItemSection.Extras, ItemSection.Collections, ItemSection.TechnicalInfo), ItemLayout.shown(sections))
+        assertEquals(listOf(ItemSection.MoreLikeThis, ItemSection.Episodes, ItemSection.Extras, ItemSection.Collections, ItemSection.TechnicalInfo), sections.shownKeys())
     }
 
     @Test
     fun movingReorderingAndHiding() {
         val sections: List<ItemSectionSetting> = ItemLayout.parse("")
 
-        assertEquals(ItemSection.Cast, ItemLayout.move(sections, ItemSection.Cast, up = true).first().section)
-        assertEquals(sections, ItemLayout.move(sections, ItemSection.Episodes, up = true))
-        assertEquals(ItemSection.entries.reversed(), ItemLayout.reorder(sections, ItemSection.entries.reversed()).map { it.section })
-        assertEquals(sections, ItemLayout.reorder(sections, listOf(ItemSection.Cast)))
-        assertEquals(ItemSection.entries - ItemSection.Extras, ItemLayout.shown(ItemLayout.show(sections, ItemSection.Extras, shown = false)))
+        assertEquals(ItemSection.Cast, sections.moved(ItemSection.Cast, MoveDirection.Up).first().section)
+        assertEquals(sections, sections.moved(ItemSection.Episodes, MoveDirection.Up))
+        assertEquals(ItemSection.entries.reversed(), sections.reordered(ItemSection.entries.reversed()).map { it.section })
+        assertEquals(sections, sections.reordered(listOf(ItemSection.Cast)))
+        assertEquals(ItemSection.entries - ItemSection.Extras, sections.withShown(ItemSection.Extras, shown = false).shownKeys())
     }
 }

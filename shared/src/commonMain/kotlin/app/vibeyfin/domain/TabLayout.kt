@@ -8,7 +8,11 @@ enum class AppTab { Home, Search, Library, Downloads }
 
 /** One tab as the profile arranged it: shown, or [hidden]. */
 @Serializable
-data class TabSetting(val tab: AppTab, val hidden: Boolean = false)
+data class TabSetting(val tab: AppTab, override val hidden: Boolean = false) : Arranged<AppTab, TabSetting> {
+    override val key: AppTab get() = tab
+
+    override fun withHidden(hidden: Boolean): TabSetting = copy(hidden = hidden && tab != AppTab.Home)
+}
 
 /** The order of the tabs and which are hidden, stored per profile as JSON. */
 object TabLayout {
@@ -20,39 +24,14 @@ object TabLayout {
         val known: List<TabSetting> = saved.distinctBy { it.tab }
         val missing: List<TabSetting> = AppTab.entries.filter { tab -> known.none { it.tab == tab } }.map { TabSetting(it) }
 
-        return (known + missing).map { if (it.tab == AppTab.Home) it.copy(hidden = false) else it }
+        return (known + missing).map { if (it.tab == AppTab.Home) it.withHidden(false) else it }
     }
 
     fun serialize(tabs: List<TabSetting>): String = json.encodeToString(tabs)
 
     /** The tabs the bar shows, in order: hidden ones left out, and Library while offline, which needs the server. */
-    fun shown(tabs: List<TabSetting>, offline: Boolean): List<AppTab> = tabs.filterNot { it.hidden || (offline && it.tab == AppTab.Library) }.map { it.tab }
+    fun shown(tabs: List<TabSetting>, offline: Boolean): List<AppTab> = tabs.shownKeys().filterNot { offline && it == AppTab.Library }
 
     /** The tab the app opens on: [start] when the bar shows it, else Home. */
     fun start(tabs: List<TabSetting>, start: String?, offline: Boolean): AppTab = shown(tabs, offline).firstOrNull { it.name == start } ?: AppTab.Home
-
-    /** [tabs] with [tab] swapped with its neighbour above ([up]) or below; the same at either end. */
-    fun move(tabs: List<TabSetting>, tab: AppTab, up: Boolean): List<TabSetting> {
-        val from: Int = tabs.indexOfFirst { it.tab == tab }
-        val to: Int = if (up) from - 1 else from + 1
-
-        if (from < 0 || to !in tabs.indices) return tabs
-
-        return tabs.toMutableList().apply {
-            this[from] = tabs[to]
-            this[to] = tabs[from]
-        }
-    }
-
-    /** [tabs] in the order [order] names them; an order that isn't every tab once changes nothing. */
-    fun reorder(tabs: List<TabSetting>, order: List<AppTab>): List<TabSetting> {
-        if (order.toSet() != tabs.map { it.tab }.toSet() || order.size != tabs.size) return tabs
-
-        return order.map { tab -> tabs.first { it.tab == tab } }
-    }
-
-    /** [tabs] with [tab] shown or hidden; Home stays shown. */
-    fun show(tabs: List<TabSetting>, tab: AppTab, shown: Boolean): List<TabSetting> = tabs.map {
-        if (it.tab == tab && tab != AppTab.Home) it.copy(hidden = !shown) else it
-    }
 }

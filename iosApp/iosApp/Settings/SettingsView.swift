@@ -130,14 +130,14 @@ struct SettingsPageView: View {
                 if kind == .tabseditor {
                     HomeRowsEditor(
                         rows: model.state?.tabs ?? [],
-                        actions: RowListActions(show: { model.showTab($0, $1) }, move: { model.moveTab($0, up: $1) }, reorder: { model.reorderTabs($0) })
+                        actions: RowListActions(show: { model.showTab($0, $1) }, move: { model.moveTab($0, $1) }, reorder: { model.reorderTabs($0) })
                     )
                 } else if kind == .itemsectionseditor {
                     HomeRowsEditor(
                         rows: model.state?.itemSections ?? [],
                         actions: RowListActions(
                             show: { model.showItemSection($0, $1) },
-                            move: { model.moveItemSection($0, up: $1) },
+                            move: { model.moveItemSection($0, $1) },
                             reorder: { model.reorderItemSections($0) }
                         )
                     )
@@ -153,7 +153,7 @@ struct SettingsPageView: View {
     private var homeRowActions: RowListActions {
         RowListActions(
             show: { model.showHomeRow($0, $1) },
-            move: { model.moveHomeRow($0, up: $1) },
+            move: { model.moveHomeRow($0, $1) },
             reorder: { model.reorderHomeRows($0) },
             rename: { model.renameHomeRow($0, $1) },
             open: { id in
