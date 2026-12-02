@@ -1,5 +1,7 @@
 package app.vibeyfin.ui.settings
 
+import app.vibeyfin.ui.common.Strings
+
 /** The pages of the Settings tree. [Seerr] and [QuickConnect] are drawn by each app's own screen, since they have a text field; their shared pages are empty. */
 enum class SettingsPageId { Root, Profile, Quality, AudioSubtitles, Skipping, KidsAndPin, Notifications, AudioLanguage, SubtitleLanguage, Seerr, QuickConnect, Theme, Speeds, HomeGenres, HomeRows, HomeRow, Tabs, LibrarySearch, ItemPage, Featured, Seeking, Autoplay, SpeedResume, PictureControls, GesturesScreen, Buffering, SubtitleStyle, Downloads, ThisDevice, Advanced }
 
@@ -127,6 +129,10 @@ enum class SettingKey {
     ShowCriticRating,
     ShowAgeRating,
     ResetItemPage,
+    ResetFeatured,
+    ResetLibrarySearch,
+    ResetDownloads,
+    ResetNotifications,
     NewTitlesCheck,
 }
 
@@ -240,3 +246,6 @@ data class CustomItem(
     override val visible: Boolean = true,
     override val enabled: Boolean = true,
 ) : SettingItem
+
+/** A page's last section: a row that puts its settings back. */
+internal fun resetSection(key: SettingKey, page: String, visible: Boolean): SettingsSection = SettingsSection(title = null, footer = null, items = listOf(ActionItem(key, Strings.resetNamed(page), visible = visible)))

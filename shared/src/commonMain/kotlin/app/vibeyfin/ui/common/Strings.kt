@@ -996,6 +996,10 @@ object Strings {
     fun settingsSearchNone(query: String): String = text("settings_search_none", "query" to query)
 
     val resetPlayer: String get() = text("reset_player")
+
+    /** "Reset Featured": the reset at the end of a page, named after it. */
+    fun resetNamed(page: String): String = text("reset_named", "name" to page)
+
     val resetPlayerFooter: String get() = text("reset_player_footer")
     val resetAll: String get() = text("reset_all")
     val resetAllHelp: String get() = text("reset_all_help")

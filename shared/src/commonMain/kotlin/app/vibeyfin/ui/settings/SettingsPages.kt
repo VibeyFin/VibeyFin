@@ -260,6 +260,7 @@ fun notificationsPage(v: SettingsValues): SettingsPage {
                     ToggleItem(SettingKey.DownloadNotifications, Strings.downloadNotificationsToggle, checked = v.downloadNotifications, visible = visible && v.downloadAlerts),
                 ),
             ),
+            resetSection(SettingKey.ResetNotifications, Strings.notificationsTitle, visible),
         ),
     )
 }

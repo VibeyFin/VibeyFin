@@ -396,6 +396,16 @@ object ProfileSettingDefinitions {
         SwipeGestures, DimWhenPausedMinutes, BufferAheadSeconds,
     )
 
+    val featuredPage: List<ProfileSetting<*>> by lazy { listOf(HomeHeroItems, HeroSource, HeroHeight, HeroAdvanceSeconds) }
+
+    val librarySearchPage: List<ProfileSetting<*>> by lazy { listOf(LibraryView, LibraryGrid, SearchStartFilter, KeepSearchHistory, SeerrInSearch) }
+
+    val downloadsPage: List<ProfileSetting<*>> by lazy { listOf(DownloadOverMobile, AutoCleanWatched, StorageLimitMb) }
+
+    val notificationsPage: List<ProfileSetting<*>> by lazy { listOf(NotificationsEnabled, NotificationScope, NewTitlesCheckHours, DownloadNotifications) }
+
+    val tabsPage: List<ProfileSetting<*>> by lazy { listOf(TabLayoutSetting, StartTab) }
+
     /** What "Reset all settings" keeps: a kids profile stays one, and its PIN gates are the PIN's own. */
     val keptOnReset: Set<ProfileSetting<*>> by lazy { setOf(KidsProfile, PinGateSwitches) }
 

@@ -200,6 +200,7 @@
     "home_row_rating":"Rating",
     "home_row_reset":"Reset this row",
     "home_row_preview":"Preview of the row",
+    "reset_named":"Reset {{name}}",
     "tabs_title":"Tabs",
     "tabs_footer":"Drag a tab to move it and turn one off to hide it. Home always stays.",
     "start_tab":"Start tab",

@@ -254,22 +254,14 @@ class ProfileSettings(
     /** Does nothing when nobody is signed in. */
     suspend fun setStartTab(tab: AppTab): Unit = set(ProfileSettingDefinitions.StartTab, tab.name)
 
-    /** Puts the tabs back to today's: every tab, in today's order, opening on Home. Does nothing when nobody is signed in. */
-    suspend fun resetTabs(): Unit = reset(listOf(ProfileSettingDefinitions.TabLayoutSetting, ProfileSettingDefinitions.StartTab))
-
     /** Does nothing when nobody is signed in. */
     suspend fun setItemSections(sections: List<ItemSectionSetting>): Unit = set(ProfileSettingDefinitions.ItemSections, ItemLayout.serialize(sections))
-
-    /** Puts a title page's sections and ratings back to today's. Does nothing when nobody is signed in. */
-    suspend fun resetItemPage(): Unit = reset(ProfileSettingDefinitions.itemPage)
-
-    /** Puts every setting on the Player page back to its default. Does nothing when nobody is signed in. */
-    suspend fun resetPlayer(): Unit = reset(ProfileSettingDefinitions.playerPage)
 
     /** Puts the profile's settings back to their defaults, all but [ProfileSettingDefinitions.keptOnReset]. Does nothing when nobody is signed in. */
     suspend fun resetAll(): Unit = reset(ProfileSettingDefinitions.all.filterNot { it in ProfileSettingDefinitions.keptOnReset })
 
-    private suspend fun reset(settings: List<ProfileSetting<*>>) {
+    /** Puts [settings] back to their defaults. */
+    suspend fun reset(settings: List<ProfileSetting<*>>) {
         settings.forEach { setting -> resetOne(setting) }
     }
 

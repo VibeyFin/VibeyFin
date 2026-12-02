@@ -197,6 +197,7 @@
     "home_row_rating":"Bewertung",
     "home_row_reset":"Diese Reihe zurücksetzen",
     "home_row_preview":"Vorschau der Reihe",
+    "reset_named":"{{name}} zurücksetzen",
     "tabs_title":"Tabs",
     "tabs_footer":"Ziehe einen Tab, um ihn zu verschieben, und schalte ihn aus, um ihn auszublenden. Die Startseite bleibt immer.",
     "start_tab":"Start-Tab",

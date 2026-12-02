@@ -167,6 +167,7 @@ fun downloadsPage(v: SettingsValues): SettingsPage = SettingsPage(
                 ),
             ),
         ),
+        resetSection(SettingKey.ResetDownloads, Strings.tabDownloads, v.hasProfile),
         SettingsSection(
             title = null,
             footer = null,

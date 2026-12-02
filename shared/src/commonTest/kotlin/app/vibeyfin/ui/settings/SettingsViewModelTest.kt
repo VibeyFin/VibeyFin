@@ -824,6 +824,36 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `Featured and Library and search and Downloads and Notifications each reset only their own settings`() = runTest {
+        app.signedIn()
+        val settings = app.profileSettings
+        settings.set(ProfileSettingDefinitions.HeroHeight, ProfileSettings.HERO_TALL)
+        settings.set(ProfileSettingDefinitions.LibraryView, ProfileSettings.LIBRARY_LIST)
+        settings.set(ProfileSettingDefinitions.KeepSearchHistory, false)
+        settings.setDownloadOverMobile(true)
+        settings.set(ProfileSettingDefinitions.NewTitlesCheckHours, 24)
+        settings.setThemeId("forest")
+        val viewModel = viewModel()
+        val state = viewModel.uiState.first { it.hasProfile }
+        val resets = mapOf(
+            SettingsPageId.Featured to SettingKey.ResetFeatured,
+            SettingsPageId.LibrarySearch to SettingKey.ResetLibrarySearch,
+            SettingsPageId.Downloads to SettingKey.ResetDownloads,
+            SettingsPageId.Notifications to SettingKey.ResetNotifications,
+        )
+        resets.forEach { (page, key) -> assertTrue(key in state.page(page).keys(), "$page has $key") }
+
+        resets.values.forEach { viewModel.onAction(it) }
+
+        assertEquals(ProfileSettings.HERO_STANDARD, settings.observe(ProfileSettingDefinitions.HeroHeight).first { it == ProfileSettings.HERO_STANDARD })
+        assertEquals(ProfileSettings.LIBRARY_POSTERS, settings.observe(ProfileSettingDefinitions.LibraryView).first { it == ProfileSettings.LIBRARY_POSTERS })
+        assertTrue(settings.observe(ProfileSettingDefinitions.KeepSearchHistory).first { it == true }!!)
+        assertFalse(settings.downloadOverMobile.first { it == false }!!)
+        assertEquals(ProfileSettings.DEFAULT_CHECK_HOURS, settings.observe(ProfileSettingDefinitions.NewTitlesCheckHours).first { it == ProfileSettings.DEFAULT_CHECK_HOURS })
+        assertEquals("forest", settings.themeId.first())
+    }
+
+    @Test
     fun `resetting the player page puts its settings back and leaves the rest`() = runTest {
         app.signedIn()
         val settings = app.profileSettings

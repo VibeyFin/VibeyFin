@@ -203,6 +203,7 @@ fun featuredPage(v: SettingsValues): SettingsPage {
                     ),
                 ),
             ),
+            resetSection(SettingKey.ResetFeatured, Strings.featuredTitle, v.hasProfile),
         ),
     )
 }
@@ -410,6 +411,7 @@ fun librarySearchPage(v: SettingsValues): SettingsPage = SettingsPage(
                 ),
             ),
         ),
+        resetSection(SettingKey.ResetLibrarySearch, Strings.librarySearchTitle, v.hasProfile),
     ),
 )
 

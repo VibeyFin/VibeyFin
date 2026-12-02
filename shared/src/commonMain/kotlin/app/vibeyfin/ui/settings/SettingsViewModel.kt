@@ -657,9 +657,20 @@ class SettingsViewModel(
         }
     }
 
+    private val pageResets: Map<SettingKey, List<ProfileSetting<*>>> = mapOf(
+        SettingKey.ResetPlayer to ProfileSettingDefinitions.playerPage,
+        SettingKey.ResetTabs to ProfileSettingDefinitions.tabsPage,
+        SettingKey.ResetItemPage to ProfileSettingDefinitions.itemPage,
+        SettingKey.ResetFeatured to ProfileSettingDefinitions.featuredPage,
+        SettingKey.ResetLibrarySearch to ProfileSettingDefinitions.librarySearchPage,
+        SettingKey.ResetDownloads to ProfileSettingDefinitions.downloadsPage,
+        SettingKey.ResetNotifications to ProfileSettingDefinitions.notificationsPage,
+    )
+
     /** An [ActionItem] was tapped. Keys without an action yet are ignored. */
     fun onAction(key: SettingKey) {
         viewModelScope.launch {
+            pageResets[key]?.let { settings -> return@launch profileSettings.reset(settings) }
             when (key) {
                 SettingKey.ResetSubtitles -> profileSettings.resetSubtitleStyle()
 
@@ -670,15 +681,9 @@ class SettingsViewModel(
 
                 SettingKey.PurgeDownloads -> confirmPurgeDownloads.value = true
 
-                SettingKey.ResetPlayer -> profileSettings.resetPlayer()
-
                 SettingKey.ResetHomeRows -> profileSettings.resetHomeRowLayout()
 
                 SettingKey.ResetHomeRow -> editLook { RowLook() }
-
-                SettingKey.ResetTabs -> profileSettings.resetTabs()
-
-                SettingKey.ResetItemPage -> profileSettings.resetItemPage()
 
                 // A kids profile has no Reset all row; this keeps a stale tap from reaching it.
                 SettingKey.ResetAll -> if (!kidsGuard.isKidsProfile()) confirmResetAll.value = true
