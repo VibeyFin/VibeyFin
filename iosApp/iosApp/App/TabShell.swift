@@ -11,8 +11,8 @@ enum TabRoute: Hashable {
     case item(itemId: String)
     /// A cast member's page.
     case person(personId: String)
-    /// A category page: `kind` is `shows`, `movies`, `new` or `genre`; `id` and `name` are the genre's own.
-    case filtered(kind: String, id: String?, name: String?, gridScale: Float = 1)
+    /// A category page; `id` and `name` are the genre's own.
+    case filtered(kind: CategoryPage, id: String?, name: String?, gridScale: Float = 1)
     /// The Seerr page of a title that isn't in the library, by TMDB id.
     case seerrTitle(type: SeerrMediaType, tmdbId: Int32)
     /// A Seerr discover list's See all.
@@ -21,17 +21,22 @@ enum TabRoute: Hashable {
     case myRequests
 }
 
+/// Which category page a `TabRoute.filtered` opens.
+enum CategoryPage: Hashable {
+    case shows, movies, new, myList, library, genre
+}
+
 private extension TabRoute {
     /// The route for a category button or a genre, from what the shared Home state asked to open.
     static func opening(_ filter: HomeFilter) -> TabRoute {
         if let genre = filter as? HomeFilterGenre {
-            return .filtered(kind: "genre", id: genre.id, name: genre.name)
+            return .filtered(kind: .genre, id: genre.id, name: genre.name)
         }
-        if filter is HomeFilterMovies { return .filtered(kind: "movies", id: nil, name: nil) }
-        if filter is HomeFilterNew { return .filtered(kind: "new", id: nil, name: nil) }
-        if filter is HomeFilterMyList { return .filtered(kind: "mylist", id: nil, name: nil) }
-        if filter is HomeFilterLibrary { return .filtered(kind: "library", id: nil, name: nil) }
-        return .filtered(kind: "shows", id: nil, name: nil)
+        if filter is HomeFilterMovies { return .filtered(kind: .movies, id: nil, name: nil) }
+        if filter is HomeFilterNew { return .filtered(kind: .new, id: nil, name: nil) }
+        if filter is HomeFilterMyList { return .filtered(kind: .myList, id: nil, name: nil) }
+        if filter is HomeFilterLibrary { return .filtered(kind: .library, id: nil, name: nil) }
+        return .filtered(kind: .shows, id: nil, name: nil)
     }
 
     /// A Home row's See all: the library's page, My List or the genre's page, its grid as the row's look says.
@@ -40,21 +45,21 @@ private extension TabRoute {
             return .children(parentId: library.library.id, title: library.library.title, gridScale: gridScale)
         }
         if let genre = target as? SeeAllGenre {
-            return .filtered(kind: "genre", id: genre.filter.id, name: genre.filter.name, gridScale: gridScale)
+            return .filtered(kind: .genre, id: genre.filter.id, name: genre.filter.name, gridScale: gridScale)
         }
-        return target is SeeAllMyList ? .filtered(kind: "mylist", id: nil, name: nil, gridScale: gridScale) : nil
+        return target is SeeAllMyList ? .filtered(kind: .myList, id: nil, name: nil, gridScale: gridScale) : nil
     }
 
     /// The shared filter a category page is built from.
     func filter() -> HomeFilter? {
         guard case .filtered(let kind, let id, let name, _) = self else { return nil }
         switch kind {
-        case "movies": return HomeFilterMovies.shared
-        case "new": return HomeFilterNew.shared
-        case "mylist": return HomeFilterMyList.shared
-        case "library": return HomeFilterLibrary.shared
-        case "genre": return HomeFilterGenre(id: id ?? "", name: name ?? "")
-        default: return HomeFilterShows.shared
+        case .movies: return HomeFilterMovies.shared
+        case .new: return HomeFilterNew.shared
+        case .myList: return HomeFilterMyList.shared
+        case .library: return HomeFilterLibrary.shared
+        case .genre: return HomeFilterGenre(id: id ?? "", name: name ?? "")
+        case .shows: return HomeFilterShows.shared
         }
     }
 }

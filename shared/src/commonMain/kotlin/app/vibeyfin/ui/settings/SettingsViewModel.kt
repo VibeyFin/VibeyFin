@@ -23,6 +23,7 @@ import app.vibeyfin.domain.Language
 import app.vibeyfin.domain.LanguagePreferences
 import app.vibeyfin.domain.LanguagePrefs
 import app.vibeyfin.domain.LibraryRepository
+import app.vibeyfin.domain.MoveDirection
 import app.vibeyfin.domain.PinGates
 import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.ProfilePolicy
@@ -151,6 +152,26 @@ class SettingsViewModel(
     private val pin = PinGate(pins, auth, viewModelScope)
     private val kidsGuard = KidsGuard(profileSettings)
 
+    // Each change to Home's rows starts from the whole arrangement, so a row the profile never touched keeps its place.
+    private val homeRows: ArrangedSetting<String, HomeRowSetting> = ArrangedSetting(
+        viewModelScope,
+        read = { arrangedHomeRows(profileSettings.homeRowLayout.first().orEmpty(), homeLibraries.value) },
+        write = profileSettings::setHomeRowLayout,
+        keyOf = { it },
+    )
+    private val tabs: ArrangedSetting<AppTab, TabSetting> = ArrangedSetting(
+        viewModelScope,
+        read = { TabLayout.parse(profileSettings.tabLayout.first().orEmpty()) },
+        write = profileSettings::setTabLayout,
+        keyOf = { id -> AppTab.entries.firstOrNull { it.name == id } },
+    )
+    private val itemSections: ArrangedSetting<ItemSection, ItemSectionSetting> = ArrangedSetting(
+        viewModelScope,
+        read = { ItemLayout.parse(profileSettings.itemSections.first().orEmpty()) },
+        write = profileSettings::setItemSections,
+        keyOf = { id -> ItemSection.entries.firstOrNull { it.name == id } },
+    )
+
     // The profile whose PIN to open Settings is known not to be needed or has been entered. Only the gate collector below and a passed
     // PIN set it; the state is locked for every other profile, so the lock comes from the data and not from which collector ran first.
     private val unlockedFor = MutableStateFlow<ProfileKey?>(null)
@@ -248,18 +269,18 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = combine(sources.map { it.first }) { state(it.asList()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, state(sources.map { it.second }))
 
-    private fun state(v: List<Any?>): SettingsUiState {
+    private fun state(latest: List<Any?>): SettingsUiState {
         val defaults = SettingsValues()
-        val connected = v[CONNECTION] as? ConnectionState.Connected
+        val connected = latest[CONNECTION] as? ConnectionState.Connected
         val profile = connected?.account?.key()
-        val settings = (v[PROFILE] as ProfileValues).shownFor(connected?.account?.let { ProfileRef(it.serverId, it.userId) })
+        val settings = (latest[PROFILE] as ProfileValues).shownFor(connected?.account?.let { ProfileRef(it.serverId, it.userId) })
 
         // The saved server, not the one the connection started with: addresses can be added later.
-        val server = (v[SERVERS] as List<*>).filterIsInstance<Server>().firstOrNull { it.id == connected?.server?.id } ?: connected?.server
+        val server = (latest[SERVERS] as List<*>).filterIsInstance<Server>().firstOrNull { it.id == connected?.server?.id } ?: connected?.server
         val kids = settings.readOrNull(ProfileSettingDefinitions.KidsProfile)
         val values = SettingsValues(
-            alwaysAskWhoIsWatching = v[ALWAYS_ASK] as Boolean? ?: defaults.alwaysAskWhoIsWatching,
-            appLanguage = v[APP_LANGUAGE] as String?,
+            alwaysAskWhoIsWatching = latest[ALWAYS_ASK] as Boolean? ?: defaults.alwaysAskWhoIsWatching,
+            appLanguage = latest[APP_LANGUAGE] as String?,
             appLanguages = appLanguages,
             appVersion = appVersion,
             subtitleStyleApplies = subtitleStyleApplies,
@@ -267,13 +288,13 @@ class SettingsViewModel(
             // Until the flag is read a signed-in profile counts as a kids one, so rows a kids profile must not see never flash by.
             kidsProfile = kids ?: settings.hasProfile,
             pinGates = settings[ProfileSettingDefinitions.PinGateSwitches],
-            policy = v[POLICY] as PolicyState,
+            policy = latest[POLICY] as PolicyState,
             notificationsEnabled = settings[ProfileSettingDefinitions.NotificationsEnabled],
             notificationScope = settings[ProfileSettingDefinitions.NotificationScope],
             newTitlesCheckHours = settings[ProfileSettingDefinitions.NewTitlesCheckHours],
             downloadNotifications = settings[ProfileSettingDefinitions.DownloadNotifications],
             downloadAlerts = downloadAlerts,
-            notificationsBlocked = v[NOTIFICATIONS_BLOCKED] as Boolean,
+            notificationsBlocked = latest[NOTIFICATIONS_BLOCKED] as Boolean,
             showPlaybackStats = settings[ProfileSettingDefinitions.ShowPlaybackStats],
             bingeThreshold = settings[ProfileSettingDefinitions.BingeThreshold],
             homeGenreRows = settings[ProfileSettingDefinitions.HomeGenreRows],
@@ -286,7 +307,7 @@ class SettingsViewModel(
             pictureInPicture = settings[ProfileSettingDefinitions.PictureInPicture],
             swipeGestures = settings[ProfileSettingDefinitions.SwipeGestures],
             dimWhenPausedMinutes = settings[ProfileSettingDefinitions.DimWhenPausedMinutes],
-            offlineMode = v[OFFLINE_MODE] as Boolean? ?: defaults.offlineMode,
+            offlineMode = latest[OFFLINE_MODE] as Boolean? ?: defaults.offlineMode,
             downloadOverMobile = settings[ProfileSettingDefinitions.DownloadOverMobile],
             storageLimitGb = (settings[ProfileSettingDefinitions.StorageLimitMb] / MB_PER_GB).toInt(),
             maxStreamingBitrate = settings[ProfileSettingDefinitions.MaxStreamingBitrate],
@@ -298,7 +319,7 @@ class SettingsViewModel(
             subtitleOpacity = settings[ProfileSettingDefinitions.SubtitleOpacity],
             subtitleBold = settings[ProfileSettingDefinitions.SubtitleBold],
             subtitlePosition = settings[ProfileSettingDefinitions.SubtitlePosition],
-            home = homeValues(settings, v),
+            home = homeValues(settings, latest),
             player = PlayerSettingsValues(
                 seekControls = settings[ProfileSettingDefinitions.SeekControls],
                 autoPlayNext = settings[ProfileSettingDefinitions.AutoPlayNext],
@@ -315,32 +336,32 @@ class SettingsViewModel(
             profileName = connected?.account?.name.orEmpty(),
             serverName = server?.name.orEmpty(),
             serverAddresses = server?.addresses.orEmpty(),
-            languagePrefs = v[LANGUAGE_PREFS] as LanguagePrefs?,
-            languages = v[LANGUAGES].cast(),
-            languageStatus = v[LANGUAGE_STATUS] as LanguageStatus,
-            searches = v[SEARCHES].cast(),
-            seerrStatus = seerrStatus(v[SEERR] as SeerrState),
-            devToggles = v[DEV_TOGGLES].cast(),
+            languagePrefs = latest[LANGUAGE_PREFS] as LanguagePrefs?,
+            languages = latest[LANGUAGES].cast(),
+            languageStatus = latest[LANGUAGE_STATUS] as LanguageStatus,
+            searches = latest[SEARCHES].cast(),
+            seerrStatus = seerrStatus(latest[SEERR] as SeerrState),
+            devToggles = latest[DEV_TOGGLES].cast(),
         )
         return SettingsUiState(
             pages = settingsPages(values),
             hasProfile = values.hasProfile,
-            confirmSignOut = v[CONFIRM_SIGN_OUT] as Boolean,
-            confirmPurgeDownloads = v[CONFIRM_PURGE_DOWNLOADS] as Boolean,
-            confirmResetAll = v[CONFIRM_RESET_ALL] as Boolean,
+            confirmSignOut = latest[CONFIRM_SIGN_OUT] as Boolean,
+            confirmPurgeDownloads = latest[CONFIRM_PURGE_DOWNLOADS] as Boolean,
+            confirmResetAll = latest[CONFIRM_RESET_ALL] as Boolean,
             homeRows = values.home.rows,
             homeRowLook = values.home.row,
             tabs = values.home.tabs,
             itemSections = values.home.itemSections,
             serverId = connected?.server?.id.orEmpty(),
             kidsProfile = kids == true,
-            pinPrompt = v[PIN_PROMPT] as PinPrompt?,
+            pinPrompt = latest[PIN_PROMPT] as PinPrompt?,
             // Locked for a signed-in profile until its gate is known to be off or its PIN was entered; never by default unlocked.
-            locked = profile != null && v[UNLOCKED_FOR] != profile,
-            leave = v[LEAVE] as Boolean,
-            disconnected = v[CONNECTION] is ConnectionState.Disconnected,
-            requestNotificationPermission = v[REQUEST_PERMISSION] as Boolean,
-            closePage = v[CLOSE_PAGE] as SettingsPageId?,
+            locked = profile != null && latest[UNLOCKED_FOR] != profile,
+            leave = latest[LEAVE] as Boolean,
+            disconnected = latest[CONNECTION] is ConnectionState.Disconnected,
+            requestNotificationPermission = latest[REQUEST_PERMISSION] as Boolean,
+            closePage = latest[CLOSE_PAGE] as SettingsPageId?,
         )
     }
 
@@ -472,25 +493,19 @@ class SettingsViewModel(
         }
     }
 
-    /** Moves Home's row [id] one place up or down on the Home rows page. */
-    fun onMoveHomeRow(id: String, up: Boolean): Unit = editHomeRows { rows ->
-        val unlisted: Set<String> = if (uiState.value.homeRows.none { it.id in HomeLayout.SEERR_ROWS }) HomeLayout.SEERR_ROWS else emptySet()
+    fun onMoveHomeRow(id: String, direction: MoveDirection): Unit = homeRows.move(id, direction, skip = if (uiState.value.homeRows.none { it.id in HomeLayout.SEERR_ROWS }) HomeLayout.SEERR_ROWS else emptySet())
 
-        HomeLayout.move(rows, id, up, unlisted)
-    }
+    fun onReorderHomeRows(ids: List<String>): Unit = homeRows.reorder(ids)
 
-    /** The Home rows page's rows were dragged into [ids], the order of every row the page lists. */
-    fun onReorderHomeRows(ids: List<String>): Unit = editHomeRows { HomeLayout.reorder(it, ids) }
+    fun onShowHomeRow(id: String, shown: Boolean): Unit = homeRows.show(id, shown)
 
-    /** Shows or hides Home's row [id]. */
-    fun onShowHomeRow(id: String, shown: Boolean): Unit = editHomeRows { HomeLayout.show(it, id, shown) }
-
-    private fun homeValues(settings: ProfileValues, v: List<Any?>): HomeSettingsValues {
-        val arranged: List<HomeRowSetting> = arrangedHomeRows(settings[ProfileSettingDefinitions.HomeRowLayout], v[HOME_LIBRARIES].cast())
+    private fun homeValues(settings: ProfileValues, latest: List<Any?>): HomeSettingsValues {
+        val tabs: List<TabSetting> = TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting])
+        val arranged: List<HomeRowSetting> = arrangedHomeRows(settings[ProfileSettingDefinitions.HomeRowLayout], latest[HOME_LIBRARIES].cast())
         val rowEntries: List<HomeRowEntry> = homeRowEntries(
             arranged,
-            v[HOME_LIBRARIES].cast<List<MediaItem>>().associate { HomeLayout.latest(it.id) to it.title },
-            seerr = seerrStatus(v[SEERR] as SeerrState) != null,
+            latest[HOME_LIBRARIES].cast<List<MediaItem>>().associate { HomeLayout.latest(it.id) to it.title },
+            seerr = seerrStatus(latest[SEERR] as SeerrState) != null,
         )
 
         return HomeSettingsValues(
@@ -498,10 +513,10 @@ class SettingsViewModel(
             heroHeight = settings[ProfileSettingDefinitions.HeroHeight],
             heroAdvanceSeconds = settings[ProfileSettingDefinitions.HeroAdvanceSeconds],
             genreIds = ProfileSettings.homeGenreIds(settings[ProfileSettingDefinitions.HomeGenreIds]),
-            genres = v[GENRES].cast(),
+            genres = latest[GENRES].cast(),
             rows = rowEntries,
-            row = (v[OPEN_ROW] as String?)?.let { id -> lookEntry(id, arranged, rowEntries) },
-            tabs = tabEntries(TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting])),
+            row = (latest[OPEN_ROW] as String?)?.let { id -> lookEntry(id, arranged, rowEntries) },
+            tabs = tabEntries(tabs),
             itemSections = itemSectionEntries(ItemLayout.parse(settings[ProfileSettingDefinitions.ItemSections])),
             ratings = ShownRatings(
                 community = settings[ProfileSettingDefinitions.ShowCommunityRating],
@@ -513,39 +528,21 @@ class SettingsViewModel(
             searchStart = SearchFilter.entries.firstOrNull { it.name == settings[ProfileSettingDefinitions.SearchStartFilter] } ?: SearchFilter.All,
             keepSearchHistory = settings[ProfileSettingDefinitions.KeepSearchHistory],
             seerrInSearch = settings[ProfileSettingDefinitions.SeerrInSearch],
-            startTab = TabLayout.start(TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting]), settings[ProfileSettingDefinitions.StartTab], offline = false),
+            startTab = TabLayout.start(tabs, settings[ProfileSettingDefinitions.StartTab], offline = false),
         )
     }
 
-    /** Moves the title page section named [id] one place up or down. */
-    fun onMoveItemSection(id: String, up: Boolean): Unit = editItemSections { sections -> sectionOf(id)?.let { ItemLayout.move(sections, it, up) } ?: sections }
+    fun onMoveItemSection(id: String, direction: MoveDirection): Unit = itemSections.move(id, direction)
 
-    /** The title page's sections were dragged into [ids], every section's name. */
-    fun onReorderItemSections(ids: List<String>): Unit = editItemSections { sections -> ItemLayout.reorder(sections, ids.mapNotNull(::sectionOf)) }
+    fun onReorderItemSections(ids: List<String>): Unit = itemSections.reorder(ids)
 
-    /** Shows or hides the title page section named [id]. */
-    fun onShowItemSection(id: String, shown: Boolean): Unit = editItemSections { sections -> sectionOf(id)?.let { ItemLayout.show(sections, it, shown) } ?: sections }
+    fun onShowItemSection(id: String, shown: Boolean): Unit = itemSections.show(id, shown)
 
-    private fun editItemSections(change: (List<ItemSectionSetting>) -> List<ItemSectionSetting>) {
-        viewModelScope.launch { profileSettings.setItemSections(change(ItemLayout.parse(profileSettings.itemSections.first().orEmpty()))) }
-    }
+    fun onMoveTab(id: String, direction: MoveDirection): Unit = tabs.move(id, direction)
 
-    private fun sectionOf(id: String): ItemSection? = ItemSection.entries.firstOrNull { it.name == id }
+    fun onReorderTabs(ids: List<String>): Unit = tabs.reorder(ids)
 
-    /** Moves the tab named [id] one place up or down on the Tabs page. */
-    fun onMoveTab(id: String, up: Boolean): Unit = editTabs { tabs -> tabOf(id)?.let { TabLayout.move(tabs, it, up) } ?: tabs }
-
-    /** The Tabs page's tabs were dragged into [ids], every tab's name. */
-    fun onReorderTabs(ids: List<String>): Unit = editTabs { tabs -> TabLayout.reorder(tabs, ids.mapNotNull(::tabOf)) }
-
-    /** Shows or hides the tab named [id]; Home stays. */
-    fun onShowTab(id: String, shown: Boolean): Unit = editTabs { tabs -> tabOf(id)?.let { TabLayout.show(tabs, it, shown) } ?: tabs }
-
-    private fun editTabs(change: (List<TabSetting>) -> List<TabSetting>) {
-        viewModelScope.launch { profileSettings.setTabLayout(change(TabLayout.parse(profileSettings.tabLayout.first().orEmpty()))) }
-    }
-
-    private fun tabOf(id: String): AppTab? = AppTab.entries.firstOrNull { it.name == id }
+    fun onShowTab(id: String, shown: Boolean): Unit = tabs.show(id, shown)
 
     /** Home's row [id] was tapped on the Home rows page: its own page is about it from now. */
     fun onOpenHomeRow(id: String) {
@@ -568,14 +565,7 @@ class SettingsViewModel(
     /** Gives Home's row [id] its own [name]; a blank one goes back to the row's own title. */
     fun onRenameHomeRow(id: String, name: String): Unit = editHomeRows { HomeLayout.rename(it, id, name) }
 
-    // Each change starts from the whole arrangement, so a row the profile never touched keeps its place in the stored order.
-    private fun editHomeRows(change: (List<HomeRowSetting>) -> List<HomeRowSetting>) {
-        viewModelScope.launch {
-            val arranged: List<HomeRowSetting> = arrangedHomeRows(profileSettings.homeRowLayout.first().orEmpty(), homeLibraries.value)
-
-            profileSettings.setHomeRowLayout(change(arranged))
-        }
-    }
+    private fun editHomeRows(change: (List<HomeRowSetting>) -> List<HomeRowSetting>): Unit = homeRows.edit(change)
 
     private fun arrangedHomeRows(stored: String, libraries: List<MediaItem>): List<HomeRowSetting> = HomeLayout.arrange(HomeLayout.parse(stored), HomeLayout.defaultOrder(homeLibraryRows(libraries).map { HomeLayout.latest(it.id) }))
 

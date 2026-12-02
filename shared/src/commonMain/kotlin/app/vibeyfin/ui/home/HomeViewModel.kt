@@ -729,18 +729,18 @@ class HomeViewModel(
         }
         val videoLibraries = homeLibraryRows(libraries.value.items)
         latestRows.update { old ->
-            videoLibraries.map { lib ->
+            videoLibraries.map { videoLibrary ->
                 // A refresh keeps what is on screen until the answer comes.
-                old.firstOrNull { it.id == latestId(lib) }?.takeIf { quiet }
-                    ?: RowSource(latestId(lib), SeeAll.Library(lib))
+                old.firstOrNull { it.id == latestId(videoLibrary) }?.takeIf { quiet }
+                    ?: RowSource(latestId(videoLibrary), SeeAll.Library(videoLibrary))
             }
         }
-        coroutineScope { videoLibraries.forEach { lib -> launch { loadLatest(lib, quiet) } } }
+        coroutineScope { videoLibraries.forEach { videoLibrary -> launch { loadLatest(videoLibrary, quiet) } } }
     }
 
-    private suspend fun loadLatest(lib: MediaItem, quiet: Boolean) {
-        val result = library.latest(lib.id, limit = rowCount(latestId(lib)), hideWatched = profileSettings.hidesWatchedInRows())
-        latestRows.updateRow(latestId(lib)) { row ->
+    private suspend fun loadLatest(videoLibrary: MediaItem, quiet: Boolean) {
+        val result = library.latest(videoLibrary.id, limit = rowCount(latestId(videoLibrary)), hideWatched = profileSettings.hidesWatchedInRows())
+        latestRows.updateRow(latestId(videoLibrary)) { row ->
             when (result) {
                 is ApiResult.Success -> row.copy(items = result.value, loading = false, error = null)
                 is ApiResult.Failure -> failed(row, result.error, quiet)
@@ -904,7 +904,7 @@ class HomeViewModel(
     // A refresh that fails leaves the row as it was; a first load or a retry shows why.
     private fun failed(row: RowSource, error: ApiError, quiet: Boolean): RowSource = if (quiet && row.items.isNotEmpty()) row.copy(loading = false) else row.copy(items = emptyList(), loading = false, error = error)
 
-    private fun latestId(lib: MediaItem): String = HomeLayout.latest(lib.id)
+    private fun latestId(videoLibrary: MediaItem): String = HomeLayout.latest(videoLibrary.id)
 
     // How many titles row [id] holds, as the profile set its look.
     private suspend fun rowCount(id: String): Int = rowCounts(profileSettings.homeRowLayout.first())[id] ?: RowLook.DEFAULT_COUNT

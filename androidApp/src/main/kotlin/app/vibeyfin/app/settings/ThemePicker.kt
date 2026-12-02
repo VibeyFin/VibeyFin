@@ -39,10 +39,22 @@ import app.vibeyfin.ui.settings.SettingOption
 private const val COLUMNS: Int = 2
 private const val PROGRESS_SHARE: Float = 0.62f
 private val CardShape: RoundedCornerShape = RoundedCornerShape(20.dp)
-private val PreviewShape: RoundedCornerShape = RoundedCornerShape(VibeyFinTokens.Space.s3)
+private val PreviewShape: RoundedCornerShape = RoundedCornerShape(VibeyFinTokens.Radius.m3Md)
+
+// The preview is a miniature, drawn at the same sizes as on iOS (ThemePicker.swift)
 private val PreviewHeight: Dp = 100.dp
+private val TitleBarWidth: Dp = 52.dp
+private val TitleBarHeight: Dp = 6.dp
+private val LineBarWidth: Dp = 40.dp
+private val LineBarHeight: Dp = 5.dp
 private val PosterWidth: Dp = 30.dp
 private val PosterHeight: Dp = 44.dp
+private val ProgressHeight: Dp = 3.dp
+private val SwitchWidth: Dp = 28.dp
+private val SwitchHeight: Dp = 16.dp
+private val SwitchInset: Dp = 2.dp
+private val SwitchThumb: Dp = 12.dp
+private val SelectedBorder: Dp = 2.dp
 
 /** A [ChoiceItem.themePreviews] choice: every theme as a card that previews its own colours, the profile's one selected. */
 @Composable
@@ -71,9 +83,9 @@ private fun ThemeCard(option: SettingOption, selected: Boolean, modifier: Modifi
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         shape = CardShape,
         color = if (selected) active.sparkSoft else active.surface1,
-        border = if (selected) BorderStroke(2.dp, active.spark) else null,
+        border = if (selected) BorderStroke(SelectedBorder, active.spark) else null,
     ) {
-        Column(Modifier.padding(VibeyFinTokens.Space.s2 + 2.dp), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2)) {
+        Column(Modifier.padding(VibeyFinTokens.Space.s2), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2)) {
             ThemePreview(previewed)
             Row(Modifier.heightIn(min = VibeyFinTokens.Space.s5), verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(
@@ -97,17 +109,17 @@ private fun ThemePreview(colors: ThemeColors) {
             .height(PreviewHeight)
             .clip(PreviewShape)
             .background(colors.bg)
-            .padding(VibeyFinTokens.Space.s2 + 2.dp),
-        verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2 - 1.dp),
+            .padding(VibeyFinTokens.Space.s2),
+        verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2),
     ) {
-        Bar(colors.ink, width = 52.dp, height = 6.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Bar(colors.ink, width = TitleBarWidth, height = TitleBarHeight)
+        Row(horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s1)) {
             Poster(colors, progress = true)
             Poster(colors, progress = false)
             Poster(colors, progress = false)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Bar(colors.inkMuted, width = 40.dp, height = 5.dp)
+            Bar(colors.inkMuted, width = LineBarWidth, height = LineBarHeight)
             SwitchOn(colors)
         }
     }
@@ -120,17 +132,17 @@ private fun Bar(color: Color, width: Dp, height: Dp) {
 
 @Composable
 private fun Poster(colors: ThemeColors, progress: Boolean) {
-    Box(Modifier.size(PosterWidth, PosterHeight).clip(RoundedCornerShape(4.dp)).background(colors.surface2), contentAlignment = Alignment.BottomStart) {
-        if (progress) Box(Modifier.fillMaxWidth(PROGRESS_SHARE).height(3.dp).background(colors.spark))
+    Box(Modifier.size(PosterWidth, PosterHeight).clip(RoundedCornerShape(VibeyFinTokens.Radius.m3Xs)).background(colors.surface2), contentAlignment = Alignment.BottomStart) {
+        if (progress) Box(Modifier.fillMaxWidth(PROGRESS_SHARE).height(ProgressHeight).background(colors.spark))
     }
 }
 
 @Composable
 private fun SwitchOn(colors: ThemeColors) {
     Box(
-        modifier = Modifier.size(28.dp, 16.dp).clip(CircleShape).background(colors.spark).padding(2.dp),
+        modifier = Modifier.size(SwitchWidth, SwitchHeight).clip(CircleShape).background(colors.spark).padding(SwitchInset),
         contentAlignment = Alignment.CenterEnd,
     ) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(colors.onSpark))
+        Box(Modifier.size(SwitchThumb).clip(CircleShape).background(colors.onSpark))
     }
 }

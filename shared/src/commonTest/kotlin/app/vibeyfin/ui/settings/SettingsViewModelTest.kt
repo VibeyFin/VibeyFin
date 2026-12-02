@@ -12,15 +12,20 @@ import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.DevicePreferences
 import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.ItemSection
+import app.vibeyfin.domain.MoveDirection
 import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.PinResult
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.RowArtwork
 import app.vibeyfin.domain.RowLook
+import app.vibeyfin.domain.SeekControls
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.ServerRepository
 import app.vibeyfin.domain.SubtitleMode
+import app.vibeyfin.domain.SubtitlePosition
 import app.vibeyfin.domain.ThemeIds
+import app.vibeyfin.domain.UpNextTiming
+import app.vibeyfin.domain.VideoFit
 import app.vibeyfin.domain.hashPin
 import app.vibeyfin.i18n.AppLanguage
 import app.vibeyfin.i18n.AppLocale
@@ -674,23 +679,23 @@ class SettingsViewModelTest {
         val viewModel = viewModel()
         viewModel.uiState.first { it.hasProfile }
 
-        viewModel.onChoose(SettingKey.SeekControls, ProfileSettings.SEEK_SCRUBBER_ONLY)
+        viewModel.onChoose(SettingKey.SeekControls, SeekControls.ScrubberOnly.code)
         viewModel.onChoose(SettingKey.UpNextCountdown, 20)
-        viewModel.onChoose(SettingKey.UpNextTiming, ProfileSettings.UP_NEXT_AT_END)
+        viewModel.onChoose(SettingKey.UpNextTiming, UpNextTiming.AtEnd.code)
         viewModel.onChoose(SettingKey.DefaultSpeed, 125)
         viewModel.onChoose(SettingKey.ResumeRewind, 15)
-        viewModel.onChoose(SettingKey.VideoFit, ProfileSettings.VIDEO_FILL)
+        viewModel.onChoose(SettingKey.VideoFit, VideoFit.Fill.code)
         viewModel.onChoose(SettingKey.ControlsHide, 5)
         viewModel.onChoose(SettingKey.TimeDisplay, TIME_TOTAL)
         viewModel.onToggle(SettingKey.ScrubPreviews, false)
         val state = viewModel.uiState.first { !it.checked(SettingKey.ScrubPreviews) && it.value(SettingKey.TimeDisplay) == TIME_TOTAL }
 
-        assertEquals(ProfileSettings.SEEK_SCRUBBER_ONLY, state.value(SettingKey.SeekControls))
+        assertEquals(SeekControls.ScrubberOnly.code, state.value(SettingKey.SeekControls))
         assertEquals(20, state.value(SettingKey.UpNextCountdown))
-        assertEquals(ProfileSettings.UP_NEXT_AT_END, state.value(SettingKey.UpNextTiming))
+        assertEquals(UpNextTiming.AtEnd.code, state.value(SettingKey.UpNextTiming))
         assertEquals(125, state.value(SettingKey.DefaultSpeed))
         assertEquals(15, state.value(SettingKey.ResumeRewind))
-        assertEquals(ProfileSettings.VIDEO_FILL, state.value(SettingKey.VideoFit))
+        assertEquals(VideoFit.Fill.code, state.value(SettingKey.VideoFit))
         assertEquals(5, state.value(SettingKey.ControlsHide))
         assertTrue(app.profileSettings.showTotalTime.first()!!)
     }
@@ -761,11 +766,11 @@ class SettingsViewModelTest {
 
         viewModel.onChoose(SettingKey.SubtitleOpacity, 50)
         viewModel.onToggle(SettingKey.SubtitleBold, true)
-        viewModel.onChoose(SettingKey.SubtitlePosition, ProfileSettings.SUBTITLE_RAISED)
+        viewModel.onChoose(SettingKey.SubtitlePosition, SubtitlePosition.Raised.code)
 
         assertEquals(50, app.profileSettings.subtitleOpacity.first { it == 50 })
         assertTrue(app.profileSettings.subtitleBold.first { it == true }!!)
-        assertEquals(ProfileSettings.SUBTITLE_RAISED, app.profileSettings.subtitlePosition.first { it == ProfileSettings.SUBTITLE_RAISED })
+        assertEquals(SubtitlePosition.Raised, app.profileSettings.subtitlePosition.first { it == SubtitlePosition.Raised })
     }
 
     @Test
@@ -980,7 +985,7 @@ class SettingsViewModelTest {
         assertEquals(listOf(Strings.itemSectionEpisodes, Strings.itemSectionCast), sections.take(2).map { it.title })
 
         viewModel.onShowItemSection(ItemSection.Cast.name, shown = false)
-        viewModel.onMoveItemSection(ItemSection.MoreLikeThis.name, up = true)
+        viewModel.onMoveItemSection(ItemSection.MoreLikeThis.name, MoveDirection.Up)
         viewModel.onToggle(SettingKey.ShowCriticRating, true)
 
         val saved = viewModel.uiState.first { state -> state.itemSections.any { it.id == "Cast" && !it.shown } && state.itemSections[3].id == "MoreLikeThis" }
@@ -1001,7 +1006,7 @@ class SettingsViewModelTest {
         assertFalse(tabs.any { it.opensPage })
 
         viewModel.onShowTab(AppTab.Search.name, shown = false)
-        viewModel.onMoveTab(AppTab.Downloads.name, up = true)
+        viewModel.onMoveTab(AppTab.Downloads.name, MoveDirection.Up)
         viewModel.onChoose(SettingKey.StartTab, AppTab.Downloads.ordinal)
 
         val saved = viewModel.uiState.first { state -> state.tabs.map { it.id } == listOf("Home", "Search", "Downloads", "Library") && !state.tabs[1].shown }
@@ -1062,7 +1067,7 @@ class SettingsViewModelTest {
         val viewModel = viewModel()
         viewModel.homeRowEntries { it.size == 4 }
 
-        viewModel.onMoveHomeRow(HomeLayout.GENRES, up = true)
+        viewModel.onMoveHomeRow(HomeLayout.GENRES, MoveDirection.Up)
         viewModel.homeRowEntries { it[2].id == HomeLayout.GENRES }
         viewModel.onShowHomeRow(HomeLayout.CONTINUE, shown = false)
         viewModel.homeRowEntries { !it.first().shown }
