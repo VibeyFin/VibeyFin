@@ -63,7 +63,7 @@ private fun rootSections(v: SettingsValues): List<SettingsSection> {
             Strings.settingsGroupProfile,
             footer = null,
             items = listOf(
-                LinkItem(SettingKey.ProfileCard, Strings.profilePageTitle, Strings.settingsProfileCardHelp, target = SettingsPageId.Profile, visible = profile),
+                LinkItem(SettingKey.ProfileCard, Strings.profilePageTitle, target = SettingsPageId.Profile, value = v.profileName, visible = profile),
                 LinkItem(SettingKey.KidsProfile, Strings.kidsPinTitle, target = SettingsPageId.KidsAndPin, visible = profile),
             ),
         ),
@@ -75,8 +75,8 @@ private fun rootSections(v: SettingsValues): List<SettingsSection> {
                 LinkItem(
                     SettingKey.AudioSubtitles,
                     Strings.audioAndSubtitles,
-                    help = v.languagePrefs?.let { languagesSummary(it, v.languages) },
                     target = SettingsPageId.AudioSubtitles,
+                    value = v.languagePrefs?.let { languagesSummary(it, v.languages) },
                     visible = profile,
                 ),
                 LinkItem(SettingKey.Quality, Strings.qualityTitle, target = SettingsPageId.Quality, value = Strings.qualityLabel(v.maxStreamingBitrate), visible = profile),

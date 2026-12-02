@@ -542,6 +542,17 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `the root's Profile and Audio and subtitles rows show their value on the right, with no line under the title`() = runTest {
+        app.signedIn()
+        val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
+        val items = root.sections.flatMap { it.items }.associateBy { it.key }
+
+        assertEquals("Alex", (items.getValue(SettingKey.ProfileCard) as LinkItem).value)
+        assertNull(items.getValue(SettingKey.ProfileCard).help)
+        assertNull(items.getValue(SettingKey.AudioSubtitles).help)
+    }
+
+    @Test
     fun `Home and look links to Featured Home rows Tabs Library and search and the Theme with its name`() = runTest {
         app.signedIn()
         app.profileSettings.setThemeId("forest")
@@ -2099,7 +2110,7 @@ class SettingsViewModelTest {
 
     private fun SettingsUiState.languagesReady() = languageFooter() == Strings.languagesFooter
 
-    private fun SettingsUiState.rootLanguageSummary() = pages.getValue(SettingsPageId.Root).sections.flatMap { it.items }.first { it.key == SettingKey.AudioSubtitles }.help
+    private fun SettingsUiState.rootLanguageSummary() = (pages.getValue(SettingsPageId.Root).sections.flatMap { it.items }.first { it.key == SettingKey.AudioSubtitles } as LinkItem).value
 
     private fun SettingsUiState.languageChoice(page: SettingsPageId) = pages.getValue(page).sections.flatMap { it.items }.first { it is ChoiceItem } as ChoiceItem
 

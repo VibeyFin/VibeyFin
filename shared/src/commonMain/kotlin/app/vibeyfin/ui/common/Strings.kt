@@ -782,7 +782,6 @@ object Strings {
 
     // Settings pages, groups and rows (the data-driven Settings screen)
     val settingsRootTitle: String get() = text("settings_root_title")
-    val settingsProfileCardHelp: String get() = text("settings_profile_card_help")
 
     val settingsGroupHome: String get() = text("settings_group_home")
     val settingsGroupKids: String get() = text("settings_group_kids")

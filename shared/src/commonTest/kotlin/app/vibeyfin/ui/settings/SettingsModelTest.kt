@@ -44,7 +44,7 @@ class SettingsModelTest {
         assertEquals("480p · 1.5 Mbps", Strings.qualityLabel(1_500_000))
         assertEquals("10 s · 10 s · Still watching after 3", Strings.skippingSummary(10, 10, 3))
         val titles = listOf(
-            Strings.settingsRootTitle, Strings.settingsProfileCardHelp, Strings.settingsGroupHome, Strings.settingsGroupKids,
+            Strings.settingsRootTitle, Strings.settingsGroupHome, Strings.settingsGroupKids,
             Strings.settingsGroupDevice, Strings.settingsGroupAdvanced, Strings.settingsKidsFooter, Strings.settingsDeviceHelp,
             Strings.settingsAbout, Strings.playbackSection, Strings.profilePageTitle, Strings.profileAccountGroup,
             Strings.switchProfileHelp, Strings.profileServerGroup, Strings.profileServerName, Strings.profileServerAddress,
