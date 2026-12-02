@@ -233,85 +233,85 @@ class ProfileSettings(
     val defaultSpeedPercent: Flow<Int?> = observe(ProfileSettingDefinitions.DefaultSpeedPercent)
 
     /** Accepts one of [SPEED_PERCENT_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setDefaultSpeedPercent(value: Int) = set(ProfileSettingDefinitions.DefaultSpeedPercent, value)
+    suspend fun setDefaultSpeedPercent(value: Int): Unit = set(ProfileSettingDefinitions.DefaultSpeedPercent, value)
 
     /** The speeds the player's menu offers, as percents joined by commas; 100 is always one. Null when nobody is signed in. */
     val offeredSpeeds: Flow<String?> = observe(ProfileSettingDefinitions.OfferedSpeeds)
 
     /** Accepts a list [offeredSpeedsValue] writes; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setOfferedSpeeds(value: String) = set(ProfileSettingDefinitions.OfferedSpeeds, value)
+    suspend fun setOfferedSpeeds(value: String): Unit = set(ProfileSettingDefinitions.OfferedSpeeds, value)
 
     /** How the player seeks besides the scrubber, one of [SEEK_CONTROLS_CHOICES]. Null when nobody is signed in. */
     val seekControls: Flow<Int?> = observe(ProfileSettingDefinitions.SeekControls)
 
     /** Accepts one of [SEEK_CONTROLS_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setSeekControls(value: Int) = set(ProfileSettingDefinitions.SeekControls, value)
+    suspend fun setSeekControls(value: Int): Unit = set(ProfileSettingDefinitions.SeekControls, value)
 
     /** Whether the next episode starts by itself after a countdown. Null when nobody is signed in. */
     val autoPlayNext: Flow<Boolean?> = observe(ProfileSettingDefinitions.AutoPlayNext)
 
     /** Does nothing when nobody is signed in. */
-    suspend fun setAutoPlayNext(value: Boolean) = set(ProfileSettingDefinitions.AutoPlayNext, value)
+    suspend fun setAutoPlayNext(value: Boolean): Unit = set(ProfileSettingDefinitions.AutoPlayNext, value)
 
     /** How long the Up next card counts down, in seconds, one of [UP_NEXT_COUNTDOWN_CHOICES]. Null when nobody is signed in. */
     val upNextCountdownSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.UpNextCountdownSeconds)
 
     /** Accepts one of [UP_NEXT_COUNTDOWN_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setUpNextCountdownSeconds(value: Int) = set(ProfileSettingDefinitions.UpNextCountdownSeconds, value)
+    suspend fun setUpNextCountdownSeconds(value: Int): Unit = set(ProfileSettingDefinitions.UpNextCountdownSeconds, value)
 
     /** When the Up next card shows, one of [UP_NEXT_TIMING_CHOICES]. Null when nobody is signed in. */
     val upNextTiming: Flow<Int?> = observe(ProfileSettingDefinitions.UpNextTiming)
 
     /** Accepts one of [UP_NEXT_TIMING_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setUpNextTiming(value: Int) = set(ProfileSettingDefinitions.UpNextTiming, value)
+    suspend fun setUpNextTiming(value: Int): Unit = set(ProfileSettingDefinitions.UpNextTiming, value)
 
     /** How far before where the user stopped resuming starts, in seconds, one of [RESUME_REWIND_CHOICES]. Null when nobody is signed in. */
     val resumeRewindSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.ResumeRewindSeconds)
 
     /** Accepts one of [RESUME_REWIND_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setResumeRewindSeconds(value: Int) = set(ProfileSettingDefinitions.ResumeRewindSeconds, value)
+    suspend fun setResumeRewindSeconds(value: Int): Unit = set(ProfileSettingDefinitions.ResumeRewindSeconds, value)
 
     /** How long the player's controls stay after a touch, in seconds, one of [CONTROLS_HIDE_CHOICES]. Null when nobody is signed in. */
     val controlsHideSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.ControlsHideSeconds)
 
     /** Accepts one of [CONTROLS_HIDE_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setControlsHideSeconds(value: Int) = set(ProfileSettingDefinitions.ControlsHideSeconds, value)
+    suspend fun setControlsHideSeconds(value: Int): Unit = set(ProfileSettingDefinitions.ControlsHideSeconds, value)
 
     /** Whether the player shows the total length instead of the time left. Null when nobody is signed in. */
     val showTotalTime: Flow<Boolean?> = observe(ProfileSettingDefinitions.ShowTotalTime)
 
     /** Does nothing when nobody is signed in. */
-    suspend fun setShowTotalTime(value: Boolean) = set(ProfileSettingDefinitions.ShowTotalTime, value)
+    suspend fun setShowTotalTime(value: Boolean): Unit = set(ProfileSettingDefinitions.ShowTotalTime, value)
 
     /** How the picture fills the screen, one of [VIDEO_FIT_CHOICES]. Null when nobody is signed in. */
     val videoFit: Flow<Int?> = observe(ProfileSettingDefinitions.VideoFit)
 
     /** Accepts one of [VIDEO_FIT_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setVideoFit(value: Int) = set(ProfileSettingDefinitions.VideoFit, value)
+    suspend fun setVideoFit(value: Int): Unit = set(ProfileSettingDefinitions.VideoFit, value)
 
     /** Whether the scrubber shows trickplay pictures while dragging. Null when nobody is signed in. */
     val scrubPreviews: Flow<Boolean?> = observe(ProfileSettingDefinitions.ScrubPreviews)
 
     /** Does nothing when nobody is signed in. */
-    suspend fun setScrubPreviews(value: Boolean) = set(ProfileSettingDefinitions.ScrubPreviews, value)
+    suspend fun setScrubPreviews(value: Boolean): Unit = set(ProfileSettingDefinitions.ScrubPreviews, value)
 
     /** Subtitle text opacity in percent, one of [SUBTITLE_OPACITY_CHOICES]. Null when nobody is signed in. */
     val subtitleOpacity: Flow<Int?> = observe(ProfileSettingDefinitions.SubtitleOpacity)
 
     /** Accepts one of [SUBTITLE_OPACITY_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setSubtitleOpacity(value: Int) = set(ProfileSettingDefinitions.SubtitleOpacity, value)
+    suspend fun setSubtitleOpacity(value: Int): Unit = set(ProfileSettingDefinitions.SubtitleOpacity, value)
 
     /** Whether subtitle text is bold. Null when nobody is signed in. */
     val subtitleBold: Flow<Boolean?> = observe(ProfileSettingDefinitions.SubtitleBold)
 
     /** Does nothing when nobody is signed in. */
-    suspend fun setSubtitleBold(value: Boolean) = set(ProfileSettingDefinitions.SubtitleBold, value)
+    suspend fun setSubtitleBold(value: Boolean): Unit = set(ProfileSettingDefinitions.SubtitleBold, value)
 
     /** How high subtitles sit, one of [SUBTITLE_POSITION_CHOICES]. Null when nobody is signed in. */
     val subtitlePosition: Flow<Int?> = observe(ProfileSettingDefinitions.SubtitlePosition)
 
     /** Accepts one of [SUBTITLE_POSITION_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setSubtitlePosition(value: Int) = set(ProfileSettingDefinitions.SubtitlePosition, value)
+    suspend fun setSubtitlePosition(value: Int): Unit = set(ProfileSettingDefinitions.SubtitlePosition, value)
 
     /** Where the hero picks its titles from, one of [HERO_SOURCE_CHOICES]. Null when nobody is signed in. */
     val heroSource: Flow<Int?> = observe(ProfileSettingDefinitions.HeroSource)
@@ -430,7 +430,7 @@ class ProfileSettings(
         settings.forEach { setting -> resetOne(setting) }
     }
 
-    private suspend fun <T : Any> resetOne(setting: ProfileSetting<T>) = set(setting, setting.default)
+    private suspend fun <T : Any> resetOne(setting: ProfileSetting<T>): Unit = set(setting, setting.default)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> forAccount(observe: (Account) -> Flow<T?>): Flow<T?> = connection.state

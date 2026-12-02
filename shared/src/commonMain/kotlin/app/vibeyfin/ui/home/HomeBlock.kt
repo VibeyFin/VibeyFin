@@ -38,10 +38,7 @@ sealed interface HomeBlock {
     }
 }
 
-/**
- * Home's blocks as [arranged] says: hidden ones left out, renamed ones under their name. [rows] are the loaded rows: My List,
- * each library's Recently added (by its row id) and the genre rows, which all go where [HomeLayout.GENRES] is.
- */
+/** The genre rows all go where [HomeLayout.GENRES] is. */
 internal fun homeBlocks(arranged: List<HomeRowSetting>, rows: List<MediaRow>, loadingLibraries: Boolean): List<HomeBlock> {
     val placeholder: Boolean = loadingLibraries && rows.isEmpty()
 

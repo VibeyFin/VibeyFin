@@ -1,9 +1,7 @@
 import SwiftUI
 import Shared
 
-/// Every row of Home, dragged by its handle to reorder (the page's list is in edit mode), with a switch to show it and a menu to move or
-/// rename it; renaming asks for the name in an alert. The menu's Move up and Move down do the same for VoiceOver. Tapping a row's title
-/// opens its own page.
+/// Move up and Move down in each row's menu are there for VoiceOver, which can't drag.
 struct HomeRowsEditor: View {
     let rows: [HomeRowEntry]
     let actions: RowListActions

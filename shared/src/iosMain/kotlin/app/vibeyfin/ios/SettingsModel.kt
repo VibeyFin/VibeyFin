@@ -21,8 +21,9 @@ class SettingsModel : PinSheetModel {
     fun onToggle(key: SettingKey, value: Boolean) = host.viewModel.onToggle(key, value)
 
     /** A developer flag's switch was flipped; [id] is the row's `devFlagId`. */
-    fun onDevFlag(id: String, value: Boolean) = host.viewModel.onDevFlag(id, value)
-    fun onSwitch(item: ToggleItem, value: Boolean) = host.viewModel.onSwitch(item, value)
+    fun onDevFlag(id: String, value: Boolean): Unit = host.viewModel.onDevFlag(id, value)
+
+    fun onSwitch(item: ToggleItem, value: Boolean): Unit = host.viewModel.onSwitch(item, value)
 
     fun onMoveHomeRow(id: String, up: Boolean): Unit = host.viewModel.onMoveHomeRow(id, up)
 

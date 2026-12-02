@@ -41,10 +41,7 @@ class NewTitlesModel {
         }
     }
 
-    /**
-     * Calls [onResult] on the main thread with how often, in hours, the device should look for new titles: the most frequent of the
-     * profiles [poll] would ask for, or 0 when there are none.
-     */
+    /** Calls [onResult] on the main thread; 0 when no profile asks. */
     fun checkHours(onResult: (Int) -> Unit) {
         scope.launch {
             val hours = dao.observeNewTitlesCheckHours().first() ?: 0

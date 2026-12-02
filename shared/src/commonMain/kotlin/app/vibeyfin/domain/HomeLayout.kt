@@ -18,7 +18,6 @@ enum class CardSize { Small, Medium, Large }
 @Serializable
 enum class GridDensity { Compact, Standard, Large }
 
-/** How a row of Home looks; each value's default is today's Home. */
 @Serializable
 data class RowLook(
     val artwork: RowArtwork = RowArtwork.Poster,
@@ -34,7 +33,6 @@ data class RowLook(
     companion object {
         const val DEFAULT_COUNT: Int = 20
 
-        /** How many titles a row can hold. */
         val COUNT_CHOICES: List<Int> = listOf(10, DEFAULT_COUNT, 30, 50)
     }
 }
@@ -42,10 +40,7 @@ data class RowLook(
 /** What a row's own page offers: the library-like rows offer everything, Continue watching its size and count, Seerr's rows their size. */
 enum class RowLookOffer { Everything, SizeAndCount, SizeOnly }
 
-/**
- * The order of Home's rows, stored per profile as JSON. Rows are known by id: Continue watching, Seerr's own requests, My List,
- * "latest:<library id>" for each library's Recently added, each of Seerr's discover rows, and the genre rows as one block.
- */
+/** The order of Home's rows, stored per profile as JSON; the genre rows are one block. */
 object HomeLayout {
     const val CONTINUE: String = "continue"
     const val REQUESTS: String = "requests"
@@ -56,16 +51,13 @@ object HomeLayout {
     const val COMING_SOON: String = "discover:coming-soon"
     const val GENRES: String = "genres"
 
-    /** Seerr's discover rows, in today's order. */
     val DISCOVER_ROWS: List<String> = listOf(TRENDING, POPULAR_MOVIES, POPULAR_SHOWS, COMING_SOON)
 
-    /** Every row that shows only with Seerr set up. */
     val SEERR_ROWS: Set<String> = setOf(REQUESTS) + DISCOVER_ROWS
 
     // Before Seerr's discover rows were rows of their own they were one, saved under this id
     private const val OLD_DISCOVER: String = "discover"
 
-    /** The id of a library's Recently added row. */
     fun latest(libraryId: String): String = "latest:$libraryId"
 
     /** Today's order around the libraries' rows: [CONTINUE], [REQUESTS], [MY_LIST], the libraries, [DISCOVER_ROWS], [GENRES]. */
@@ -78,10 +70,7 @@ object HomeLayout {
 
     fun serialize(rows: List<HomeRowSetting>): String = json.encodeToString(rows)
 
-    /**
-     * Every row in [available] (in today's order), arranged as [saved] says. A row [saved] doesn't know (a new library) sits after the row
-     * that comes before it by default; a saved row no longer available is dropped.
-     */
+    /** A row [saved] doesn't know (a new library) sits after the row that comes before it by default. */
     fun arrange(saved: List<HomeRowSetting>, available: List<String>): List<HomeRowSetting> {
         val arranged: MutableList<HomeRowSetting> = saved.flatMap(::splitOldDiscover).filter { it.id in available }.distinctBy { it.id }.toMutableList()
 
@@ -98,10 +87,7 @@ object HomeLayout {
 
     private fun splitOldDiscover(row: HomeRowSetting): List<HomeRowSetting> = if (row.id == OLD_DISCOVER) DISCOVER_ROWS.map { HomeRowSetting(it, hidden = row.hidden) } else listOf(row)
 
-    /**
-     * [rows] with [id] swapped with the nearest row above ([up]) or below it that is not in [skip] (rows the editor doesn't list, such as
-     * Seerr's without Seerr); the same at either end.
-     */
+    /** Steps over rows in [skip]: the editor doesn't list them (Seerr's, without Seerr). */
     fun move(rows: List<HomeRowSetting>, id: String, up: Boolean, skip: Set<String> = emptySet()): List<HomeRowSetting> {
         val from: Int = rows.indexOfFirst { it.id == id }
         val step: Int = if (up) -1 else 1
@@ -115,10 +101,7 @@ object HomeLayout {
         }
     }
 
-    /**
-     * [rows] with the ones named in [listed] put in that order, in the places those rows held: rows not in [listed] (Seerr's, when the
-     * editor leaves them out) keep theirs. A [listed] naming a row [rows] lacks, or naming one twice, changes nothing.
-     */
+    /** Rows not in [listed] keep their places: the editor leaves Seerr's out without Seerr. */
     fun reorder(rows: List<HomeRowSetting>, listed: List<String>): List<HomeRowSetting> {
         val byId: Map<String, HomeRowSetting> = rows.associateBy { it.id }
 
@@ -134,17 +117,14 @@ object HomeLayout {
         if (row.id == id) row.copy(name = name.trim().ifEmpty { null }) else row
     }
 
-    /** [rows] with [id] looking as [look] says. */
     fun setLook(rows: List<HomeRowSetting>, id: String, look: RowLook): List<HomeRowSetting> = rows.map { if (it.id == id) it.copy(look = look) else it }
 
-    /** [rows] with [id] shown or hidden. */
     fun show(rows: List<HomeRowSetting>, id: String, shown: Boolean): List<HomeRowSetting> = rows.map { if (it.id == id) it.copy(hidden = !shown) else it }
 }
 
 /** The profile hid every row of [rows] the editor lists: Seerr's count only with [seerr]. */
 fun allRowsHidden(rows: List<HomeRowSetting>, seerr: Boolean): Boolean = rows.filter { seerr || it.id !in HomeLayout.SEERR_ROWS }.let { listed -> listed.isNotEmpty() && listed.all { it.hidden } }
 
-/** What the page of Home's row [id] offers. */
 fun rowLookOffer(id: String): RowLookOffer = when (id) {
     HomeLayout.CONTINUE -> RowLookOffer.SizeAndCount
     in HomeLayout.SEERR_ROWS -> RowLookOffer.SizeOnly

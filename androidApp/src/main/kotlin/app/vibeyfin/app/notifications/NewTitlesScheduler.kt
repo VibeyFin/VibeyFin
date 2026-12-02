@@ -35,7 +35,7 @@ private class WorkManagerUniqueWork(private val workManager: WorkManager) : Uniq
 object NewTitlesScheduler {
     const val WORK_NAME = "new-titles"
 
-    fun apply(context: Context, hours: Int?) = apply(WorkManagerUniqueWork(WorkManager.getInstance(context)), hours)
+    fun apply(context: Context, hours: Int?): Unit = apply(WorkManagerUniqueWork(WorkManager.getInstance(context)), hours)
 
     /** Runs the work every [hours]; null (no profile gets notifications) stops it. */
     fun apply(work: UniqueWork, hours: Int?) {

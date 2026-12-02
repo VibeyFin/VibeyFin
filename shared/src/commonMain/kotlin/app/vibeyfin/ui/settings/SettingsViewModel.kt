@@ -458,10 +458,7 @@ class SettingsViewModel(
         if (code != null) onToggleOption(item.key, code, value) else onToggle(item.key, value)
     }
 
-    /**
-     * A [ToggleItem] with a [ToggleItem.code] was switched: a speed in the menu, by its percent. Turning off the default speed sets the
-     * default back to 1x, so playback never starts at a speed the menu doesn't offer. Other keys are ignored.
-     */
+    /** Turning off the default speed sets it back to 1x, so playback never starts at a speed the menu doesn't offer. */
     fun onToggleOption(key: SettingKey, code: String, value: Boolean) {
         if (key == SettingKey.GenreOption) return toggleGenre(code, value)
         val percent: Int = code.toIntOrNull()?.takeIf { key == SettingKey.SpeedOption } ?: return
@@ -476,17 +473,17 @@ class SettingsViewModel(
     }
 
     /** Moves Home's row [id] one place up or down on the Home rows page. */
-    fun onMoveHomeRow(id: String, up: Boolean) = editHomeRows { rows ->
+    fun onMoveHomeRow(id: String, up: Boolean): Unit = editHomeRows { rows ->
         val unlisted: Set<String> = if (uiState.value.homeRows.none { it.id in HomeLayout.SEERR_ROWS }) HomeLayout.SEERR_ROWS else emptySet()
 
         HomeLayout.move(rows, id, up, unlisted)
     }
 
     /** The Home rows page's rows were dragged into [ids], the order of every row the page lists. */
-    fun onReorderHomeRows(ids: List<String>) = editHomeRows { HomeLayout.reorder(it, ids) }
+    fun onReorderHomeRows(ids: List<String>): Unit = editHomeRows { HomeLayout.reorder(it, ids) }
 
     /** Shows or hides Home's row [id]. */
-    fun onShowHomeRow(id: String, shown: Boolean) = editHomeRows { HomeLayout.show(it, id, shown) }
+    fun onShowHomeRow(id: String, shown: Boolean): Unit = editHomeRows { HomeLayout.show(it, id, shown) }
 
     private fun homeValues(settings: ProfileValues, v: List<Any?>): HomeSettingsValues {
         val arranged: List<HomeRowSetting> = arrangedHomeRows(settings[ProfileSettingDefinitions.HomeRowLayout], v[HOME_LIBRARIES].cast())
@@ -521,13 +518,13 @@ class SettingsViewModel(
     }
 
     /** Moves the title page section named [id] one place up or down. */
-    fun onMoveItemSection(id: String, up: Boolean) = editItemSections { sections -> sectionOf(id)?.let { ItemLayout.move(sections, it, up) } ?: sections }
+    fun onMoveItemSection(id: String, up: Boolean): Unit = editItemSections { sections -> sectionOf(id)?.let { ItemLayout.move(sections, it, up) } ?: sections }
 
     /** The title page's sections were dragged into [ids], every section's name. */
-    fun onReorderItemSections(ids: List<String>) = editItemSections { sections -> ItemLayout.reorder(sections, ids.mapNotNull(::sectionOf)) }
+    fun onReorderItemSections(ids: List<String>): Unit = editItemSections { sections -> ItemLayout.reorder(sections, ids.mapNotNull(::sectionOf)) }
 
     /** Shows or hides the title page section named [id]. */
-    fun onShowItemSection(id: String, shown: Boolean) = editItemSections { sections -> sectionOf(id)?.let { ItemLayout.show(sections, it, shown) } ?: sections }
+    fun onShowItemSection(id: String, shown: Boolean): Unit = editItemSections { sections -> sectionOf(id)?.let { ItemLayout.show(sections, it, shown) } ?: sections }
 
     private fun editItemSections(change: (List<ItemSectionSetting>) -> List<ItemSectionSetting>) {
         viewModelScope.launch { profileSettings.setItemSections(change(ItemLayout.parse(profileSettings.itemSections.first().orEmpty()))) }
@@ -536,13 +533,13 @@ class SettingsViewModel(
     private fun sectionOf(id: String): ItemSection? = ItemSection.entries.firstOrNull { it.name == id }
 
     /** Moves the tab named [id] one place up or down on the Tabs page. */
-    fun onMoveTab(id: String, up: Boolean) = editTabs { tabs -> tabOf(id)?.let { TabLayout.move(tabs, it, up) } ?: tabs }
+    fun onMoveTab(id: String, up: Boolean): Unit = editTabs { tabs -> tabOf(id)?.let { TabLayout.move(tabs, it, up) } ?: tabs }
 
     /** The Tabs page's tabs were dragged into [ids], every tab's name. */
-    fun onReorderTabs(ids: List<String>) = editTabs { tabs -> TabLayout.reorder(tabs, ids.mapNotNull(::tabOf)) }
+    fun onReorderTabs(ids: List<String>): Unit = editTabs { tabs -> TabLayout.reorder(tabs, ids.mapNotNull(::tabOf)) }
 
     /** Shows or hides the tab named [id]; Home stays. */
-    fun onShowTab(id: String, shown: Boolean) = editTabs { tabs -> tabOf(id)?.let { TabLayout.show(tabs, it, shown) } ?: tabs }
+    fun onShowTab(id: String, shown: Boolean): Unit = editTabs { tabs -> tabOf(id)?.let { TabLayout.show(tabs, it, shown) } ?: tabs }
 
     private fun editTabs(change: (List<TabSetting>) -> List<TabSetting>) {
         viewModelScope.launch { profileSettings.setTabLayout(change(TabLayout.parse(profileSettings.tabLayout.first().orEmpty()))) }
@@ -569,7 +566,7 @@ class SettingsViewModel(
     }
 
     /** Gives Home's row [id] its own [name]; a blank one goes back to the row's own title. */
-    fun onRenameHomeRow(id: String, name: String) = editHomeRows { HomeLayout.rename(it, id, name) }
+    fun onRenameHomeRow(id: String, name: String): Unit = editHomeRows { HomeLayout.rename(it, id, name) }
 
     // Each change starts from the whole arrangement, so a row the profile never touched keeps its place in the stored order.
     private fun editHomeRows(change: (List<HomeRowSetting>) -> List<HomeRowSetting>) {

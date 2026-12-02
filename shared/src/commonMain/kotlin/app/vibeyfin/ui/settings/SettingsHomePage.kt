@@ -29,17 +29,13 @@ data class HomeSettingsValues(
     val heroSource: Int = ProfileSettings.HERO_FROM_NEW_AND_MY_LIST,
     val heroHeight: Int = ProfileSettings.HERO_STANDARD,
     val heroAdvanceSeconds: Int = ProfileSettings.DEFAULT_HERO_ADVANCE_SECONDS,
-    /** The genres chosen for Home's rows, in the order chosen. */
     val genreIds: List<String> = emptyList(),
     /** The server's genres, biggest first; null while they are read. */
     val genres: List<FilterOption>? = null,
-    /** Home's rows as the profile arranged them, for the Home rows page. */
     val rows: List<HomeRowEntry> = emptyList(),
     /** The row whose own page is open; null before one is. */
     val row: HomeRowLookEntry? = null,
-    /** The tabs as the profile arranged them, for the Tabs page. */
     val tabs: List<HomeRowEntry> = emptyList(),
-    /** The tab the app opens on. */
     val startTab: AppTab = AppTab.Home,
     /** [ProfileSettings.LIBRARY_POSTERS] or [ProfileSettings.LIBRARY_LIST]. */
     val libraryView: Int = ProfileSettings.LIBRARY_POSTERS,
@@ -48,7 +44,6 @@ data class HomeSettingsValues(
     val searchStart: SearchFilter = SearchFilter.All,
     val keepSearchHistory: Boolean = true,
     val seerrInSearch: Boolean = true,
-    /** A title page's sections as the profile arranged them, for the Title pages page. */
     val itemSections: List<HomeRowEntry> = emptyList(),
     val ratings: ShownRatings = ShownRatings(),
 )
@@ -58,7 +53,6 @@ data class HomeRowLookEntry(val id: String, val title: String, val look: RowLook
     /** The preview's sample cards are wide: Continue watching's always are, other rows' when their artwork is. */
     val previewWide: Boolean get() = offer == RowLookOffer.SizeAndCount || (offer == RowLookOffer.Everything && look.artwork != RowArtwork.Poster)
 
-    /** The sample cards' width as a share of a medium poster's. */
     val previewWidthScale: Float get() = look.size.scale * if (previewWide) WIDE_CARD_SCALE else 1f
 
     /** What the preview's sample card at [index] shows, so each mark the row shows appears on one of them. */
@@ -80,10 +74,7 @@ data class HomeRowLookEntry(val id: String, val title: String, val look: RowLook
 private const val PREVIEW_PROGRESS: Float = 0.45f
 private const val PREVIEW_RATING: Double = 7.8
 
-/**
- * One row of the Home rows page: its [title] (the profile's [name], or the default), whether it is [shown], and what its menu offers.
- * [id] is what the row's switch and menu send back.
- */
+/** One row of the Home rows page; [id] is what its switch and menu send back. */
 data class HomeRowEntry(
     val id: String,
     val title: String,
@@ -98,10 +89,7 @@ data class HomeRowEntry(
     val opensPage: Boolean = true,
 )
 
-/**
- * The Home rows page's entries: every row of [arranged] Home has, under its title. [libraries] names the libraries' rows by id;
- * Seerr's rows are left out while the profile has no Seerr ([seerr]).
- */
+/** Seerr's rows are left out while the profile has no Seerr. */
 fun homeRowEntries(arranged: List<HomeRowSetting>, libraries: Map<String, String>, seerr: Boolean): List<HomeRowEntry> {
     val listed: List<HomeRowSetting> = arranged.filter { seerr || it.id !in HomeLayout.SEERR_ROWS }
 
@@ -366,7 +354,6 @@ fun tabEntries(tabs: List<TabSetting>): List<HomeRowEntry> = tabs.mapIndexed { i
     )
 }
 
-/** The tab's name, as the bar shows it. */
 fun AppTab.label(): String = when (this) {
     AppTab.Home -> Strings.tabHome
     AppTab.Search -> Strings.tabSearch
@@ -459,7 +446,6 @@ fun itemPage(v: SettingsValues): SettingsPage = SettingsPage(
     ),
 )
 
-/** The Title pages page's entries: every section in the profile's order. */
 fun itemSectionEntries(sections: List<ItemSectionSetting>): List<HomeRowEntry> = sections.mapIndexed { index, setting ->
     HomeRowEntry(
         id = setting.section.name,

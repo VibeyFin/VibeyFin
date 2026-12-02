@@ -52,9 +52,9 @@ internal fun ChoiceItem.valueLabel(): String? = options.firstOrNull { it.value =
 internal fun SettingsPage.subtitlePreviewStyle(): SubtitleViewStyle {
     val items = sections.flatMap { it.items }
 
-    fun choice(key: SettingKey, default: Int = 0) = (items.firstOrNull { it.key == key } as? ChoiceItem)?.value ?: default
+    fun choice(key: SettingKey, default: Int = 0): Int = (items.firstOrNull { it.key == key } as? ChoiceItem)?.value ?: default
 
-    fun toggle(key: SettingKey, default: Boolean) = (items.firstOrNull { it.key == key } as? ToggleItem)?.checked ?: default
+    fun toggle(key: SettingKey, default: Boolean): Boolean = (items.firstOrNull { it.key == key } as? ToggleItem)?.checked ?: default
 
     return subtitleStyle(
         PlaybackUiState(

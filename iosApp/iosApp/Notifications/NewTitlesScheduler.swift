@@ -19,10 +19,7 @@ enum NewTitlesScheduler {
         }
     }
 
-    /// Makes sure a run is pending when any saved profile has notifications on, and cancels it when none does. Called at launch,
-    /// when the app comes to the foreground and when the Notifications setting changes. A run already pending is kept unless it is
-    /// later than the profiles now ask: submitting again would push its earliest start on each time, and an app opened often would
-    /// never get a run.
+    /// A pending run is kept unless it is later than the profiles ask: submitting again pushes its earliest start back each time.
     static func refresh() {
         let model = NewTitlesModel()
         model.checkHours { hours in

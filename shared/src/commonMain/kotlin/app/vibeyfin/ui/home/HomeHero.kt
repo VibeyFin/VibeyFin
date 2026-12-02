@@ -26,10 +26,7 @@ internal fun pickHeroes(candidates: List<MediaItem>, count: Int, random: Random)
  */
 const val HERO_ADVANCE_MILLIS = ProfileSettings.DEFAULT_HERO_ADVANCE_SECONDS * 1_000L
 
-/**
- * The hero card's width over its height: 4:3 on a phone, 2.6:1 from 600 dp ([wide]), made a quarter wider for a short hero and a
- * quarter narrower for a tall one ([height], one of [ProfileSettings.HERO_HEIGHT_CHOICES]).
- */
+/** 4:3 on a phone, 2.6:1 from 600 dp; Short is a quarter wider, Tall a quarter narrower. */
 fun heroAspectRatio(wide: Boolean, height: Int): Float {
     val standard: Float = if (wide) MediaAspect.HERO_WIDE else MediaAspect.HERO
 

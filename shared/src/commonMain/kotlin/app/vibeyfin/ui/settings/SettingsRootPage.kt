@@ -2,11 +2,7 @@ package app.vibeyfin.ui.settings
 
 import app.vibeyfin.ui.common.Strings
 
-/**
- * The root page: links only, in groups, under a search field. While something is typed in the search it shows instead the rows of
- * every page whose title or help holds it, each group titled with the path to its page ("Player › Seeking"); the rows work as on
- * their own page.
- */
+/** While a search is typed, the root shows the matching rows of every page, grouped under their path. */
 fun rootPage(v: SettingsValues, others: List<SettingsPage> = emptyList()): SettingsPage {
     val query: String = v.searches[SettingsPageId.Root].orEmpty()
     val sections: List<SettingsSection> = rootSections(v)

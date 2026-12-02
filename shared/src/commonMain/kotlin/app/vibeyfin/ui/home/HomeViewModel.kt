@@ -904,7 +904,7 @@ class HomeViewModel(
     // A refresh that fails leaves the row as it was; a first load or a retry shows why.
     private fun failed(row: RowSource, error: ApiError, quiet: Boolean): RowSource = if (quiet && row.items.isNotEmpty()) row.copy(loading = false) else row.copy(items = emptyList(), loading = false, error = error)
 
-    private fun latestId(lib: MediaItem) = HomeLayout.latest(lib.id)
+    private fun latestId(lib: MediaItem): String = HomeLayout.latest(lib.id)
 
     // How many titles row [id] holds, as the profile set its look.
     private suspend fun rowCount(id: String): Int = rowCounts(profileSettings.homeRowLayout.first())[id] ?: RowLook.DEFAULT_COUNT

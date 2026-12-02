@@ -64,11 +64,7 @@ class HomeRowsEditing(
     val look: HomeRowLookEntry?,
 )
 
-/**
- * Every row of Home with a handle to drag it, a switch to show it and a menu to move or rename it; renaming asks for the name in a
- * dialog. The handle drags the row at once; it swaps with a neighbour once it passes that row's middle, and the order is saved when it
- * is let go. The menu's Move up and Move down do the same for TalkBack, which can't drag.
- */
+/** Move up and Move down in each row's menu are there for TalkBack, which can't drag. */
 @Composable
 internal fun HomeRowsEditor(editing: HomeRowsEditing, onOpenRow: (String) -> Unit) {
     val order: SnapshotStateList<HomeRowEntry> = remember { mutableStateListOf() }

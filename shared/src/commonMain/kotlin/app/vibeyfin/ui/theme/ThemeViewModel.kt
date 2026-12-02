@@ -16,10 +16,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The theme the app draws with: the signed-in profile's, else the one the device last opened a profile in, else the default.
- * A profile's theme is remembered on the device so the next launch and "Who's watching?" open in it.
- */
+/** A profile's theme is remembered on the device, so the next launch and "Who's watching?" open in it. */
 class ThemeViewModel(
     profileSettings: ProfileSettings,
     private val preferences: DevicePreferences,

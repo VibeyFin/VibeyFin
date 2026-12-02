@@ -11,11 +11,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-/**
- * Says when the app goes offline, once, as a toast ([toast]): "Offline mode is on…" when it was switched on, "You're offline…" for
- * want of a network. The app then works from what is on the device, and Settings switches Offline mode off. Going online again says
- * nothing, and there is no strip across the top of the app.
- */
+/** Going offline is said once, as a toast; coming back online says nothing. */
 class AppBannerViewModel(offline: OfflineMode) : ViewModel() {
     private val _toast = MutableStateFlow<String?>(null)
 

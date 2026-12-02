@@ -7,10 +7,8 @@ import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.ui.common.Strings
 
-/** The picture a card shows for the row's artwork, its shape and its BlurHash. */
 data class CardPicture(val url: String?, val aspectRatio: Float, val blurHash: String?)
 
-/** What a card shows over and under its picture, as the row's look asks. */
 data class CardMarks(
     val showsTitle: Boolean,
     /** How far in the user is, from 0 to 1; null for no bar. */
@@ -67,7 +65,6 @@ val GridDensity.scale: Float
 
 private const val WIDE: Float = 16f / 9f
 
-/** How much wider a wide card is than a poster of the same size. */
 internal const val WIDE_CARD_SCALE: Float = 1.6f
 private const val SMALL_SCALE: Float = 0.8f
 private const val LARGE_SCALE: Float = 1.3f
