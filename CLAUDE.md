@@ -112,7 +112,7 @@ apps share are in `guardrails.md`; which Jellyfin field drives which UI is in `j
   playback progress, the selected tab, chip or season, a switch that is on and the New badge. It is never a
   button and never signals status; downloaded uses `ink` with the filled icon. The logo stays copper in every
   theme. No dynamic colour, no light theme.
-- Themes: a fixed list, picked per profile in Settings › Look and feel › Theme (no custom themes, no colour
+- Themes: a fixed list, picked per profile in Settings › Home and look › Theme (no custom themes, no colour
   picker). The default, VibeyFin, is true black. Each theme sets the background, surfaces, lines, text tint and
   state colour; the white `action`, `scrim` over artwork and the black player are the same in every theme.
   Every theme has a generated high-contrast variant, used when the system asks for more contrast.

@@ -6,5 +6,5 @@ object ThemeIds {
     const val DEFAULT: String = "vibeyfin"
 
     /** In the order the picker lists them, the default first. */
-    val all: List<String> = listOf("vibeyfin", "cinematic", "midnight", "crimson", "dusk", "forest")
+    val all: List<String> = listOf("vibeyfin", "cinematic", "midnight", "crimson", "dusk", "forest", "rose", "ocean", "gold", "lavender", "citrus", "sunset")
 }

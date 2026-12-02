@@ -812,6 +812,12 @@ object Strings {
         "crimson" -> text("theme_crimson")
         "dusk" -> text("theme_dusk")
         "forest" -> text("theme_forest")
+        "rose" -> text("theme_rose")
+        "ocean" -> text("theme_ocean")
+        "gold" -> text("theme_gold")
+        "lavender" -> text("theme_lavender")
+        "citrus" -> text("theme_citrus")
+        "sunset" -> text("theme_sunset")
         else -> text("theme_vibeyfin")
     }
 

@@ -13,7 +13,7 @@ One brand, two native apps. **The brand wins over the platform.** A platform may
 
 Rule of thumb: **if you can tap it to do something, it is white or ink. Copper only tells you a state.**
 
-**Themes.** Copper is the default theme's state colour. A profile can pick another fixed theme (Settings › Look and feel › Theme): Cinematic (warm copper), Midnight (ocean blue), Crimson (red), Dusk (violet) or Forest (emerald). A theme changes the background, the surfaces, the lines, the text tint and the state colour, and the rule above holds for its state colour. White `action`, `scrim` over artwork, the black player and the copper logo never change. The default, VibeyFin, is true black. Every theme has a high-contrast variant (white text, brighter lines) used when the system asks for more contrast; `ThemeContrastTest` checks every theme and variant.
+**Themes.** Copper is the default theme's state colour. A profile can pick another fixed theme (Settings › Home and look › Theme): Cinematic (warm copper), Midnight (ocean blue), Crimson (red), Dusk (violet), Forest (emerald), Rosé (blush pink), Ocean (aqua), Gold, Lavender (lilac), Citrus (lime) or Sunset (apricot). A theme changes the background, the surfaces, the lines, the text tint and the state colour, and the rule above holds for its state colour. White `action`, `scrim` over artwork, the black player and the copper logo never change. The default, VibeyFin, is true black. Every theme has a high-contrast variant (white text, brighter lines) used when the system asks for more contrast; `ThemeContrastTest` checks every theme and variant.
 
 ## Same on both platforms
 
