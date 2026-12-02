@@ -24,7 +24,7 @@ import kotlin.coroutines.CoroutineContext
         DownloadItemEntity::class,
         DismissedNextUpEntity::class,
     ],
-    version = 30,
+    version = 23,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -48,13 +48,6 @@ import kotlin.coroutines.CoroutineContext
         AutoMigration(from = 20, to = 21),
         AutoMigration(from = 21, to = 22),
         AutoMigration(from = 22, to = 23),
-        AutoMigration(from = 23, to = 24),
-        AutoMigration(from = 24, to = 25),
-        AutoMigration(from = 25, to = 26),
-        AutoMigration(from = 26, to = 27, spec = DropHiddenLibraryIds::class),
-        AutoMigration(from = 27, to = 28),
-        AutoMigration(from = 28, to = 29),
-        AutoMigration(from = 29, to = 30),
     ],
 )
 @ConstructedBy(VibeyFinDatabaseConstructor::class)
@@ -74,10 +67,6 @@ abstract class VibeyFinDatabase : RoomDatabase() {
  */
 @DeleteColumn(tableName = "account_settings", columnName = "allowTranscoding")
 class DropAllowTranscoding : AutoMigrationSpec
-
-/** The move to version 27 drops `hiddenLibraryIds`: hiding libraries was taken out before it shipped. */
-@DeleteColumn(tableName = "account_settings", columnName = "hiddenLibraryIds")
-class DropHiddenLibraryIds : AutoMigrationSpec
 
 // Room generates the actual implementations for each target.
 @Suppress("KotlinNoActualForExpect")

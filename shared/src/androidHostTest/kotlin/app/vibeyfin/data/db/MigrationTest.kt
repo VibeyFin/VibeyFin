@@ -143,19 +143,5 @@ class MigrationTest {
 
     @Test fun version22MigratesToTheCurrentSchema() = assertMigratesFrom(22)
 
-    @Test fun version23MigratesToTheCurrentSchema() = assertMigratesFrom(23)
-
-    @Test fun version24MigratesToTheCurrentSchema() = assertMigratesFrom(24)
-
-    @Test fun version25MigratesToTheCurrentSchema() = assertMigratesFrom(25)
-
-    @Test fun version26MigratesToTheCurrentSchema() = assertMigratesFrom(26)
-
-    @Test fun version27MigratesToTheCurrentSchema() = assertMigratesFrom(27)
-
-    @Test fun version28MigratesToTheCurrentSchema() = assertMigratesFrom(28)
-
-    @Test fun version29MigratesToTheCurrentSchema() = assertMigratesFrom(29)
-
-    @Test fun theCurrentVersionOpensAsItIs() = assertMigratesFrom(30)
+    @Test fun theCurrentVersionOpensAsItIs() = assertMigratesFrom(23)
 }
