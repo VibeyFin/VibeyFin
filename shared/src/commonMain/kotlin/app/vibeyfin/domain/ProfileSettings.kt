@@ -65,7 +65,7 @@ class ProfileSettings(
     /** How many genre rows Home shows: [HOME_GENRES_ALL], [HOME_GENRES_NONE], or the biggest this many. Null when nobody is signed in. */
     val homeGenreRows: Flow<Int?> = observe(ProfileSettingDefinitions.HomeGenreRows)
 
-    /** How many items Home features above Continue watching, one of [HOME_HERO_CHOICES]; 0 is off. One by default. Null when nobody is signed in. */
+    /** How many items Home features above Continue watching, one of [HOME_HERO_CHOICES]; 0 is off. Three by default. Null when nobody is signed in. */
     val homeHeroItems: Flow<Int?> = observe(ProfileSettingDefinitions.HomeHeroItems)
 
     /** Whether Home's Recently added and genre rows, and More like this, include watched titles. On by default. Null when nobody is signed in. */
@@ -414,7 +414,7 @@ class ProfileSettings(
         /** Home shows no genre rows. */
         const val HOME_GENRES_NONE = -1
 
-        /** The Home hero features one item, as before it could feature more. */
+        /** A new profile features three items on Home. */
         const val DEFAULT_HOME_HERO_ITEMS = 3
 
         /** How many items the Home hero features, in the order the setting lists them; 0 is off, 2 and up a carousel. */
