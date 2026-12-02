@@ -27,6 +27,7 @@ import app.vibeyfin.domain.MoveDirection
 import app.vibeyfin.domain.PinGates
 import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.ProfilePolicy
+import app.vibeyfin.domain.ProfileSetting
 import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.ProfileValues
@@ -155,19 +156,19 @@ class SettingsViewModel(
     // Each change to Home's rows starts from the whole arrangement, so a row the profile never touched keeps its place.
     private val homeRows: ArrangedSetting<String, HomeRowSetting> = ArrangedSetting(
         viewModelScope,
-        read = { arrangedHomeRows(profileSettings.homeRowLayout.first().orEmpty(), homeLibraries.value) },
+        read = { arrangedHomeRows(profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout).first().orEmpty(), homeLibraries.value) },
         write = profileSettings::setHomeRowLayout,
         keyOf = { it },
     )
     private val tabs: ArrangedSetting<AppTab, TabSetting> = ArrangedSetting(
         viewModelScope,
-        read = { TabLayout.parse(profileSettings.tabLayout.first().orEmpty()) },
+        read = { TabLayout.parse(profileSettings.observe(ProfileSettingDefinitions.TabLayoutSetting).first().orEmpty()) },
         write = profileSettings::setTabLayout,
         keyOf = { id -> AppTab.entries.firstOrNull { it.name == id } },
     )
     private val itemSections: ArrangedSetting<ItemSection, ItemSectionSetting> = ArrangedSetting(
         viewModelScope,
-        read = { ItemLayout.parse(profileSettings.itemSections.first().orEmpty()) },
+        read = { ItemLayout.parse(profileSettings.observe(ProfileSettingDefinitions.ItemSections).first().orEmpty()) },
         write = profileSettings::setItemSections,
         keyOf = { id -> ItemSection.entries.firstOrNull { it.name == id } },
     )
@@ -370,60 +371,64 @@ class SettingsViewModel(
         devFlags?.set(id, value)
     }
     // The switches and choices that only save one profile setting; the rest are handled in [onToggle] and [onChoose].
-    private val profileToggles: Map<SettingKey, suspend ProfileSettings.(Boolean) -> Unit> = mapOf(
-        SettingKey.ShowStats to ProfileSettings::setShowPlaybackStats,
-        SettingKey.AutoSkip to ProfileSettings::setAutoSkipSegments,
-        SettingKey.PictureInPicture to ProfileSettings::setPictureInPicture,
-        SettingKey.SwipeGestures to ProfileSettings::setSwipeGestures,
-        SettingKey.ShowWatchedInRows to ProfileSettings::setShowWatchedInRows,
-        SettingKey.SeerrInSearch to ProfileSettings::setSeerrInSearch,
-        SettingKey.ShowCommunityRating to ProfileSettings::setShowCommunityRating,
-        SettingKey.ShowCriticRating to ProfileSettings::setShowCriticRating,
-        SettingKey.ShowAgeRating to ProfileSettings::setShowAgeRating,
-        SettingKey.CaptionsFollowSystem to ProfileSettings::setCaptionsFollowSystem,
-        SettingKey.AutoPlayNext to ProfileSettings::setAutoPlayNext,
-        SettingKey.ScrubPreviews to ProfileSettings::setScrubPreviews,
-        SettingKey.SubtitleBold to ProfileSettings::setSubtitleBold,
-        SettingKey.DownloadNotifications to ProfileSettings::setDownloadNotifications,
+    private val profileToggles: Map<SettingKey, ProfileSetting<Boolean>> = mapOf(
+        SettingKey.ShowStats to ProfileSettingDefinitions.ShowPlaybackStats,
+        SettingKey.AutoSkip to ProfileSettingDefinitions.AutoSkipSegments,
+        SettingKey.PictureInPicture to ProfileSettingDefinitions.PictureInPicture,
+        SettingKey.SwipeGestures to ProfileSettingDefinitions.SwipeGestures,
+        SettingKey.ShowWatchedInRows to ProfileSettingDefinitions.ShowWatchedInRows,
+        SettingKey.SeerrInSearch to ProfileSettingDefinitions.SeerrInSearch,
+        SettingKey.ShowCommunityRating to ProfileSettingDefinitions.ShowCommunityRating,
+        SettingKey.ShowCriticRating to ProfileSettingDefinitions.ShowCriticRating,
+        SettingKey.ShowAgeRating to ProfileSettingDefinitions.ShowAgeRating,
+        SettingKey.CaptionsFollowSystem to ProfileSettingDefinitions.CaptionsFollowSystem,
+        SettingKey.AutoPlayNext to ProfileSettingDefinitions.AutoPlayNext,
+        SettingKey.ScrubPreviews to ProfileSettingDefinitions.ScrubPreviews,
+        SettingKey.SubtitleBold to ProfileSettingDefinitions.SubtitleBold,
+        SettingKey.DownloadNotifications to ProfileSettingDefinitions.DownloadNotifications,
+    )
+
+    private val pinToggles: Map<SettingKey, suspend ProfileSettings.(Boolean) -> Unit> = mapOf(
         SettingKey.PinOpenProfile to ProfileSettings::setPinOpenProfile,
         SettingKey.PinOpenSettings to ProfileSettings::setPinOpenSettings,
         SettingKey.PinSwitchProfile to ProfileSettings::setPinSwitchProfile,
     )
 
-    private val profileChoices: Map<SettingKey, suspend ProfileSettings.(Int) -> Unit> = mapOf(
-        SettingKey.BingeThreshold to ProfileSettings::setBingeThreshold,
-        SettingKey.HomeGenreRows to ProfileSettings::setHomeGenreRows,
-        SettingKey.LibraryView to ProfileSettings::setLibraryView,
-        SettingKey.LibraryGrid to ProfileSettings::setLibraryGrid,
-        SettingKey.HomeHeroItems to ProfileSettings::setHomeHeroItems,
-        SettingKey.SkipBack to ProfileSettings::setSkipBackSeconds,
-        SettingKey.SkipForward to ProfileSettings::setSkipForwardSeconds,
-        SettingKey.BufferAhead to ProfileSettings::setBufferAheadSeconds,
-        SettingKey.DimWhenPaused to ProfileSettings::setDimWhenPausedMinutes,
-        SettingKey.Quality to ProfileSettings::setMaxStreamingBitrate,
-        SettingKey.SubtitleSize to ProfileSettings::setSubtitleSize,
-        SettingKey.SubtitleColor to ProfileSettings::setSubtitleTextColor,
-        SettingKey.SubtitleBackground to ProfileSettings::setSubtitleBackground,
-        SettingKey.NotificationScope to ProfileSettings::setNotificationScope,
-        SettingKey.NewTitlesCheck to ProfileSettings::setNewTitlesCheckHours,
-        SettingKey.SeekControls to ProfileSettings::setSeekControls,
-        SettingKey.UpNextCountdown to ProfileSettings::setUpNextCountdownSeconds,
-        SettingKey.UpNextTiming to ProfileSettings::setUpNextTiming,
-        SettingKey.DefaultSpeed to ProfileSettings::setDefaultSpeedPercent,
-        SettingKey.ResumeRewind to ProfileSettings::setResumeRewindSeconds,
-        SettingKey.VideoFit to ProfileSettings::setVideoFit,
-        SettingKey.ControlsHide to ProfileSettings::setControlsHideSeconds,
-        SettingKey.SubtitleOpacity to ProfileSettings::setSubtitleOpacity,
-        SettingKey.SubtitlePosition to ProfileSettings::setSubtitlePosition,
-        SettingKey.HeroSource to ProfileSettings::setHeroSource,
-        SettingKey.HeroHeight to ProfileSettings::setHeroHeight,
-        SettingKey.HeroPace to ProfileSettings::setHeroAdvanceSeconds,
+    private val profileChoices: Map<SettingKey, ProfileSetting<Int>> = mapOf(
+        SettingKey.BingeThreshold to ProfileSettingDefinitions.BingeThreshold,
+        SettingKey.HomeGenreRows to ProfileSettingDefinitions.HomeGenreRows,
+        SettingKey.LibraryView to ProfileSettingDefinitions.LibraryView,
+        SettingKey.LibraryGrid to ProfileSettingDefinitions.LibraryGrid,
+        SettingKey.HomeHeroItems to ProfileSettingDefinitions.HomeHeroItems,
+        SettingKey.SkipBack to ProfileSettingDefinitions.SkipBackSeconds,
+        SettingKey.SkipForward to ProfileSettingDefinitions.SkipForwardSeconds,
+        SettingKey.BufferAhead to ProfileSettingDefinitions.BufferAheadSeconds,
+        SettingKey.DimWhenPaused to ProfileSettingDefinitions.DimWhenPausedMinutes,
+        SettingKey.Quality to ProfileSettingDefinitions.MaxStreamingBitrate,
+        SettingKey.SubtitleSize to ProfileSettingDefinitions.SubtitleSize,
+        SettingKey.SubtitleColor to ProfileSettingDefinitions.SubtitleTextColor,
+        SettingKey.SubtitleBackground to ProfileSettingDefinitions.SubtitleBackground,
+        SettingKey.NotificationScope to ProfileSettingDefinitions.NotificationScope,
+        SettingKey.NewTitlesCheck to ProfileSettingDefinitions.NewTitlesCheckHours,
+        SettingKey.SeekControls to ProfileSettingDefinitions.SeekControls,
+        SettingKey.UpNextCountdown to ProfileSettingDefinitions.UpNextCountdownSeconds,
+        SettingKey.UpNextTiming to ProfileSettingDefinitions.UpNextTiming,
+        SettingKey.DefaultSpeed to ProfileSettingDefinitions.DefaultSpeedPercent,
+        SettingKey.ResumeRewind to ProfileSettingDefinitions.ResumeRewindSeconds,
+        SettingKey.VideoFit to ProfileSettingDefinitions.VideoFit,
+        SettingKey.ControlsHide to ProfileSettingDefinitions.ControlsHideSeconds,
+        SettingKey.SubtitleOpacity to ProfileSettingDefinitions.SubtitleOpacity,
+        SettingKey.SubtitlePosition to ProfileSettingDefinitions.SubtitlePosition,
+        SettingKey.HeroSource to ProfileSettingDefinitions.HeroSource,
+        SettingKey.HeroHeight to ProfileSettingDefinitions.HeroHeight,
+        SettingKey.HeroPace to ProfileSettingDefinitions.HeroAdvanceSeconds,
     )
 
     /** A [ToggleItem] was switched. Keys that are not toggles are ignored. */
     fun onToggle(key: SettingKey, value: Boolean) {
         viewModelScope.launch {
-            profileToggles[key]?.let { save -> return@launch save(profileSettings, value) }
+            profileToggles[key]?.let { setting -> return@launch profileSettings.set(setting, value) }
+            pinToggles[key]?.let { save -> return@launch save(profileSettings, value) }
             when (key) {
                 SettingKey.AlwaysAsk -> preferences.setAlwaysAskWhoIsWatching(value)
 
@@ -451,7 +456,7 @@ class SettingsViewModel(
                 }
 
                 SettingKey.KeepSearchHistory -> {
-                    profileSettings.setKeepSearchHistory(value)
+                    profileSettings.set(ProfileSettingDefinitions.KeepSearchHistory, value)
                     if (!value) searchHistory?.clear()
                 }
 
@@ -485,11 +490,11 @@ class SettingsViewModel(
         val percent: Int = code.toIntOrNull()?.takeIf { key == SettingKey.SpeedOption } ?: return
 
         viewModelScope.launch {
-            val offered: List<Int> = ProfileSettings.offeredSpeeds(profileSettings.offeredSpeeds.first() ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)
+            val offered: List<Int> = ProfileSettings.offeredSpeeds(profileSettings.observe(ProfileSettingDefinitions.OfferedSpeeds).first() ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)
             val changed: List<Int> = if (value) offered + percent else offered - percent
 
-            profileSettings.setOfferedSpeeds(ProfileSettings.offeredSpeedsValue(changed))
-            if (!value && profileSettings.defaultSpeedPercent.first() == percent) profileSettings.setDefaultSpeedPercent(ProfileSettings.DEFAULT_SPEED_PERCENT)
+            profileSettings.set(ProfileSettingDefinitions.OfferedSpeeds, ProfileSettings.offeredSpeedsValue(changed))
+            if (!value && profileSettings.observe(ProfileSettingDefinitions.DefaultSpeedPercent).first() == percent) profileSettings.set(ProfileSettingDefinitions.DefaultSpeedPercent, ProfileSettings.DEFAULT_SPEED_PERCENT)
         }
     }
 
@@ -572,10 +577,10 @@ class SettingsViewModel(
     // A genre turned on goes to the end of the chosen ones, so the rows come in the order they were turned on.
     private fun toggleGenre(id: String, on: Boolean) {
         viewModelScope.launch {
-            val chosen: List<String> = ProfileSettings.homeGenreIds(profileSettings.homeGenreIds.first().orEmpty())
+            val chosen: List<String> = ProfileSettings.homeGenreIds(profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).first().orEmpty())
             val changed: List<String> = if (on) (chosen - id) + id else chosen - id
 
-            profileSettings.setHomeGenreIds(changed.joinToString(","))
+            profileSettings.set(ProfileSettingDefinitions.HomeGenreIds, changed.joinToString(","))
         }
     }
 
@@ -613,11 +618,11 @@ class SettingsViewModel(
     /** A [ChoiceItem] option was picked. Keys that are not choices are ignored; the setters ignore values off their lists. */
     fun onChoose(key: SettingKey, value: Int) {
         viewModelScope.launch {
-            profileChoices[key]?.let { save -> return@launch save(profileSettings, value) }
+            profileChoices[key]?.let { setting -> return@launch profileSettings.set(setting, value) }
             when (key) {
                 SettingKey.Theme -> ThemeIds.all.getOrNull(value)?.let { profileSettings.setThemeId(it) }
 
-                SettingKey.TimeDisplay -> profileSettings.setShowTotalTime(value == TIME_TOTAL)
+                SettingKey.TimeDisplay -> profileSettings.set(ProfileSettingDefinitions.ShowTotalTime, value == TIME_TOTAL)
 
                 SettingKey.SubtitleMode -> {
                     val mode = SubtitleMode.entries.getOrNull(value) ?: return@launch
@@ -627,7 +632,7 @@ class SettingsViewModel(
                 // In gigabytes; 0 is no limit.
                 SettingKey.AppLanguage -> preferences.setAppLanguage(appLanguages.getOrNull(value - 1)?.tag)
 
-                SettingKey.SearchStartFilter -> SearchFilter.entries.getOrNull(value)?.let { profileSettings.setSearchStartFilter(it.name) }
+                SettingKey.SearchStartFilter -> SearchFilter.entries.getOrNull(value)?.let { profileSettings.set(ProfileSettingDefinitions.SearchStartFilter, it.name) }
 
                 SettingKey.StartTab -> AppTab.entries.getOrNull(value)?.let { profileSettings.setStartTab(it) }
 

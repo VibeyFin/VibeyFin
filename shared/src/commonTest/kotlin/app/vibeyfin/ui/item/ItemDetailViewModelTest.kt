@@ -3,6 +3,7 @@ package app.vibeyfin.ui.item
 import app.vibeyfin.domain.ItemLayout
 import app.vibeyfin.domain.ItemSection
 import app.vibeyfin.domain.MoveDirection
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.moved
 import app.vibeyfin.domain.withShown
 import app.vibeyfin.testing.FakeServer
@@ -100,8 +101,8 @@ class ItemDetailViewModelTest {
         server.on("GET", "/Items", Reply.json(itemsJson(itemJson("m1", "Heat", year = 1995, communityRating = 7.4, criticRating = 87.0, officialRating = "R"))))
         val sections = ItemLayout.parse("").moved(ItemSection.MoreLikeThis, MoveDirection.Up).withShown(ItemSection.Cast, shown = false)
         app.profileSettings.setItemSections(sections)
-        app.profileSettings.setShowCommunityRating(false)
-        app.profileSettings.setShowCriticRating(true)
+        app.profileSettings.set(ProfileSettingDefinitions.ShowCommunityRating, false)
+        app.profileSettings.set(ProfileSettingDefinitions.ShowCriticRating, true)
 
         val state = viewModel("m1").uiState.first { it.item != null && ItemSection.Cast !in it.sections }
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.vibeyfin.domain.AppTab
 import app.vibeyfin.domain.OfflineMode
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.TabLayout
 import app.vibeyfin.domain.TabSetting
@@ -32,7 +33,7 @@ private data class TabMoves(val goTo: AppTab? = null, val offlineSwitch: Offline
 
 /** The profile's tabs, as the bar on each app draws them, and where the bar should move. */
 class TabsViewModel(profileSettings: ProfileSettings, offline: OfflineMode) : ViewModel() {
-    private val bar: StateFlow<TabsUiState> = combine(profileSettings.tabLayout, profileSettings.startTab, offline.isOffline) { stored, start, isOffline ->
+    private val bar: StateFlow<TabsUiState> = combine(profileSettings.observe(ProfileSettingDefinitions.TabLayoutSetting), profileSettings.observe(ProfileSettingDefinitions.StartTab), offline.isOffline) { stored, start, isOffline ->
         val tabs: List<TabSetting> = TabLayout.parse(stored.orEmpty())
 
         TabsUiState(TabLayout.shown(tabs, isOffline), TabLayout.start(tabs, start, isOffline), ready = stored != null)

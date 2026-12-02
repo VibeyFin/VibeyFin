@@ -1,6 +1,7 @@
 package app.vibeyfin.ui.search
 
 import app.vibeyfin.data.api.ApiError
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.SeerrConnectResult
 import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.model.RequestState
@@ -88,7 +89,7 @@ class SeerrSearchTest {
     @Test
     fun withSeerrTurnedOffInSearchSeerrIsNotAskedAndItsFilterIsNotOffered() = runTest {
         signedInWithSeerr(hints(hint("m1", "Harbour", "Movie")))
-        app.profileSettings.setSeerrInSearch(false)
+        app.profileSettings.set(ProfileSettingDefinitions.SeerrInSearch, false)
         val viewModel = viewModel()
 
         val state = viewModel.typed("harbour")

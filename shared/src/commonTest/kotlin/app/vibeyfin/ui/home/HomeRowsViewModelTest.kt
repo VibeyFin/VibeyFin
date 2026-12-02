@@ -3,6 +3,7 @@ package app.vibeyfin.ui.home
 import app.vibeyfin.domain.HomeFilter
 import app.vibeyfin.domain.HomeLayout
 import app.vibeyfin.domain.HomeRowSetting
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.RowArtwork
 import app.vibeyfin.domain.RowLook
@@ -277,7 +278,7 @@ class HomeRowsViewModelTest {
     fun theProfileCanChooseItsGenresAndTheirRowsFollowItsOrder() = runTest {
         server()
         app.profileSettings.setHomeGenreRows(ProfileSettings.HOME_GENRES_CHOSEN)
-        app.profileSettings.setHomeGenreIds("g-comedy,g-drama,g-gone")
+        app.profileSettings.set(ProfileSettingDefinitions.HomeGenreIds, "g-comedy,g-drama,g-gone")
 
         val rows = viewModel().rowsLoaded(4)
 
@@ -407,7 +408,7 @@ class HomeRowsViewModelTest {
     @Test
     fun aHeroFromMyListAsksOnlyForMyList() = runTest {
         heroServer()
-        app.profileSettings.setHeroSource(ProfileSettings.HERO_FROM_MY_LIST)
+        app.profileSettings.set(ProfileSettingDefinitions.HeroSource, ProfileSettings.HERO_FROM_MY_LIST)
 
         viewModel().rowsLoaded(7)
 
@@ -418,7 +419,7 @@ class HomeRowsViewModelTest {
     @Test
     fun aHeroFromRecentlyAddedNeverAsksForMyList() = runTest {
         heroServer()
-        app.profileSettings.setHeroSource(ProfileSettings.HERO_FROM_NEW)
+        app.profileSettings.set(ProfileSettingDefinitions.HeroSource, ProfileSettings.HERO_FROM_NEW)
 
         viewModel().uiState.first { it.heroes.isNotEmpty() }
 
@@ -428,7 +429,7 @@ class HomeRowsViewModelTest {
     @Test
     fun aHeroFromUnwatchedTitlesAsksForUnwatchedOnes() = runTest {
         heroServer()
-        app.profileSettings.setHeroSource(ProfileSettings.HERO_FROM_UNWATCHED)
+        app.profileSettings.set(ProfileSettingDefinitions.HeroSource, ProfileSettings.HERO_FROM_UNWATCHED)
 
         viewModel().uiState.first { it.heroes.isNotEmpty() }
 
@@ -444,8 +445,8 @@ class HomeRowsViewModelTest {
         assertEquals(8_000L, before.heroAdvanceMillis)
         assertEquals(ProfileSettings.HERO_STANDARD, before.heroHeight)
 
-        app.profileSettings.setHeroAdvanceSeconds(0)
-        app.profileSettings.setHeroHeight(ProfileSettings.HERO_TALL)
+        app.profileSettings.set(ProfileSettingDefinitions.HeroAdvanceSeconds, 0)
+        app.profileSettings.set(ProfileSettingDefinitions.HeroHeight, ProfileSettings.HERO_TALL)
 
         val after = viewModel.uiState.first { it.heroAdvanceMillis == 0L && it.heroHeight == ProfileSettings.HERO_TALL }
         assertEquals(0L, after.heroAdvanceMillis)

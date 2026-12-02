@@ -14,6 +14,7 @@ import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.PlaybackNegotiation
 import app.vibeyfin.domain.PlaybackPlan
 import app.vibeyfin.domain.PlaybackRepository
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrRepository
@@ -326,11 +327,11 @@ class ItemViewModel(
 
     private val downloadParts = downloadParts(connection, downloads, downloadFlow, canDownload)
 
-    private val shownRatings: Flow<ShownRatings> = combine(profileSettings.showCommunityRating, profileSettings.showCriticRating, profileSettings.showAgeRating) { community, critic, age ->
+    private val shownRatings: Flow<ShownRatings> = combine(profileSettings.observe(ProfileSettingDefinitions.ShowCommunityRating), profileSettings.observe(ProfileSettingDefinitions.ShowCriticRating), profileSettings.observe(ProfileSettingDefinitions.ShowAgeRating)) { community, critic, age ->
         ShownRatings(community = community != false, critic = critic == true, age = age != false)
     }
 
-    private val sections: Flow<List<ItemSection>> = profileSettings.itemSections.map { ItemLayout.parse(it.orEmpty()).shownKeys() }
+    private val sections: Flow<List<ItemSection>> = profileSettings.observe(ProfileSettingDefinitions.ItemSections).map { ItemLayout.parse(it.orEmpty()).shownKeys() }
 
     private val localizedContent: Flow<ItemUiState> = combine(content, failures, shownRatings, sections, Texts.language) { content, failures, ratings, sections, _ ->
         content.localized(failures, ratings).copy(sections = sections)

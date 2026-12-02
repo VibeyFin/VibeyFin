@@ -18,23 +18,23 @@ class PlayerSettingsTest {
 
     @Test
     fun `a new profile plays as the player always has`() = runTest {
-        assertNull(app.profileSettings.defaultSpeedPercent.first())
+        assertNull(app.profileSettings.observe(ProfileSettingDefinitions.DefaultSpeedPercent).first())
         app.signedIn()
         val settings: ProfileSettings = app.profileSettings
 
-        assertEquals(100, settings.defaultSpeedPercent.first())
-        assertEquals(listOf(50, 75, 100, 125, 150, 200), ProfileSettings.offeredSpeeds(settings.offeredSpeeds.first()!!))
+        assertEquals(100, settings.observe(ProfileSettingDefinitions.DefaultSpeedPercent).first())
+        assertEquals(listOf(50, 75, 100, 125, 150, 200), ProfileSettings.offeredSpeeds(settings.observe(ProfileSettingDefinitions.OfferedSpeeds).first()!!))
         assertEquals(SeekControls.ButtonsAndDoubleTap, settings.seekControls.first())
-        assertEquals(true, settings.autoPlayNext.first())
-        assertEquals(10, settings.upNextCountdownSeconds.first())
+        assertEquals(true, settings.observe(ProfileSettingDefinitions.AutoPlayNext).first())
+        assertEquals(10, settings.observe(ProfileSettingDefinitions.UpNextCountdownSeconds).first())
         assertEquals(UpNextTiming.AtCredits, settings.upNextTiming.first())
-        assertEquals(5, settings.resumeRewindSeconds.first())
-        assertEquals(3, settings.controlsHideSeconds.first())
-        assertEquals(false, settings.showTotalTime.first())
+        assertEquals(5, settings.observe(ProfileSettingDefinitions.ResumeRewindSeconds).first())
+        assertEquals(3, settings.observe(ProfileSettingDefinitions.ControlsHideSeconds).first())
+        assertEquals(false, settings.observe(ProfileSettingDefinitions.ShowTotalTime).first())
         assertEquals(VideoFit.Fit, settings.videoFit.first())
-        assertEquals(true, settings.scrubPreviews.first())
-        assertEquals(100, settings.subtitleOpacity.first())
-        assertEquals(false, settings.subtitleBold.first())
+        assertEquals(true, settings.observe(ProfileSettingDefinitions.ScrubPreviews).first())
+        assertEquals(100, settings.observe(ProfileSettingDefinitions.SubtitleOpacity).first())
+        assertEquals(false, settings.observe(ProfileSettingDefinitions.SubtitleBold).first())
         assertEquals(SubtitlePosition.Bottom, settings.subtitlePosition.first())
     }
 
@@ -43,23 +43,23 @@ class PlayerSettingsTest {
         app.signedIn()
         val settings: ProfileSettings = app.profileSettings
 
-        settings.setDefaultSpeedPercent(300)
-        settings.setSeekControls(9)
-        settings.setUpNextCountdownSeconds(7)
-        settings.setResumeRewindSeconds(3)
-        settings.setControlsHideSeconds(60)
-        settings.setVideoFit(5)
-        settings.setSubtitleOpacity(10)
-        settings.setSubtitlePosition(4)
+        settings.set(ProfileSettingDefinitions.DefaultSpeedPercent, 300)
+        settings.set(ProfileSettingDefinitions.SeekControls, 9)
+        settings.set(ProfileSettingDefinitions.UpNextCountdownSeconds, 7)
+        settings.set(ProfileSettingDefinitions.ResumeRewindSeconds, 3)
+        settings.set(ProfileSettingDefinitions.ControlsHideSeconds, 60)
+        settings.set(ProfileSettingDefinitions.VideoFit, 5)
+        settings.set(ProfileSettingDefinitions.SubtitleOpacity, 10)
+        settings.set(ProfileSettingDefinitions.SubtitlePosition, 4)
         settings.setSubtitleTextColor(9)
 
-        assertEquals(100, settings.defaultSpeedPercent.first())
+        assertEquals(100, settings.observe(ProfileSettingDefinitions.DefaultSpeedPercent).first())
         assertEquals(SeekControls.ButtonsAndDoubleTap, settings.seekControls.first())
-        assertEquals(10, settings.upNextCountdownSeconds.first())
-        assertEquals(5, settings.resumeRewindSeconds.first())
-        assertEquals(3, settings.controlsHideSeconds.first())
+        assertEquals(10, settings.observe(ProfileSettingDefinitions.UpNextCountdownSeconds).first())
+        assertEquals(5, settings.observe(ProfileSettingDefinitions.ResumeRewindSeconds).first())
+        assertEquals(3, settings.observe(ProfileSettingDefinitions.ControlsHideSeconds).first())
         assertEquals(VideoFit.Fit, settings.videoFit.first())
-        assertEquals(100, settings.subtitleOpacity.first())
+        assertEquals(100, settings.observe(ProfileSettingDefinitions.SubtitleOpacity).first())
         assertEquals(SubtitlePosition.Bottom, settings.subtitlePosition.first())
         assertEquals(ProfileSettings.DEFAULT_SUBTITLE_TEXT_COLOR, settings.subtitleTextColor.first())
     }
@@ -75,26 +75,26 @@ class PlayerSettingsTest {
     fun `only a normalised speed list is stored`() = runTest {
         app.signedIn()
 
-        app.profileSettings.setOfferedSpeeds("200,50")
-        assertEquals(ProfileSettings.DEFAULT_OFFERED_SPEEDS, app.profileSettings.offeredSpeeds.first())
+        app.profileSettings.set(ProfileSettingDefinitions.OfferedSpeeds, "200,50")
+        assertEquals(ProfileSettings.DEFAULT_OFFERED_SPEEDS, app.profileSettings.observe(ProfileSettingDefinitions.OfferedSpeeds).first())
 
-        app.profileSettings.setOfferedSpeeds("50,100,200")
-        assertEquals("50,100,200", app.profileSettings.offeredSpeeds.first())
+        app.profileSettings.set(ProfileSettingDefinitions.OfferedSpeeds, "50,100,200")
+        assertEquals("50,100,200", app.profileSettings.observe(ProfileSettingDefinitions.OfferedSpeeds).first())
     }
 
     @Test
     fun `resetting the subtitle style also resets opacity and bold and position`() = runTest {
         app.signedIn()
         val settings: ProfileSettings = app.profileSettings
-        settings.setSubtitleOpacity(50)
-        settings.setSubtitleBold(true)
-        settings.setSubtitlePosition(SubtitlePosition.High.code)
+        settings.set(ProfileSettingDefinitions.SubtitleOpacity, 50)
+        settings.set(ProfileSettingDefinitions.SubtitleBold, true)
+        settings.set(ProfileSettingDefinitions.SubtitlePosition, SubtitlePosition.High.code)
         settings.setSubtitleBackground(ProfileSettings.SUBTITLE_BACKGROUND_OUTLINE)
 
         settings.resetSubtitleStyle()
 
-        assertEquals(100, settings.subtitleOpacity.first())
-        assertFalse(settings.subtitleBold.first()!!)
+        assertEquals(100, settings.observe(ProfileSettingDefinitions.SubtitleOpacity).first())
+        assertFalse(settings.observe(ProfileSettingDefinitions.SubtitleBold).first()!!)
         assertEquals(SubtitlePosition.Bottom, settings.subtitlePosition.first())
         assertEquals(ProfileSettings.DEFAULT_SUBTITLE_BACKGROUND, settings.subtitleBackground.first())
     }
@@ -104,14 +104,14 @@ class PlayerSettingsTest {
         app.signedIn()
         val settings: ProfileSettings = app.profileSettings
 
-        settings.setAutoPlayNext(false)
-        settings.setUpNextTiming(UpNextTiming.AtEnd.code)
-        settings.setShowTotalTime(true)
-        settings.setScrubPreviews(false)
+        settings.set(ProfileSettingDefinitions.AutoPlayNext, false)
+        settings.set(ProfileSettingDefinitions.UpNextTiming, UpNextTiming.AtEnd.code)
+        settings.set(ProfileSettingDefinitions.ShowTotalTime, true)
+        settings.set(ProfileSettingDefinitions.ScrubPreviews, false)
 
-        assertFalse(settings.autoPlayNext.first()!!)
+        assertFalse(settings.observe(ProfileSettingDefinitions.AutoPlayNext).first()!!)
         assertEquals(UpNextTiming.AtEnd, settings.upNextTiming.first())
-        assertTrue(settings.showTotalTime.first()!!)
-        assertFalse(settings.scrubPreviews.first()!!)
+        assertTrue(settings.observe(ProfileSettingDefinitions.ShowTotalTime).first()!!)
+        assertFalse(settings.observe(ProfileSettingDefinitions.ScrubPreviews).first()!!)
     }
 }

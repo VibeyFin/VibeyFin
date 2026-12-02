@@ -20,6 +20,7 @@ import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.OfflineMode
 import app.vibeyfin.domain.PageSort
 import app.vibeyfin.domain.PinLock
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.SearchHistory
@@ -351,7 +352,7 @@ class HomeViewModel(
     }
 
     // The profile's arrangement of Home's rows over the rows there are: the libraries' rows come from the libraries as listed.
-    private val arranged: Flow<ArrangedRows> = combine(profileSettings.homeRowLayout, libraries, seerr?.state ?: flowOf(SeerrState.Hidden)) { stored, libs, seerrState ->
+    private val arranged: Flow<ArrangedRows> = combine(profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout), libraries, seerr?.state ?: flowOf(SeerrState.Hidden)) { stored, libs, seerrState ->
         val libraryRows: List<String> = if (libs.error != null) listOf(LIBRARIES_FAILED_ID) else homeLibraryRows(libs.items).map { latestId(it) }
 
         ArrangedRows(HomeLayout.arrange(HomeLayout.parse(stored.orEmpty()), HomeLayout.defaultOrder(libraryRows)), seerrState !is SeerrState.Hidden)
@@ -376,7 +377,7 @@ class HomeViewModel(
     }
 
     // How the hero looks, from the profile: its height and how long each page shows.
-    private val heroLook: Flow<Pair<Int, Long>> = combine(profileSettings.heroHeight, profileSettings.heroAdvanceSeconds) { height, seconds ->
+    private val heroLook: Flow<Pair<Int, Long>> = combine(profileSettings.observe(ProfileSettingDefinitions.HeroHeight), profileSettings.observe(ProfileSettingDefinitions.HeroAdvanceSeconds)) { height, seconds ->
         (height ?: ProfileSettings.HERO_STANDARD) to (seconds ?: ProfileSettings.DEFAULT_HERO_ADVANCE_SECONDS) * MILLIS_PER_SECOND
     }
 
@@ -442,13 +443,13 @@ class HomeViewModel(
         }
         // Other genres were chosen in Settings while Home waits underneath.
         viewModelScope.launch {
-            profileSettings.homeGenreIds.filterNotNull().distinctUntilChanged().drop(1).collect {
+            profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).filterNotNull().distinctUntilChanged().drop(1).collect {
                 if (connection.state.value is ConnectionState.Connected) loadGenreRows(quiet = true)
             }
         }
         // The hero's source changed in Settings: it is picked again from there.
         viewModelScope.launch {
-            profileSettings.heroSource.filterNotNull().distinctUntilChanged().drop(1).collect {
+            profileSettings.observe(ProfileSettingDefinitions.HeroSource).filterNotNull().distinctUntilChanged().drop(1).collect {
                 if (connection.state.value is ConnectionState.Connected) loadHeroIfEnabled()
             }
         }
@@ -473,7 +474,7 @@ class HomeViewModel(
         }
         // A row set to hold more or fewer titles is read again.
         viewModelScope.launch {
-            profileSettings.homeRowLayout.map(::rowCounts).distinctUntilChanged().drop(1).collect { onRefresh() }
+            profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout).map(::rowCounts).distinctUntilChanged().drop(1).collect { onRefresh() }
         }
         // Back online after being offline: everything is read again, and again until the server answers, since a network that has just
         // come back often can't reach it yet.
@@ -754,7 +755,7 @@ class HomeViewModel(
         if (listed is ApiResult.Success) genreOptions = listed.value
         // The profile's setting: every genre, none, the biggest few, or the ones it chose in the order it chose them.
         val limit = profileSettings.homeGenreRows.first() ?: ProfileSettings.HOME_GENRES_ALL
-        val chosen: List<String> = ProfileSettings.homeGenreIds(profileSettings.homeGenreIds.first().orEmpty())
+        val chosen: List<String> = ProfileSettings.homeGenreIds(profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).first().orEmpty())
         val all: List<FilterOption> = (listed as? ApiResult.Success)?.value.orEmpty()
         val top = all
             .sortedWith(compareByDescending<FilterOption> { it.count ?: 0 }.thenBy { it.name.lowercase() })
@@ -847,7 +848,7 @@ class HomeViewModel(
 
     // Picks up to [count] featured items from where the profile's hero picks from. A failure shows no hero: it is optional.
     private suspend fun loadHero(count: Int) {
-        val source: Int = profileSettings.heroSource.first() ?: ProfileSettings.HERO_FROM_NEW_AND_MY_LIST
+        val source: Int = profileSettings.observe(ProfileSettingDefinitions.HeroSource).first() ?: ProfileSettings.HERO_FROM_NEW_AND_MY_LIST
         val results: List<ApiResult<FilteredPage>> = coroutineScope {
             heroQueries(source).map { (filter, set) -> async { library.filteredPage(filter, set, limit = HERO_CANDIDATES, fields = "Genres") } }.map { it.await() }
         }
@@ -907,7 +908,7 @@ class HomeViewModel(
     private fun latestId(videoLibrary: MediaItem): String = HomeLayout.latest(videoLibrary.id)
 
     // How many titles row [id] holds, as the profile set its look.
-    private suspend fun rowCount(id: String): Int = rowCounts(profileSettings.homeRowLayout.first())[id] ?: RowLook.DEFAULT_COUNT
+    private suspend fun rowCount(id: String): Int = rowCounts(profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout).first())[id] ?: RowLook.DEFAULT_COUNT
 
     private fun genreId(filter: HomeFilter.Genre) = "genre:${filter.id}"
 

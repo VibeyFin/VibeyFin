@@ -2,6 +2,7 @@ package app.vibeyfin.ui.filtered
 
 import app.vibeyfin.domain.GridDensity
 import app.vibeyfin.domain.HomeFilter
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SortOrder
 import app.vibeyfin.testing.FakeServer
@@ -63,8 +64,8 @@ class FilteredListViewModelTest {
     @Test
     fun thePageIsAListOrAGridOfTheProfilesSize() = runTest {
         app.signedIn().listOf(listOf("a"), 60)
-        app.profileSettings.setLibraryView(ProfileSettings.LIBRARY_LIST)
-        app.profileSettings.setLibraryGrid(GridDensity.Compact.ordinal)
+        app.profileSettings.set(ProfileSettingDefinitions.LibraryView, ProfileSettings.LIBRARY_LIST)
+        app.profileSettings.set(ProfileSettingDefinitions.LibraryGrid, GridDensity.Compact.ordinal)
 
         val state = viewModel(HomeFilter.Library).uiState.first { it.listView }
 

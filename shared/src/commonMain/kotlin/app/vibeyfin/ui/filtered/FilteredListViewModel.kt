@@ -18,6 +18,7 @@ import app.vibeyfin.domain.HomeFilter
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.NamedValue
 import app.vibeyfin.domain.PageSort
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SortOrder
 import app.vibeyfin.domain.TypeFilter
@@ -192,7 +193,7 @@ class FilteredListViewModel(
     }
 
     // How the profile lists these pages: as rows or posters, and the posters' size
-    private val look: Flow<Pair<Boolean, Float>> = combine(profileSettings.libraryView, profileSettings.libraryGrid) { view, grid ->
+    private val look: Flow<Pair<Boolean, Float>> = combine(profileSettings.observe(ProfileSettingDefinitions.LibraryView), profileSettings.observe(ProfileSettingDefinitions.LibraryGrid)) { view, grid ->
         (view == ProfileSettings.LIBRARY_LIST) to (GridDensity.entries.getOrNull(grid ?: -1) ?: GridDensity.Standard).scale
     }
 

@@ -44,9 +44,10 @@ class ProfileSettings(
         setting.observe(dao, account).collect { value -> read.update { it.with(setting, value) } }
     }
 
-    private fun <T : Any> observe(setting: ProfileSetting<T>): Flow<T?> = forAccount { account -> setting.observe(dao, account) }
+    fun <T : Any> observe(setting: ProfileSetting<T>): Flow<T?> = forAccount { account -> setting.observe(dao, account) }
 
-    private suspend fun <T : Any> set(setting: ProfileSetting<T>, value: T) {
+    /** Saves [value] when [setting] accepts it; does nothing when nobody is signed in. */
+    suspend fun <T : Any> set(setting: ProfileSetting<T>, value: T) {
         if (!setting.accepts(value)) return
         connection.asAccount(Unit) { account -> setting.write(dao, account, value) }
     }
@@ -229,116 +230,17 @@ class ProfileSettings(
     /** Accepts one of [HOME_GENRE_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setHomeGenreRows(value: Int) = set(ProfileSettingDefinitions.HomeGenreRows, value)
 
-    /** The speed playback starts at, in percent, one of [SPEED_PERCENT_CHOICES]. Null when nobody is signed in. */
-    val defaultSpeedPercent: Flow<Int?> = observe(ProfileSettingDefinitions.DefaultSpeedPercent)
-
-    /** Accepts one of [SPEED_PERCENT_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setDefaultSpeedPercent(value: Int): Unit = set(ProfileSettingDefinitions.DefaultSpeedPercent, value)
-
-    /** The speeds the player's menu offers, as percents joined by commas; 100 is always one. Null when nobody is signed in. */
-    val offeredSpeeds: Flow<String?> = observe(ProfileSettingDefinitions.OfferedSpeeds)
-
-    /** Accepts a list [offeredSpeedsValue] writes; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setOfferedSpeeds(value: String): Unit = set(ProfileSettingDefinitions.OfferedSpeeds, value)
-
     /** Null when nobody is signed in. */
     val seekControls: Flow<SeekControls?> = observe(ProfileSettingDefinitions.SeekControls).map { code -> code?.let { storedChoice(it, SeekControls.ButtonsAndDoubleTap) } }
-
-    /** Accepts a [SeekControls] code; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setSeekControls(value: Int): Unit = set(ProfileSettingDefinitions.SeekControls, value)
-
-    /** Whether the next episode starts by itself after a countdown. Null when nobody is signed in. */
-    val autoPlayNext: Flow<Boolean?> = observe(ProfileSettingDefinitions.AutoPlayNext)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setAutoPlayNext(value: Boolean): Unit = set(ProfileSettingDefinitions.AutoPlayNext, value)
-
-    /** How long the Up next card counts down, in seconds, one of [UP_NEXT_COUNTDOWN_CHOICES]. Null when nobody is signed in. */
-    val upNextCountdownSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.UpNextCountdownSeconds)
-
-    /** Accepts one of [UP_NEXT_COUNTDOWN_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setUpNextCountdownSeconds(value: Int): Unit = set(ProfileSettingDefinitions.UpNextCountdownSeconds, value)
 
     /** Null when nobody is signed in. */
     val upNextTiming: Flow<UpNextTiming?> = observe(ProfileSettingDefinitions.UpNextTiming).map { code -> code?.let { storedChoice(it, UpNextTiming.AtCredits) } }
 
-    /** Accepts an [UpNextTiming] code; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setUpNextTiming(value: Int): Unit = set(ProfileSettingDefinitions.UpNextTiming, value)
-
-    /** How far before where the user stopped resuming starts, in seconds, one of [RESUME_REWIND_CHOICES]. Null when nobody is signed in. */
-    val resumeRewindSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.ResumeRewindSeconds)
-
-    /** Accepts one of [RESUME_REWIND_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setResumeRewindSeconds(value: Int): Unit = set(ProfileSettingDefinitions.ResumeRewindSeconds, value)
-
-    /** How long the player's controls stay after a touch, in seconds, one of [CONTROLS_HIDE_CHOICES]. Null when nobody is signed in. */
-    val controlsHideSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.ControlsHideSeconds)
-
-    /** Accepts one of [CONTROLS_HIDE_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setControlsHideSeconds(value: Int): Unit = set(ProfileSettingDefinitions.ControlsHideSeconds, value)
-
-    /** Whether the player shows the total length instead of the time left. Null when nobody is signed in. */
-    val showTotalTime: Flow<Boolean?> = observe(ProfileSettingDefinitions.ShowTotalTime)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setShowTotalTime(value: Boolean): Unit = set(ProfileSettingDefinitions.ShowTotalTime, value)
-
     /** Null when nobody is signed in. */
     val videoFit: Flow<VideoFit?> = observe(ProfileSettingDefinitions.VideoFit).map { code -> code?.let { storedChoice(it, VideoFit.Fit) } }
 
-    /** Accepts a [VideoFit] code; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setVideoFit(value: Int): Unit = set(ProfileSettingDefinitions.VideoFit, value)
-
-    /** Whether the scrubber shows trickplay pictures while dragging. Null when nobody is signed in. */
-    val scrubPreviews: Flow<Boolean?> = observe(ProfileSettingDefinitions.ScrubPreviews)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setScrubPreviews(value: Boolean): Unit = set(ProfileSettingDefinitions.ScrubPreviews, value)
-
-    /** Subtitle text opacity in percent, one of [SUBTITLE_OPACITY_CHOICES]. Null when nobody is signed in. */
-    val subtitleOpacity: Flow<Int?> = observe(ProfileSettingDefinitions.SubtitleOpacity)
-
-    /** Accepts one of [SUBTITLE_OPACITY_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setSubtitleOpacity(value: Int): Unit = set(ProfileSettingDefinitions.SubtitleOpacity, value)
-
-    /** Whether subtitle text is bold. Null when nobody is signed in. */
-    val subtitleBold: Flow<Boolean?> = observe(ProfileSettingDefinitions.SubtitleBold)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setSubtitleBold(value: Boolean): Unit = set(ProfileSettingDefinitions.SubtitleBold, value)
-
     /** Null when nobody is signed in. */
     val subtitlePosition: Flow<SubtitlePosition?> = observe(ProfileSettingDefinitions.SubtitlePosition).map { code -> code?.let { storedChoice(it, SubtitlePosition.Bottom) } }
-
-    /** Accepts a [SubtitlePosition] code; anything else is ignored. Does nothing when nobody is signed in. */
-    suspend fun setSubtitlePosition(value: Int): Unit = set(ProfileSettingDefinitions.SubtitlePosition, value)
-
-    /** Where the hero picks its titles from, one of [HERO_SOURCE_CHOICES]. Null when nobody is signed in. */
-    val heroSource: Flow<Int?> = observe(ProfileSettingDefinitions.HeroSource)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setHeroSource(value: Int): Unit = set(ProfileSettingDefinitions.HeroSource, value)
-
-    /** How tall the hero is, one of [HERO_HEIGHT_CHOICES]. Null when nobody is signed in. */
-    val heroHeight: Flow<Int?> = observe(ProfileSettingDefinitions.HeroHeight)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setHeroHeight(value: Int): Unit = set(ProfileSettingDefinitions.HeroHeight, value)
-
-    /** Seconds each hero page shows before the carousel moves on; 0 never moves on by itself. Null when nobody is signed in. */
-    val heroAdvanceSeconds: Flow<Int?> = observe(ProfileSettingDefinitions.HeroAdvanceSeconds)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setHeroAdvanceSeconds(value: Int): Unit = set(ProfileSettingDefinitions.HeroAdvanceSeconds, value)
-
-    /** The genres chosen for Home's rows, by id, joined by commas; used when the genre rows are set to Chosen. Null when nobody is signed in. */
-    val homeGenreIds: Flow<String?> = observe(ProfileSettingDefinitions.HomeGenreIds)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setHomeGenreIds(value: String): Unit = set(ProfileSettingDefinitions.HomeGenreIds, value)
-
-    /** Home's rows as the profile arranged them ([HomeLayout]); empty is today's order. Null when nobody is signed in. */
-    val homeRowLayout: Flow<String?> = observe(ProfileSettingDefinitions.HomeRowLayout)
 
     /** Does nothing when nobody is signed in. */
     suspend fun setHomeRowLayout(rows: List<HomeRowSetting>): Unit = set(ProfileSettingDefinitions.HomeRowLayout, HomeLayout.serialize(rows))
@@ -346,14 +248,8 @@ class ProfileSettings(
     /** Puts Home's rows back in today's order, all shown, with their own titles. Does nothing when nobody is signed in. */
     suspend fun resetHomeRowLayout(): Unit = set(ProfileSettingDefinitions.HomeRowLayout, "")
 
-    /** The tabs as the profile arranged them ([TabLayout]); empty is today's tabs. Null when nobody is signed in. */
-    val tabLayout: Flow<String?> = observe(ProfileSettingDefinitions.TabLayoutSetting)
-
     /** Does nothing when nobody is signed in. */
     suspend fun setTabLayout(tabs: List<TabSetting>): Unit = set(ProfileSettingDefinitions.TabLayoutSetting, TabLayout.serialize(tabs))
-
-    /** The tab the app opens on, by [AppTab] name. Null when nobody is signed in. */
-    val startTab: Flow<String?> = observe(ProfileSettingDefinitions.StartTab)
 
     /** Does nothing when nobody is signed in. */
     suspend fun setStartTab(tab: AppTab): Unit = set(ProfileSettingDefinitions.StartTab, tab.name)
@@ -361,61 +257,8 @@ class ProfileSettings(
     /** Puts the tabs back to today's: every tab, in today's order, opening on Home. Does nothing when nobody is signed in. */
     suspend fun resetTabs(): Unit = reset(listOf(ProfileSettingDefinitions.TabLayoutSetting, ProfileSettingDefinitions.StartTab))
 
-    /** How the Library tab and category pages list titles: [LIBRARY_POSTERS] or [LIBRARY_LIST]. Null when nobody is signed in. */
-    val libraryView: Flow<Int?> = observe(ProfileSettingDefinitions.LibraryView)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setLibraryView(value: Int): Unit = set(ProfileSettingDefinitions.LibraryView, value)
-
-    /** How many posters fit across those pages, a [GridDensity] ordinal. Null when nobody is signed in. */
-    val libraryGrid: Flow<Int?> = observe(ProfileSettingDefinitions.LibraryGrid)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setLibraryGrid(value: Int): Unit = set(ProfileSettingDefinitions.LibraryGrid, value)
-
-    /** The Search filter a new search starts on, by name. Null when nobody is signed in. */
-    val searchStartFilter: Flow<String?> = observe(ProfileSettingDefinitions.SearchStartFilter)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setSearchStartFilter(value: String): Unit = set(ProfileSettingDefinitions.SearchStartFilter, value)
-
-    /** Whether Search keeps what was searched for. Null when nobody is signed in. */
-    val keepSearchHistory: Flow<Boolean?> = observe(ProfileSettingDefinitions.KeepSearchHistory)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setKeepSearchHistory(value: Boolean): Unit = set(ProfileSettingDefinitions.KeepSearchHistory, value)
-
-    /** Whether Search also asks Seerr. Null when nobody is signed in. */
-    val seerrInSearch: Flow<Boolean?> = observe(ProfileSettingDefinitions.SeerrInSearch)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setSeerrInSearch(value: Boolean): Unit = set(ProfileSettingDefinitions.SeerrInSearch, value)
-
-    /** The sections of a title's page as the profile arranged them ([ItemLayout]). Null when nobody is signed in. */
-    val itemSections: Flow<String?> = observe(ProfileSettingDefinitions.ItemSections)
-
     /** Does nothing when nobody is signed in. */
     suspend fun setItemSections(sections: List<ItemSectionSetting>): Unit = set(ProfileSettingDefinitions.ItemSections, ItemLayout.serialize(sections))
-
-    /** Which ratings a title shows. Null when nobody is signed in. */
-    val showCommunityRating: Flow<Boolean?> = observe(ProfileSettingDefinitions.ShowCommunityRating)
-    val showCriticRating: Flow<Boolean?> = observe(ProfileSettingDefinitions.ShowCriticRating)
-    val showAgeRating: Flow<Boolean?> = observe(ProfileSettingDefinitions.ShowAgeRating)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setShowCommunityRating(value: Boolean): Unit = set(ProfileSettingDefinitions.ShowCommunityRating, value)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setShowCriticRating(value: Boolean): Unit = set(ProfileSettingDefinitions.ShowCriticRating, value)
-
-    /** Does nothing when nobody is signed in. */
-    suspend fun setShowAgeRating(value: Boolean): Unit = set(ProfileSettingDefinitions.ShowAgeRating, value)
-
-    /** How often, in hours, the device looks for new titles for this profile. Null when nobody is signed in. */
-    val newTitlesCheckHours: Flow<Int?> = observe(ProfileSettingDefinitions.NewTitlesCheckHours)
-
-    /** Does nothing when nobody is signed in, or for a value off [CHECK_HOURS_CHOICES]. */
-    suspend fun setNewTitlesCheckHours(hours: Int): Unit = set(ProfileSettingDefinitions.NewTitlesCheckHours, hours)
 
     /** Puts a title page's sections and ratings back to today's. Does nothing when nobody is signed in. */
     suspend fun resetItemPage(): Unit = reset(ProfileSettingDefinitions.itemPage)

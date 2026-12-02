@@ -8,6 +8,7 @@ import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.OfflineLibrary
 import app.vibeyfin.domain.OfflineMode
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SearchHistory
 import app.vibeyfin.domain.SeerrConnection
@@ -150,13 +151,13 @@ class SearchViewModel(
     private val seerrState: StateFlow<SeerrState> = seerr.state
 
     // The filter a new search starts on: the profile's choice; "Not in library" needs Seerr, so it is never one
-    private val startFilter: StateFlow<SearchFilter> = profileSettings.searchStartFilter
+    private val startFilter: StateFlow<SearchFilter> = profileSettings.observe(ProfileSettingDefinitions.SearchStartFilter)
         .map { name -> SearchFilter.entries.firstOrNull { it.name == name && it != SearchFilter.NotInLibrary } ?: SearchFilter.All }
         .stateIn(viewModelScope, SharingStarted.Eagerly, SearchFilter.All)
 
-    private val keepsHistory: StateFlow<Boolean> = profileSettings.keepSearchHistory.map { it != false }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    private val keepsHistory: StateFlow<Boolean> = profileSettings.observe(ProfileSettingDefinitions.KeepSearchHistory).map { it != false }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    private val asksSeerr: StateFlow<Boolean> = profileSettings.seerrInSearch.map { it != false }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    private val asksSeerr: StateFlow<Boolean> = profileSettings.observe(ProfileSettingDefinitions.SeerrInSearch).map { it != false }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     val uiState: StateFlow<SearchUiState> = combine(
         content,

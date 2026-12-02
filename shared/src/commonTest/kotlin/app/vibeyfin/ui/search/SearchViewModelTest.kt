@@ -1,6 +1,7 @@
 package app.vibeyfin.ui.search
 
 import app.vibeyfin.data.api.ApiError
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.model.SearchKind
 import app.vibeyfin.testing.Reply
 import app.vibeyfin.testing.TestApp
@@ -88,7 +89,7 @@ class SearchViewModelTest {
     @Test
     fun searchOpensOnTheProfilesStartFilter() = runTest {
         server(hints(hint("m1", "Neon Night", "Movie")))
-        app.profileSettings.setSearchStartFilter(SearchFilter.Shows.name)
+        app.profileSettings.set(ProfileSettingDefinitions.SearchStartFilter, SearchFilter.Shows.name)
         val viewModel = viewModel()
         backgroundScope.launch { viewModel.uiState.collect {} }
 
@@ -99,7 +100,7 @@ class SearchViewModelTest {
     fun withHistoryOffNothingSearchedIsKeptOrShown() = runTest {
         server(hints(hint("m1", "Neon Night", "Movie")))
         app.searchHistory.record("before")
-        app.profileSettings.setKeepSearchHistory(false)
+        app.profileSettings.set(ProfileSettingDefinitions.KeepSearchHistory, false)
         val viewModel = viewModel()
         backgroundScope.launch { viewModel.uiState.collect {} }
 

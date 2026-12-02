@@ -402,7 +402,7 @@ class NewTitlesPollerTest {
         app.profileSettings.setNotificationsEnabled(true)
         assertEquals(4, dao.observeNewTitlesCheckHours().first { it == 4 })
 
-        app.profileSettings.setNewTitlesCheckHours(2)
+        app.profileSettings.set(ProfileSettingDefinitions.NewTitlesCheckHours, 2)
         assertEquals(2, dao.observeNewTitlesCheckHours().first { it == 2 })
 
         app.profileSettings.setNotificationsEnabled(false)

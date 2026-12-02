@@ -15,6 +15,7 @@ import app.vibeyfin.domain.ItemSection
 import app.vibeyfin.domain.MoveDirection
 import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.PinResult
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.RowArtwork
 import app.vibeyfin.domain.RowLook
@@ -542,7 +543,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `the root's Profile and Audio and subtitles rows show their value on the right, with no line under the title`() = runTest {
+    fun `the root's Profile and Audio and subtitles rows show their value on the right and no line under the title`() = runTest {
         app.signedIn()
         val root = viewModel().uiState.first { it.hasProfile }.page(SettingsPageId.Root)
         val items = root.sections.flatMap { it.items }.associateBy { it.key }
@@ -681,7 +682,7 @@ class SettingsViewModelTest {
 
         assertFalse(SettingKey.UpNextCountdown in off)
         assertFalse(SettingKey.UpNextTiming in off)
-        assertFalse(app.profileSettings.autoPlayNext.first()!!)
+        assertFalse(app.profileSettings.observe(ProfileSettingDefinitions.AutoPlayNext).first()!!)
     }
 
     @Test
@@ -708,7 +709,7 @@ class SettingsViewModelTest {
         assertEquals(15, state.value(SettingKey.ResumeRewind))
         assertEquals(VideoFit.Fill.code, state.value(SettingKey.VideoFit))
         assertEquals(5, state.value(SettingKey.ControlsHide))
-        assertTrue(app.profileSettings.showTotalTime.first()!!)
+        assertTrue(app.profileSettings.observe(ProfileSettingDefinitions.ShowTotalTime).first()!!)
     }
 
     @Test
@@ -735,7 +736,7 @@ class SettingsViewModelTest {
         val state = viewModel.uiState.first { (it.item(SettingKey.DefaultSpeed) as ChoiceItem).options.any { option -> option.value == 175 } }
 
         assertEquals(listOf(75, 100, 125, 150, 175, 200), (state.item(SettingKey.DefaultSpeed) as ChoiceItem).options.map { it.value })
-        assertEquals("75,100,125,150,175,200", app.profileSettings.offeredSpeeds.first())
+        assertEquals("75,100,125,150,175,200", app.profileSettings.observe(ProfileSettingDefinitions.OfferedSpeeds).first())
         assertEquals(Strings.offeredSpeedsSummary(6), (state.item(SettingKey.OfferedSpeeds) as LinkItem).value)
     }
 
@@ -749,19 +750,19 @@ class SettingsViewModelTest {
 
         viewModel.onSwitch(rows.filterIsInstance<ToggleItem>().single { it.code == "175" }, true)
 
-        assertEquals("50,75,100,125,150,175,200", app.profileSettings.offeredSpeeds.first { it?.contains("175") == true })
+        assertEquals("50,75,100,125,150,175,200", app.profileSettings.observe(ProfileSettingDefinitions.OfferedSpeeds).first { it?.contains("175") == true })
     }
 
     @Test
     fun `turning off the default speed sets the default back to 1x`() = runTest {
         app.signedIn()
-        app.profileSettings.setDefaultSpeedPercent(150)
+        app.profileSettings.set(ProfileSettingDefinitions.DefaultSpeedPercent, 150)
         val viewModel = viewModel()
         viewModel.uiState.first { it.hasProfile }
 
         viewModel.onToggleOption(SettingKey.SpeedOption, "150", false)
 
-        assertEquals(100, app.profileSettings.defaultSpeedPercent.first { it == 100 })
+        assertEquals(100, app.profileSettings.observe(ProfileSettingDefinitions.DefaultSpeedPercent).first { it == 100 })
     }
 
     @Test
@@ -779,8 +780,8 @@ class SettingsViewModelTest {
         viewModel.onToggle(SettingKey.SubtitleBold, true)
         viewModel.onChoose(SettingKey.SubtitlePosition, SubtitlePosition.Raised.code)
 
-        assertEquals(50, app.profileSettings.subtitleOpacity.first { it == 50 })
-        assertTrue(app.profileSettings.subtitleBold.first { it == true }!!)
+        assertEquals(50, app.profileSettings.observe(ProfileSettingDefinitions.SubtitleOpacity).first { it == 50 })
+        assertTrue(app.profileSettings.observe(ProfileSettingDefinitions.SubtitleBold).first { it == true }!!)
         assertEquals(SubtitlePosition.Raised, app.profileSettings.subtitlePosition.first { it == SubtitlePosition.Raised })
     }
 
@@ -827,8 +828,8 @@ class SettingsViewModelTest {
         app.signedIn()
         val settings = app.profileSettings
         settings.setSkipBackSeconds(30)
-        settings.setAutoPlayNext(false)
-        settings.setDefaultSpeedPercent(150)
+        settings.set(ProfileSettingDefinitions.AutoPlayNext, false)
+        settings.set(ProfileSettingDefinitions.DefaultSpeedPercent, 150)
         settings.setThemeId("forest")
         val viewModel = viewModel()
         assertTrue(SettingKey.ResetPlayer in viewModel.uiState.first { it.hasProfile }.page(SettingsPageId.Skipping).keys())
@@ -836,8 +837,8 @@ class SettingsViewModelTest {
         viewModel.onAction(SettingKey.ResetPlayer)
 
         assertEquals(10, settings.skipBackSeconds.first { it == 10 })
-        assertTrue(settings.autoPlayNext.first()!!)
-        assertEquals(100, settings.defaultSpeedPercent.first())
+        assertTrue(settings.observe(ProfileSettingDefinitions.AutoPlayNext).first()!!)
+        assertEquals(100, settings.observe(ProfileSettingDefinitions.DefaultSpeedPercent).first())
         assertEquals("forest", settings.themeId.first())
     }
 
@@ -916,9 +917,9 @@ class SettingsViewModelTest {
         viewModel.onChoose(SettingKey.HeroHeight, ProfileSettings.HERO_TALL)
         viewModel.onChoose(SettingKey.HeroPace, 12)
 
-        assertEquals(ProfileSettings.HERO_FROM_MY_LIST, app.profileSettings.heroSource.first { it == ProfileSettings.HERO_FROM_MY_LIST })
-        assertEquals(ProfileSettings.HERO_TALL, app.profileSettings.heroHeight.first())
-        assertEquals(12, app.profileSettings.heroAdvanceSeconds.first())
+        assertEquals(ProfileSettings.HERO_FROM_MY_LIST, app.profileSettings.observe(ProfileSettingDefinitions.HeroSource).first { it == ProfileSettings.HERO_FROM_MY_LIST })
+        assertEquals(ProfileSettings.HERO_TALL, app.profileSettings.observe(ProfileSettingDefinitions.HeroHeight).first())
+        assertEquals(12, app.profileSettings.observe(ProfileSettingDefinitions.HeroAdvanceSeconds).first())
     }
 
     @Test
@@ -941,10 +942,10 @@ class SettingsViewModelTest {
 
         viewModel.onToggleOption(SettingKey.GenreOption, "g-comedy", true)
         viewModel.onToggleOption(SettingKey.GenreOption, "g-drama", true)
-        assertEquals("g-comedy,g-drama", app.profileSettings.homeGenreIds.first { it == "g-comedy,g-drama" })
+        assertEquals("g-comedy,g-drama", app.profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).first { it == "g-comedy,g-drama" })
 
         viewModel.onToggleOption(SettingKey.GenreOption, "g-comedy", false)
-        assertEquals("g-drama", app.profileSettings.homeGenreIds.first { it == "g-drama" })
+        assertEquals("g-drama", app.profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).first { it == "g-drama" })
     }
 
     private suspend fun homeRowsServer() {
@@ -982,8 +983,8 @@ class SettingsViewModelTest {
 
         val list = viewModel.uiState.first { state -> (state.pages.getValue(SettingsPageId.LibrarySearch).item(SettingKey.LibraryView) as ChoiceItem).value == ProfileSettings.LIBRARY_LIST }
         assertFalse(list.pages.getValue(SettingsPageId.LibrarySearch).item(SettingKey.LibraryGrid).visible)
-        assertEquals(SearchFilter.Movies.name, app.profileSettings.searchStartFilter.first { it == SearchFilter.Movies.name })
-        assertEquals(false, app.profileSettings.keepSearchHistory.first { it == false })
+        assertEquals(SearchFilter.Movies.name, app.profileSettings.observe(ProfileSettingDefinitions.SearchStartFilter).first { it == SearchFilter.Movies.name })
+        assertEquals(false, app.profileSettings.observe(ProfileSettingDefinitions.KeepSearchHistory).first { it == false })
         assertEquals(emptyList(), app.searchHistory.entries.first { it.isEmpty() })
     }
 
@@ -1003,7 +1004,7 @@ class SettingsViewModelTest {
         assertEquals(true, (saved.pages.getValue(SettingsPageId.ItemPage).item(SettingKey.ShowCriticRating) as ToggleItem).checked)
 
         viewModel.onAction(SettingKey.ResetItemPage)
-        assertEquals("", app.profileSettings.itemSections.first { it == "" })
+        assertEquals("", app.profileSettings.observe(ProfileSettingDefinitions.ItemSections).first { it == "" })
     }
 
     @Test
@@ -1021,11 +1022,11 @@ class SettingsViewModelTest {
         viewModel.onChoose(SettingKey.StartTab, AppTab.Downloads.ordinal)
 
         val saved = viewModel.uiState.first { state -> state.tabs.map { it.id } == listOf("Home", "Search", "Downloads", "Library") && !state.tabs[1].shown }
-        assertEquals(AppTab.Downloads.name, app.profileSettings.startTab.first { it == AppTab.Downloads.name })
+        assertEquals(AppTab.Downloads.name, app.profileSettings.observe(ProfileSettingDefinitions.StartTab).first { it == AppTab.Downloads.name })
         assertEquals(AppTab.Downloads.ordinal, (saved.pages.getValue(SettingsPageId.Tabs).item(SettingKey.StartTab) as ChoiceItem).value)
 
         viewModel.onAction(SettingKey.ResetTabs)
-        assertEquals(AppTab.Home.name, app.profileSettings.startTab.first { it == AppTab.Home.name })
+        assertEquals(AppTab.Home.name, app.profileSettings.observe(ProfileSettingDefinitions.StartTab).first { it == AppTab.Home.name })
     }
 
     @Test
@@ -1066,7 +1067,7 @@ class SettingsViewModelTest {
         )
     }
 
-    private suspend fun savedLook(id: String, until: (RowLook) -> Boolean): RowLook = app.profileSettings.homeRowLayout
+    private suspend fun savedLook(id: String, until: (RowLook) -> Boolean): RowLook = app.profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout)
         .first { stored -> HomeLayout.parse(stored.orEmpty()).firstOrNull { it.id == id }?.look?.let(until) ?: until(RowLook()) }
         .let { stored -> HomeLayout.parse(stored.orEmpty()).firstOrNull { it.id == id }?.look ?: RowLook() }
 
@@ -1086,13 +1087,13 @@ class SettingsViewModelTest {
 
         val rows = viewModel.homeRowEntries { entries -> entries.any { it.title == "Keepers" } }
         assertEquals(listOf(HomeLayout.CONTINUE, HomeLayout.MY_LIST, HomeLayout.GENRES, "latest:lib-m"), rows.map { it.id })
-        assertTrue(HomeLayout.parse(app.profileSettings.homeRowLayout.first().orEmpty()).any { it.name == "Keepers" })
+        assertTrue(HomeLayout.parse(app.profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout).first().orEmpty()).any { it.name == "Keepers" })
 
         viewModel.onReorderHomeRows(listOf("latest:lib-m", HomeLayout.CONTINUE, HomeLayout.MY_LIST, HomeLayout.GENRES))
         assertEquals("latest:lib-m", viewModel.homeRowEntries { it.first().id == "latest:lib-m" }.first().id)
 
         viewModel.onAction(SettingKey.ResetHomeRows)
-        assertEquals("", app.profileSettings.homeRowLayout.first { it == "" })
+        assertEquals("", app.profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout).first { it == "" })
     }
 
     @Test

@@ -26,6 +26,7 @@ import app.vibeyfin.domain.PlaybackPlan
 import app.vibeyfin.domain.PlaybackReporter
 import app.vibeyfin.domain.PlaybackRepository
 import app.vibeyfin.domain.PlaybackTrack
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SeekControls
 import app.vibeyfin.domain.SegmentType
@@ -539,7 +540,7 @@ class PlaybackViewModel(
     // The profile's player settings that change how the screen looks and behaves while it plays.
     private fun collectPlayerSettings() {
         viewModelScope.launch {
-            profileSettings.offeredSpeeds.collect { value ->
+            profileSettings.observe(ProfileSettingDefinitions.OfferedSpeeds).collect { value ->
                 val speeds: List<Float> = speedsFor(value ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)
 
                 // A speed taken off the menu while it plays goes back to 1x, so the menu always ticks one
@@ -554,23 +555,23 @@ class PlaybackViewModel(
             }
         }
         viewModelScope.launch {
-            profileSettings.controlsHideSeconds.collect { seconds ->
+            profileSettings.observe(ProfileSettingDefinitions.ControlsHideSeconds).collect { seconds ->
                 content.update { it.copy(controlsHideSeconds = seconds ?: ProfileSettings.DEFAULT_CONTROLS_HIDE_SECONDS) }
             }
         }
         viewModelScope.launch {
-            profileSettings.showTotalTime.collect { on -> content.update { it.copy(showTotalTime = on ?: false) } }
+            profileSettings.observe(ProfileSettingDefinitions.ShowTotalTime).collect { on -> content.update { it.copy(showTotalTime = on ?: false) } }
         }
         viewModelScope.launch {
             profileSettings.videoFit.collect { fit -> content.update { it.copy(videoFit = fit ?: VideoFit.Fit) } }
         }
         viewModelScope.launch {
-            profileSettings.subtitleOpacity.collect { opacity ->
+            profileSettings.observe(ProfileSettingDefinitions.SubtitleOpacity).collect { opacity ->
                 content.update { it.copy(subtitleOpacity = opacity ?: ProfileSettings.DEFAULT_SUBTITLE_OPACITY) }
             }
         }
         viewModelScope.launch {
-            profileSettings.subtitleBold.collect { bold -> content.update { it.copy(subtitleBold = bold ?: false) } }
+            profileSettings.observe(ProfileSettingDefinitions.SubtitleBold).collect { bold -> content.update { it.copy(subtitleBold = bold ?: false) } }
         }
         viewModelScope.launch {
             profileSettings.subtitlePosition.collect { position ->
@@ -578,16 +579,16 @@ class PlaybackViewModel(
             }
         }
         viewModelScope.launch {
-            profileSettings.autoPlayNext.collect { on -> autoPlayNext = on ?: true }
+            profileSettings.observe(ProfileSettingDefinitions.AutoPlayNext).collect { on -> autoPlayNext = on ?: true }
         }
         viewModelScope.launch {
-            profileSettings.upNextCountdownSeconds.collect { seconds -> upNextSeconds = seconds ?: ProfileSettings.DEFAULT_UP_NEXT_COUNTDOWN_SECONDS }
+            profileSettings.observe(ProfileSettingDefinitions.UpNextCountdownSeconds).collect { seconds -> upNextSeconds = seconds ?: ProfileSettings.DEFAULT_UP_NEXT_COUNTDOWN_SECONDS }
         }
         viewModelScope.launch {
             profileSettings.upNextTiming.collect { timing -> upNextTiming = timing ?: UpNextTiming.AtCredits }
         }
         viewModelScope.launch {
-            profileSettings.scrubPreviews.collect { on ->
+            profileSettings.observe(ProfileSettingDefinitions.ScrubPreviews).collect { on ->
                 scrubPreviews = on ?: true
                 if (scrubPreviews) {
                     plan?.mediaSourceId?.let(::loadTrickplay)
@@ -965,8 +966,8 @@ class PlaybackViewModel(
     // Starts [found] where the user left off (or at the beginning), and looks up what comes after it.
     // The profile's default speed, or 1x when the menu no longer offers it.
     private suspend fun startSpeed(): Float {
-        val percent: Int = profileSettings.defaultSpeedPercent.first() ?: ProfileSettings.DEFAULT_SPEED_PERCENT
-        val offered: List<Int> = ProfileSettings.offeredSpeeds(profileSettings.offeredSpeeds.first() ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)
+        val percent: Int = profileSettings.observe(ProfileSettingDefinitions.DefaultSpeedPercent).first() ?: ProfileSettings.DEFAULT_SPEED_PERCENT
+        val offered: List<Int> = ProfileSettings.offeredSpeeds(profileSettings.observe(ProfileSettingDefinitions.OfferedSpeeds).first() ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)
 
         return if (percent in offered) percent / PERCENT else 1f
     }
@@ -974,7 +975,7 @@ class PlaybackViewModel(
     private suspend fun begin(found: MediaItem, honourStartOver: Boolean, downloaded: LocalPlayable? = null) {
         local = downloaded
         active = if (downloaded != null) localReporter else reporter
-        val rewindMs: Long = (profileSettings.resumeRewindSeconds.first() ?: ProfileSettings.DEFAULT_RESUME_REWIND_SECONDS) * 1_000L
+        val rewindMs: Long = (profileSettings.observe(ProfileSettingDefinitions.ResumeRewindSeconds).first() ?: ProfileSettings.DEFAULT_RESUME_REWIND_SECONDS) * 1_000L
         val startAtMs = if ((honourStartOver && startOver) || found.played) 0L else (found.resumePositionMs - rewindMs).coerceAtLeast(0)
         val speed: Float = startSpeed()
         item = found
