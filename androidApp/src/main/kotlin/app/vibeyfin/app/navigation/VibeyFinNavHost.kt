@@ -245,10 +245,9 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
         }
     }
 
-    val tabsState: TabsUiState by koinViewModel<TabsViewModel>().uiState.collectAsStateWithLifecycle()
+    val tabsViewModel: TabsViewModel = koinViewModel()
+    val tabsState: TabsUiState by tabsViewModel.uiState.collectAsStateWithLifecycle()
     val tabs: List<Tab> = tabsState.tabs.map { Tab.valueOf(it.name) }
-
-    TabsEffects(tabsState, tabs, currentTab, homeSession, select)
 
     NotificationRouteEffect(notificationOpen, backStackEntry, currentTab, select, leave, navController)
 
@@ -259,7 +258,7 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
 
     val onPlayer = backStackEntry?.opensPlayer() == true
 
-    OfflineSwitchEffect(offline, onPlayer, navController)
+    TabsEffects(tabsViewModel, tabsState, currentTab, onPlayer, navController, select)
 
     val playerTurns = rememberPlayerTurns()
 
@@ -312,7 +311,7 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
                             predictivePopEnterTransition = { popEnter(initialState, playerTurns.leaving) },
                             predictivePopExitTransition = { popExit(initialState, playerTurns.leaving) },
                         ) {
-                            appGraph(navController, select, leave, homeSession, signInFlight)
+                            appGraph(navController, select, leave, homeSession, signInFlight, tabsViewModel::onProfileOpened)
                         }
                     }
                 }
@@ -525,14 +524,15 @@ private fun NavGraphBuilder.appGraph(
     leave: (HomeExit) -> Unit,
     homeSession: HomeSession,
     signInFlight: SignInFlight,
+    onProfileOpened: () -> Unit,
 ) {
-    entryScreens(navController, homeSession, signInFlight)
+    entryScreens(navController, homeSession, signInFlight, onProfileOpened)
     tabGraphs(navController, select, leave, homeSession)
     appScreens(navController, leave)
 }
 
 // Startup and signing in: everything before the tabs
-private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeSession: HomeSession, signInFlight: SignInFlight) {
+private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeSession: HomeSession, signInFlight: SignInFlight, onProfileOpened: () -> Unit) {
     composable<Startup> {
         StartupRoute(
             onDecided = { destination ->
@@ -547,7 +547,7 @@ private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeS
                     }
 
                     StartDestination.Home -> {
-                        homeSession.startTabPending = true
+                        onProfileOpened()
                         navController.navigate(HomeTab) { popUpTo(Startup) { inclusive = true } }
                     }
                 }
@@ -586,7 +586,7 @@ private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeS
             },
             // Home becomes the root: back from it leaves the app instead of returning to sign-in
             onSignedIn = {
-                homeSession.startTabPending = true
+                onProfileOpened()
                 navController.navigate(HomeTab) { popUpTo(Servers) { inclusive = true } }
             },
         )

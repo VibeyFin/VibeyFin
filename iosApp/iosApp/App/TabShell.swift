@@ -76,6 +76,15 @@ private enum MainTab: Hashable {
         default: self = .home
         }
     }
+
+    var appTab: AppTab {
+        switch self {
+        case .home: .home
+        case .search: .search
+        case .library: .library
+        case .downloads: .downloads
+        }
+    }
 }
 
 /// Home, Library and Downloads, each with its own navigation stack, so a tab keeps its place while
@@ -96,8 +105,6 @@ struct TabShell: View {
     @StateObject private var offlineMode = OfflineModeObservable()
     @StateObject private var banner = AppBannerObservable()
     @StateObject private var tabsModel = TabsObservable()
-    /// The profile's start tab was applied: it is, once, when its tabs are first read.
-    @State private var startApplied = false
     /// The profile button in every tab's header: one model for all four, so its PIN sheet and its exit are handled here once.
     @StateObject private var profileMenu = ProfileMenuObservable()
     @Environment(\.openURL) private var openURL
@@ -110,11 +117,8 @@ struct TabShell: View {
     private var offline: Bool { offlineMode.isOffline }
     /// Raised each time the app comes back online: every page in the stacks is built again, so it reads afresh.
     @State private var onlineEpoch = 0
-    /// A change of being offline that came while the player was open, applied once it closes.
-    @State private var waitingOfflineChange: Bool?
-
-    private func applyOfflineChange(_ isOffline: Bool) {
-        if isOffline {
+    private func applyOfflineSwitch(_ change: OfflineSwitch) {
+        if change == .gooffline {
             homePath = []
             searchPath = []
             libraryPath = []
@@ -157,32 +161,20 @@ struct TabShell: View {
         .onChange(of: profileMenu.state?.openQuickConnect == true) { _, open in
             if open { openQuickConnect() }
         }
-        // Going offline closes every page that needs the server and opens the offline Home; coming back online reads the page in
-        // front again. Not under the player: the change waits until it closes.
-        .onChange(of: offline) { _, isOffline in
-            if player.request != nil {
-                waitingOfflineChange = isOffline
-            } else {
-                applyOfflineChange(isOffline)
-            }
+        .onChange(of: selection, initial: true) { _, tab in tabsModel.tabShown(tab.appTab) }
+        .onChange(of: player.request != nil, initial: true) { _, shown in tabsModel.playerShown(shown) }
+        .onChange(of: tabsModel.state.goTo) { _, goTo in
+            guard let goTo else { return }
+            selection = MainTab(goTo)
+            tabsModel.goToHandled()
         }
-        // A tab the bar no longer shows (hidden in Settings, or Library going offline) moves to Home.
-        .onChange(of: shownTabs) { _, tabs in
-            if !tabs.contains(selection) { selection = .home }
-        }
-        .onChange(of: tabsModel.state.ready, initial: true) { _, ready in
-            guard ready, !startApplied else { return }
-            startApplied = true
-            selection = MainTab(tabsModel.state.start)
-        }
-        .onChange(of: player.request == nil) { _, closed in
-            guard closed, let change = waitingOfflineChange else { return }
-            waitingOfflineChange = nil
-            applyOfflineChange(change)
+        .onChange(of: tabsModel.state.offlineSwitch) { _, change in
+            guard let change else { return }
+            applyOfflineSwitch(change)
+            tabsModel.offlineSwitchHandled()
         }
     }
 
-    /// The tabs the bar shows, in the profile's order.
     private var shownTabs: [MainTab] { tabsModel.state.tabs.map(MainTab.init) }
 
     private var tabs: some View {

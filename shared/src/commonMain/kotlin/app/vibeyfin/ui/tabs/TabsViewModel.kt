@@ -7,26 +7,97 @@ import app.vibeyfin.domain.OfflineMode
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.TabLayout
 import app.vibeyfin.domain.TabSetting
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-/**
- * The tab bar: which tabs it shows, in order, and the tab the app opens on. [ready] is false until the profile's tabs are read, so
- * the start tab is picked from what the profile chose, not from today's default.
- */
+/** What going offline or coming back online asks of the pages: the offline Home afresh, or the page in front read again. */
+enum class OfflineSwitch { GoOffline, BackOnline }
+
+/** [goTo] and [offlineSwitch] are moves the screen makes, then reports with `onGoToHandled` and `onOfflineSwitchHandled`. */
 data class TabsUiState(
     val tabs: List<AppTab> = AppTab.entries.toList(),
     val start: AppTab = AppTab.Home,
     val ready: Boolean = false,
+    val goTo: AppTab? = null,
+    val offlineSwitch: OfflineSwitch? = null,
 )
 
-/** The profile's tabs, as the bar on each app draws them. */
+private data class TabMoves(val goTo: AppTab? = null, val offlineSwitch: OfflineSwitch? = null)
+
+/** The profile's tabs, as the bar on each app draws them, and where the bar should move. */
 class TabsViewModel(profileSettings: ProfileSettings, offline: OfflineMode) : ViewModel() {
-    val uiState: StateFlow<TabsUiState> = combine(profileSettings.tabLayout, profileSettings.startTab, offline.isOffline) { stored, start, isOffline ->
+    private val bar: StateFlow<TabsUiState> = combine(profileSettings.tabLayout, profileSettings.startTab, offline.isOffline) { stored, start, isOffline ->
         val tabs: List<TabSetting> = TabLayout.parse(stored.orEmpty())
 
         TabsUiState(TabLayout.shown(tabs, isOffline), TabLayout.start(tabs, start, isOffline), ready = stored != null)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TabsUiState())
+
+    private val moves: MutableStateFlow<TabMoves> = MutableStateFlow(TabMoves())
+
+    private var currentTab: AppTab? = null
+    private var startPending: Boolean = true
+    private var playerShown: Boolean = false
+    private var waitingSwitch: OfflineSwitch? = null
+
+    val uiState: StateFlow<TabsUiState> = combine(bar, moves) { bar, moves -> bar.copy(goTo = moves.goTo, offlineSwitch = moves.offlineSwitch) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, TabsUiState())
+
+    init {
+        viewModelScope.launch { bar.collect { checkCurrentTab() } }
+        viewModelScope.launch {
+            offline.isOffline.drop(1).collect { isOffline -> switch(if (isOffline) OfflineSwitch.GoOffline else OfflineSwitch.BackOnline) }
+        }
+    }
+
+    /** A profile was just opened: the bar moves to its start tab once its tabs are read. */
+    fun onProfileOpened() {
+        startPending = true
+        checkCurrentTab()
+    }
+
+    fun onTabShown(tab: AppTab?) {
+        currentTab = tab
+        checkCurrentTab()
+    }
+
+    /** The player is open: an offline switch waits until it closes. */
+    fun onPlayerShown(shown: Boolean) {
+        val waiting: OfflineSwitch? = waitingSwitch
+
+        playerShown = shown
+        if (!shown && waiting != null) {
+            waitingSwitch = null
+            moves.update { it.copy(offlineSwitch = waiting) }
+        }
+    }
+
+    fun onGoToHandled() {
+        moves.update { it.copy(goTo = null) }
+    }
+
+    fun onOfflineSwitchHandled() {
+        moves.update { it.copy(offlineSwitch = null) }
+    }
+
+    private fun switch(change: OfflineSwitch) {
+        if (playerShown) waitingSwitch = change else moves.update { it.copy(offlineSwitch = change) }
+    }
+
+    private fun checkCurrentTab() {
+        val state: TabsUiState = bar.value
+        val tab: AppTab = currentTab ?: return
+        val goTo: AppTab? = when {
+            tab !in state.tabs -> AppTab.Home
+            startPending && state.ready && tab == AppTab.Home -> state.start.also { startPending = false }.takeIf { it != AppTab.Home }
+            else -> null
+        }
+
+        if (goTo != null) moves.update { it.copy(goTo = goTo) }
+    }
 }

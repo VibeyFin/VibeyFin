@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class TabsViewModelTest {
     private val app: TestApp = TestApp()
@@ -41,5 +42,60 @@ class TabsViewModelTest {
         val offline: TabsUiState = viewModel.uiState.first { AppTab.Library !in it.tabs }
         assertEquals(listOf(AppTab.Home, AppTab.Downloads), offline.tabs)
         assertEquals(AppTab.Home, offline.start)
+    }
+
+    private suspend fun ready(setUp: suspend () -> Unit = {}): TabsViewModel {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        app.signedIn()
+        setUp()
+        val viewModel: TabsViewModel = viewModels.track(TabsViewModel(app.profileSettings, app.offline))
+        viewModel.uiState.first { it.ready }
+        return viewModel
+    }
+
+    @Test
+    fun aProfileJustOpenedMovesOnceToItsStartTab() = runTest {
+        val viewModel: TabsViewModel = ready { app.profileSettings.setStartTab(AppTab.Downloads) }
+
+        viewModel.onTabShown(AppTab.Home)
+        assertEquals(AppTab.Downloads, viewModel.uiState.first { it.goTo != null }.goTo)
+
+        viewModel.onGoToHandled()
+        viewModel.onTabShown(AppTab.Downloads)
+        viewModel.onTabShown(AppTab.Home)
+        assertNull(viewModel.uiState.value.goTo)
+
+        viewModel.onProfileOpened()
+        assertEquals(AppTab.Downloads, viewModel.uiState.value.goTo)
+    }
+
+    @Test
+    fun aTabTheBarNoLongerShowsMovesToHome() = runTest {
+        val viewModel: TabsViewModel = ready()
+        viewModel.onTabShown(AppTab.Home)
+        viewModel.onTabShown(AppTab.Search)
+
+        app.profileSettings.setTabLayout(TabLayout.show(TabLayout.parse(""), AppTab.Search, shown = false))
+
+        assertEquals(AppTab.Home, viewModel.uiState.first { it.goTo != null }.goTo)
+    }
+
+    @Test
+    fun goingOfflineOrBackOnlineWaitsUntilThePlayerCloses() = runTest {
+        val viewModel: TabsViewModel = ready()
+        viewModel.onTabShown(AppTab.Home)
+        assertNull(viewModel.uiState.value.offlineSwitch)
+
+        app.offline.setManual(true)
+        assertEquals(OfflineSwitch.GoOffline, viewModel.uiState.first { it.offlineSwitch != null }.offlineSwitch)
+        viewModel.onOfflineSwitchHandled()
+
+        viewModel.onPlayerShown(true)
+        app.offline.setManual(false)
+        viewModel.uiState.first { AppTab.Library in it.tabs }
+        assertNull(viewModel.uiState.value.offlineSwitch)
+
+        viewModel.onPlayerShown(false)
+        assertEquals(OfflineSwitch.BackOnline, viewModel.uiState.value.offlineSwitch)
     }
 }
