@@ -29,6 +29,16 @@ class RowCardsTest {
     }
 
     @Test
+    fun aLoadingCardHasNoPictureButTheShapeOfTheRowsArtwork() {
+        val placeholder: MediaItem = item.copy(posterUrl = null, backdropUrl = null, landscapeUrl = null)
+
+        assertEquals(2f / 3f, placeholder.placeholderPicture(RowArtwork.Poster).aspectRatio)
+        assertEquals(16f / 9f, placeholder.placeholderPicture(RowArtwork.Landscape).aspectRatio)
+        assertEquals(16f / 9f, placeholder.placeholderPicture(RowArtwork.Thumb).aspectRatio)
+        assertNull(placeholder.placeholderPicture(RowArtwork.Thumb).url)
+    }
+
+    @Test
     fun todaysLookShowsTheTitleProgressAndWatchedOnly() {
         val marks: CardMarks = RowLook().marks(item, downloadedIds = setOf("m1"))
 
