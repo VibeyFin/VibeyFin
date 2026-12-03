@@ -22,18 +22,17 @@ struct SettingsPageView: View {
                 // Only the sidebar's list selects rows. A selection binding on a detail page makes every row selectable, so a tap
                 // highlights it instead of reaching its toggle or picker.
                 if let selection {
-                    List(selection: selection) {
-                        // On iPad the search sits at the top of the sidebar and scrolls with it, as in iPadOS Settings
-                        if let query = page.search, !page.sheet {
-                            SettingsSearchBar(query: query, prompt: page.searchPrompt ?? "", onChange: { model.search(pageId, $0) })
-                                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: Space.s2, trailing: 0))
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
-                        }
-                        rows(of: page).themedRows()
-                    }
+                    List(selection: selection) { rows(of: page).themedRows() }
                         .listStyle(.insetGrouped)
                         .themedList()
+                        // On iPad the search stays at the top of the sidebar, the list scrolling under it
+                        .safeAreaInset(edge: .top) {
+                            if let query = page.search, !page.sheet {
+                                SettingsSearchBar(query: query, prompt: page.searchPrompt ?? "", onChange: { model.search(pageId, $0) })
+                                    .padding(.horizontal, Space.s4)
+                                    .padding(.vertical, Space.s2)
+                            }
+                        }
                 } else {
                     List { rows(of: page).themedRows() }
                         .listStyle(.insetGrouped)
@@ -294,7 +293,7 @@ private struct SettingsPickerSheet: View {
 }
 
 /// The search field of a page that has one and is not a picker sheet (the root): it searches every page. On iPhone it floats over the
-/// bottom of the page, the list blurred under it; the iPad sidebar puts it at the top of its list instead.
+/// bottom of the page, the list blurred under it; the iPad sidebar pins it to its top instead.
 private struct SettingsSearch: ViewModifier {
     let page: SettingsPage?
     let onSearch: (String) -> Void
