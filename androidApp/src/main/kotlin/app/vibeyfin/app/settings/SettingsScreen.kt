@@ -318,15 +318,15 @@ internal fun SettingsPageBody(
             } else if (section.items.singleOrNull()?.let { it is CustomItem && it.kind in RowListKinds } == true) {
                 RowListSection((section.items.single() as CustomItem).kind, editors, page.title, onOpen)
             } else {
-                val icons: Boolean = page.id == SettingsPageId.Root
+                val root: Boolean = page.id == SettingsPageId.Root
 
                 SectionCard {
                     section.items.forEachIndexed { index, item ->
                         // Keyed by page and key, so a key that ever sits on two pages stays distinct
                         key(rowId(page.id, item)) {
                             // One UI's divider: between rows only, from where the text of the row above starts
-                            if (index > 0) RowDivider(rowTextStart(section.items[index - 1].key, icons))
-                            ItemRow(item, selectedLink, onToggle, onChoose, onAction, onOpen, icons)
+                            if (index > 0) RowDivider(rowTextStart(section.items[index - 1], root))
+                            ItemRow(item, selectedLink, onToggle, onChoose, onAction, onOpen, root)
                         }
                     }
                 }
@@ -374,9 +374,9 @@ private fun ItemRow(
     onChoose: (SettingKey, Int) -> Unit,
     onAction: (SettingKey) -> Unit,
     onOpen: (LinkItem) -> Unit,
-    icons: Boolean,
+    root: Boolean,
 ) {
-    val icon: Int? = if (icons) settingsIcon(item.key) else null
+    val icon: Int? = rowIcon(item, root)
 
     when (item) {
         is ToggleItem -> ToggleRow(item, icon) { onToggle(item, it) }

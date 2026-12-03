@@ -21,28 +21,44 @@ import androidx.compose.ui.unit.dp
 import app.vibeyfin.R
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.ui.common.AvatarTint
+import app.vibeyfin.ui.settings.LinkItem
+import app.vibeyfin.ui.settings.SettingItem
 import app.vibeyfin.ui.settings.SettingKey
 
-/** The Material Symbol in front of a row on the Settings root, the same rows iOS gives an SF Symbol; null for a row with none. */
+private val SettingsIcons: Map<SettingKey, Int> = mapOf(
+    SettingKey.Skipping to R.drawable.ic_settings_fast_forward,
+    SettingKey.AudioSubtitles to R.drawable.ic_settings_subtitles,
+    SettingKey.Quality to R.drawable.ic_settings_high_quality,
+    SettingKey.Featured to R.drawable.ic_settings_auto_awesome,
+    SettingKey.HomeRows to R.drawable.ic_settings_view_agenda,
+    SettingKey.Tabs to R.drawable.ic_settings_tab,
+    SettingKey.LibrarySearch to R.drawable.ic_settings_search,
+    SettingKey.ItemPage to R.drawable.ic_settings_article,
+    SettingKey.Theme to R.drawable.ic_settings_palette,
+    SettingKey.Notifications to R.drawable.ic_settings_notifications,
+    SettingKey.DownloadsPage to R.drawable.ic_settings_download,
+    SettingKey.Seerr to R.drawable.ic_settings_move_to_inbox,
+    SettingKey.ThisDevicePage to R.drawable.ic_settings_smartphone,
+    SettingKey.AdvancedPage to R.drawable.ic_settings_tune,
+    SettingKey.DevFlag to R.drawable.ic_settings_build,
+    SettingKey.AutoplayPage to R.drawable.ic_settings_autoplay,
+    SettingKey.BufferingPage to R.drawable.ic_settings_hourglass_empty,
+    SettingKey.GesturesScreenPage to R.drawable.ic_settings_swipe,
+    SettingKey.PictureControlsPage to R.drawable.ic_settings_aspect_ratio,
+    SettingKey.PinPage to R.drawable.ic_settings_lock,
+    SettingKey.SeekingPage to R.drawable.ic_settings_sync_alt,
+    SettingKey.SpeedResumePage to R.drawable.ic_settings_speed,
+    SettingKey.SubtitleStylePage to R.drawable.ic_settings_text_fields,
+    SettingKey.AudioLanguage to R.drawable.ic_settings_volume_up,
+    SettingKey.SubtitleLanguage to R.drawable.ic_settings_closed_caption,
+    SettingKey.ChooseGenres to R.drawable.ic_settings_theater_comedy,
+    SettingKey.OfferedSpeeds to R.drawable.ic_settings_format_list_bulleted,
+    SettingKey.QuickConnect to R.drawable.ic_settings_key,
+)
+
+/** The Material Symbol in front of a row that opens a page (and the root's switches), the same rows iOS gives an SF Symbol; null for none. */
 @DrawableRes
-internal fun settingsIcon(key: SettingKey): Int? = when (key) {
-    SettingKey.Skipping -> R.drawable.ic_settings_fast_forward
-    SettingKey.AudioSubtitles -> R.drawable.ic_settings_subtitles
-    SettingKey.Quality -> R.drawable.ic_settings_high_quality
-    SettingKey.Featured -> R.drawable.ic_settings_auto_awesome
-    SettingKey.HomeRows -> R.drawable.ic_settings_view_agenda
-    SettingKey.Tabs -> R.drawable.ic_settings_tab
-    SettingKey.LibrarySearch -> R.drawable.ic_settings_search
-    SettingKey.ItemPage -> R.drawable.ic_settings_article
-    SettingKey.Theme -> R.drawable.ic_settings_palette
-    SettingKey.Notifications -> R.drawable.ic_settings_notifications
-    SettingKey.DownloadsPage -> R.drawable.ic_settings_download
-    SettingKey.Seerr -> R.drawable.ic_settings_move_to_inbox
-    SettingKey.ThisDevicePage -> R.drawable.ic_settings_smartphone
-    SettingKey.AdvancedPage -> R.drawable.ic_settings_tune
-    SettingKey.DevFlag -> R.drawable.ic_settings_build
-    else -> null
-}
+internal fun settingsIcon(key: SettingKey): Int? = SettingsIcons[key]
 
 private val IconTileSize: Dp = 32.dp
 private val IconSize: Dp = 20.dp
@@ -77,10 +93,14 @@ internal fun ProfileCardText(name: String, caption: String, modifier: Modifier =
 
 internal val ProfileCardAvatar: Dp = 56.dp
 
+/** A row's icon: every row that opens a page has one, and on the root its switches too. */
+@DrawableRes
+internal fun rowIcon(item: SettingItem, root: Boolean): Int? = if (item is LinkItem || root) settingsIcon(item.key) else null
+
 /** Where a row's text starts, for the divider under it: after its picture or icon and the gap, or at the row's own padding. */
-internal fun rowTextStart(key: SettingKey, withIcon: Boolean): Dp = VibeyFinTokens.Space.s4 + when {
-    key == SettingKey.ProfileCard -> ProfileCardAvatar + VibeyFinTokens.Space.s4
-    withIcon && settingsIcon(key) != null -> IconTileSize + VibeyFinTokens.Space.s4
+internal fun rowTextStart(item: SettingItem, root: Boolean): Dp = VibeyFinTokens.Space.s4 + when {
+    item.key == SettingKey.ProfileCard -> ProfileCardAvatar + VibeyFinTokens.Space.s4
+    rowIcon(item, root) != null -> IconTileSize + VibeyFinTokens.Space.s4
     else -> 0.dp
 }
 

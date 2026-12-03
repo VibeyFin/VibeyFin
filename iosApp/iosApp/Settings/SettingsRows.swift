@@ -48,7 +48,7 @@ struct SettingsItemRow: View {
     private func toggleRow(_ item: ToggleItem) -> some View {
         Toggle(isOn: Binding(get: { item.checked }, set: { model.toggle(item, $0) })) {
             HStack(spacing: Space.s3) {
-                rootIcon(item.key)
+                rowIcon(item.key, link: false)
                 RowLabel(title: item.title, help: item.help)
             }
         }
@@ -67,7 +67,7 @@ struct SettingsItemRow: View {
                 }
             } label: {
                 HStack(spacing: Space.s3) {
-                    rootIcon(item.key)
+                    rowIcon(item.key, link: false)
                     RowLabel(title: item.title, help: item.help)
                 }
             }
@@ -93,8 +93,10 @@ struct SettingsItemRow: View {
                 }
                 .contentShape(Rectangle())
             }
+            .buttonStyle(SettingsRowPressStyle())
         } else {
             NavigationLink(value: TabRoute.settingsPage(item.target)) { linkLabel(item) }
+                .buttonStyle(SettingsRowPressStyle())
         }
     }
 
@@ -109,7 +111,7 @@ struct SettingsItemRow: View {
 
     private func linkRowLabel(_ item: LinkItem) -> some View {
         HStack(spacing: Space.s3) {
-            rootIcon(item.key)
+            rowIcon(item.key, link: true)
             RowLabel(title: item.title, help: item.help)
             if let value = item.value {
                 Spacer(minLength: Space.s3)
@@ -118,10 +120,10 @@ struct SettingsItemRow: View {
         }
     }
 
-    /// Only the root's rows carry an icon, as in the design mockup.
+    /// Every row that opens a page carries its icon, and on the root its switches and choices too.
     @ViewBuilder
-    private func rootIcon(_ key: SettingKey) -> some View {
-        if page.id == .root, let symbol = SettingsIcon.symbol(for: key) {
+    private func rowIcon(_ key: SettingKey, link: Bool) -> some View {
+        if link || page.id == .root, let symbol = SettingsIcon.symbol(for: key) {
             SettingsIconTile(symbol: symbol)
         }
     }
@@ -131,7 +133,11 @@ struct SettingsItemRow: View {
             onAction(item)
         } label: {
             RowLabel(title: item.title, help: item.help)
+                .foregroundStyle(item.destructive ? Color.red : Brand.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(SettingsRowPressStyle())
     }
 
     private func infoRow(_ item: InfoItem) -> some View {
@@ -171,6 +177,20 @@ struct SettingsItemRow: View {
 
 }
 
+/// A Settings row held down lights up across its whole width, as a system list row does: the rows' own `surface-2` background hides
+/// the system highlight, so the row draws it. Nothing moves or grows.
+struct SettingsRowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background {
+                Brand.overlayWeak
+                    .padding(EdgeInsets(top: -Space.s3, leading: -Space.s5, bottom: -Space.s3, trailing: -Space.s5))
+                    .opacity(configuration.isPressed ? 1 : 0)
+            }
+            .hoverEffect(.highlight)
+    }
+}
+
 /// The options of a choice as a checklist: the chosen row has a checkmark in the state colour, as in iOS's own Settings.
 struct ChecklistRows: View {
     let item: ChoiceItem
@@ -193,6 +213,7 @@ struct ChecklistRows: View {
                 }
                 .contentShape(Rectangle())
             }
+            .buttonStyle(SettingsRowPressStyle())
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }

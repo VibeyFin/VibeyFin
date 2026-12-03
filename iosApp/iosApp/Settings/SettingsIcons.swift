@@ -1,7 +1,7 @@
 import SwiftUI
 import Shared
 
-/// The SF Symbol in front of a row on the Settings root, as in the design mockup; nil for a row with none.
+/// The SF Symbol in front of a row that opens a page (and the root's switches), the same rows Android gives a Material Symbol; nil for none.
 enum SettingsIcon {
     static let symbols: [SettingKey: String] = [
         .skipping: "forward.end",
@@ -19,6 +19,19 @@ enum SettingsIcon {
         .thisdevicepage: "iphone",
         .advancedpage: "gearshape.2",
         .devflag: "hammer",
+        .autoplaypage: "play.circle",
+        .bufferingpage: "hourglass",
+        .gesturesscreenpage: "hand.draw",
+        .picturecontrolspage: "aspectratio",
+        .pinpage: "lock",
+        .seekingpage: "arrow.left.and.right",
+        .speedresumepage: "gauge.with.dots.needle.67percent",
+        .subtitlestylepage: "textformat",
+        .audiolanguage: "speaker.wave.2",
+        .subtitlelanguage: "captions.bubble",
+        .choosegenres: "theatermasks",
+        .offeredspeeds: "list.bullet",
+        .quickconnect: "key",
     ]
 
     static func symbol(for key: SettingKey) -> String? { symbols[key] }
