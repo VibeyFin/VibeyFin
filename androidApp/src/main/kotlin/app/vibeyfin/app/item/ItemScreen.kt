@@ -61,6 +61,7 @@ import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.item.ItemUiState
 import app.vibeyfin.ui.item.ItemViewModel
+import app.vibeyfin.ui.item.placeholderItemPage
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -204,7 +205,7 @@ fun ItemScreen(
             Crossfade(targetState = phase, animationSpec = tween(ITEM_FADE_MS), label = "item page") { shown ->
                 when (shown) {
                     ItemPhase.Loading -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                        Skeleton(Modifier.fillMaxSize()) { ItemPlaceholderPage(wide = maxWidth >= WIDE_FROM, screenWidth = maxWidth, screenHeight = maxHeight) }
+                        Skeleton(Modifier.fillMaxSize()) { ItemPlaceholderPage(state, wide = maxWidth >= WIDE_FROM, screenWidth = maxWidth, screenHeight = maxHeight) }
                     }
 
                     ItemPhase.Failed -> Column(Modifier.fillMaxSize().pageInsetsPadding()) {
@@ -245,11 +246,11 @@ private val EXTRA_NARROW = 200.dp
 private val EXTRA_WIDE = 260.dp
 private val CAST_TILE_WIDE = 112.dp
 
-// The page of a movie before it has loaded: the real page, with a placeholder movie, that opens and plays nothing
+// The page of a movie before it has loaded: the real page, with a placeholder movie in the profile's sections, that opens and plays nothing
 @Composable
-private fun ItemPlaceholderPage(wide: Boolean, screenWidth: Dp, screenHeight: Dp) {
-    val item: MediaItem = remember { Placeholders.item.copy(resumePositionMs = 0) }
-    val state: ItemUiState = remember { ItemUiState(item = item, loading = false, facts = listOfNotNull(item.year?.toString(), item.runtimeMinutes?.let(Strings::minutesShort), item.ageRating)) }
+private fun ItemPlaceholderPage(loading: ItemUiState, wide: Boolean, screenWidth: Dp, screenHeight: Dp) {
+    val state: ItemUiState = remember(loading.sections) { placeholderItemPage(loading) }
+    val item: MediaItem = state.item ?: return
 
     ItemPage(
         item = item,
@@ -395,7 +396,7 @@ private fun TitleRowSection(
 
     when (section) {
         ItemSection.Extras -> state.extras?.takeIf { it.isVisible }?.let { row ->
-            MediaRowSection(row, margin, onOpen, onSeeAll = null, onRetry = retries.extras, tileWidth = if (wide) EXTRA_WIDE else EXTRA_NARROW, placeholder = Placeholders.posterTile.copy(posterAspectRatio = MediaAspect.WIDE))
+            MediaRowSection(row, margin, onOpen, onSeeAll = null, onRetry = retries.extras, tileWidth = if (wide) EXTRA_WIDE else EXTRA_NARROW, placeholder = Placeholders.extraTile)
         }
 
         ItemSection.Collections -> state.collections?.takeIf { it.isVisible }?.let { row ->

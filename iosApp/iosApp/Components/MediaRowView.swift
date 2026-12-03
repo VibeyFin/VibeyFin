@@ -12,9 +12,10 @@ struct MediaRowView: View {
     var tileWidth: CGFloat = 112
     /// The profile's finished downloads, for the downloaded mark when the row's look shows it.
     var downloadedIds: Set<String> = []
+    /// The tile the loading row is drawn from: tall for posters, wide for clips such as special features.
+    var placeholder: MediaItem = Placeholders.shared.posterTile
 
     private var cardWidth: CGFloat { tileWidth * CGFloat(row.look.widthScale) }
-    private var placeholder: MediaItem { Placeholders.shared.posterTile }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

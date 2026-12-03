@@ -61,7 +61,8 @@ struct ItemView: View {
                 }
             } else {
                 // The grey page, in the shapes of the real one; it fades into it, so opening a title is not a sudden cut.
-                ItemSkeleton(wide: wide, margin: margin) { ItemHeroPlaceholder(centered: $0) }
+                let placeholder: ItemUiState = ItemPlaceholderKt.placeholderItemPage(loading: model.state)
+                ItemSkeleton(wide: wide, margin: margin, page: placeholder) { ItemHeroPlaceholder(page: placeholder, centered: $0) }
                     .transition(.opacity)
             }
         }
@@ -179,7 +180,7 @@ struct ItemView: View {
     @ViewBuilder
     private func rowSection(_ section: ItemSection, state: ItemUiState) -> some View {
         if section == .extras, let extras = state.extras, extras.isVisible {
-            MediaRowView(row: extras, onOpen: onOpen, onSeeAll: { _ in }, onRetry: { model.retryExtras() }, tileWidth: wide ? 260 : 200)
+            MediaRowView(row: extras, onOpen: onOpen, onSeeAll: { _ in }, onRetry: { model.retryExtras() }, tileWidth: wide ? 260 : 200, placeholder: Placeholders.shared.extraTile)
                 .padding(.horizontal, -margin)
         } else if section == .collections, let collections = state.collections, collections.isVisible {
             MediaRowView(row: collections, onOpen: onOpen, onSeeAll: { _ in }, onRetry: { model.retryCollections() }, tileWidth: wide ? 168 : 112)
