@@ -186,9 +186,6 @@ struct SettingsPageView: View {
                         sheetPage = id
                     }
                 }
-            } header: {
-                // Small caps, as in the design mockup.
-                if let title = section.title { Text(title).textCase(.uppercase) }
             } footer: {
                 if let footer = section.footer { Text(footer) }
             }
