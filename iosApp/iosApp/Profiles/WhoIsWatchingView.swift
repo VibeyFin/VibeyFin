@@ -340,7 +340,7 @@ struct Avatar: View {
 
     var body: some View {
         ZStack {
-            Rectangle().fill(isSkeleton ? Color(.tertiarySystemBackground) : tint)
+            Rectangle().fill(isSkeleton ? Brand.surface2 : tint)
             initial.skeletonHidden()
         }
         .frame(width: size, height: size)

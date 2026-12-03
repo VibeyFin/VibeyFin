@@ -37,7 +37,7 @@ struct SkeletonTextRenderer: TextRenderer {
 
             let bar: CGRect = SkeletonBar.bar(for: lineBounds)
 
-            context.fill(Path(roundedRect: bar, cornerRadius: SkeletonBar.cornerRadius), with: .color(Color(.tertiarySystemFill)))
+            context.fill(Path(roundedRect: bar, cornerRadius: SkeletonBar.cornerRadius), with: .color(Brand.surface3))
         }
     }
 }
