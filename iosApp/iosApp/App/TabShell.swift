@@ -187,6 +187,8 @@ struct TabShell: View {
             ForEach(shownTabs, id: \.self) { tab in tabPage(tab) }
         }
         .tint(Brand.spark)
+        .onAppear { TabLabel.applyColours() }
+        .onChange(of: Brand.ink) { _, _ in TabLabel.applyColours() }
         .environment(\.zoomNamespace, zoomNamespace)
         .environmentObject(profileMenu)
         .environment(\.profileButtonContext, ProfileButtonContext(offline: offline, onSettings: openSettings))
@@ -288,7 +290,7 @@ struct TabShell: View {
                 .tabRootBar(title: Strings.shared.home)
             }
         }
-        .tabItem { Label(Strings.shared.tabHome.titleCased(), systemImage: "house") }
+        .tabItem { TabLabel(title: Strings.shared.tabHome, symbol: "house") }
         .tag(MainTab.home)
     }
 
@@ -315,7 +317,7 @@ struct TabShell: View {
                 onExit: onExit
             )
         }
-        .tabItem { Label(Strings.shared.tabSearch.titleCased(), systemImage: "magnifyingglass") }
+        .tabItem { TabLabel(title: Strings.shared.tabSearch, symbol: "magnifyingglass") }
         .tag(MainTab.search)
     }
 
@@ -328,13 +330,13 @@ struct TabShell: View {
             searchTab
         case .library:
             stack($libraryPath) { FilteredListView(filter: HomeFilterLibrary.shared, isRoot: true, onOpen: { open($0, in: $libraryPath) }, onExit: onExit) }
-                .tabItem { Label(Strings.shared.tabLibrary.titleCased(), systemImage: "play.rectangle.on.rectangle") }
+                .tabItem { TabLabel(title: Strings.shared.tabLibrary, symbol: "play.rectangle.on.rectangle") }
                 .tag(MainTab.library)
         case .downloads:
             stack($downloadsPath) {
                 DownloadsView(onOpen: { downloadsPath.append(.item(itemId: $0)) }, offline: offline, onExit: onExit)
             }
-            .tabItem { Label(Strings.shared.tabDownloads.titleCased(), systemImage: "arrow.down.circle") }
+            .tabItem { TabLabel(title: Strings.shared.tabDownloads, symbol: "arrow.down.circle") }
             .tag(MainTab.downloads)
         }
     }
@@ -516,5 +518,24 @@ private extension TabRoute {
         case .settings, .settingsPage: return true
         default: return false
         }
+    }
+}
+
+/// A tab's icon and title. Every icon is one colour: the theme's ink when not selected, the state colour (the bar's tint) when selected.
+/// Two-layer symbols (Library, Downloads) would otherwise draw their second layer grey.
+private struct TabLabel: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        Label {
+            Text(title.titleCased())
+        } icon: {
+            Image(systemName: symbol).symbolRenderingMode(.monochrome)
+        }
+    }
+
+    static func applyColours() {
+        UITabBar.appearance().unselectedItemTintColor = UIColor(Brand.ink)
     }
 }
