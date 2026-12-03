@@ -22,7 +22,16 @@ struct SettingsPageView: View {
                 // Only the sidebar's list selects rows. A selection binding on a detail page makes every row selectable, so a tap
                 // highlights it instead of reaching its toggle or picker.
                 if let selection {
-                    List(selection: selection) { rows(of: page).themedRows() }
+                    List(selection: selection) {
+                        // On iPad the search sits at the top of the sidebar and scrolls with it, as in iPadOS Settings
+                        if let query = page.search, !page.sheet {
+                            SettingsSearchBar(query: query, prompt: page.searchPrompt ?? "", onChange: { model.search(pageId, $0) })
+                                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: Space.s2, trailing: 0))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                        }
+                        rows(of: page).themedRows()
+                    }
                         .listStyle(.insetGrouped)
                         .themedList()
                 } else {
@@ -88,7 +97,7 @@ struct SettingsPageView: View {
         }
         .purgeDownloadsDialog(model, isHeld: holdsPurgeDownloads)
         .resetAllDialog(model, isHeld: holds(SettingKey.resetall))
-        .modifier(SettingsSearch(page: model.page(pageId), onSearch: { model.search(pageId, $0) }))
+        .modifier(SettingsSearch(page: selection == nil ? model.page(pageId) : nil, onSearch: { model.search(pageId, $0) }))
     }
 
     private func holds(_ key: SettingKey) -> Bool {
@@ -284,8 +293,8 @@ private struct SettingsPickerSheet: View {
     }
 }
 
-/// The search field of a page that has one and is not a picker sheet (the root): it searches every page. It is the Search tab's bar,
-/// floating over the bottom of the page in a capsule of glass, the list blurred under it.
+/// The search field of a page that has one and is not a picker sheet (the root): it searches every page. On iPhone it floats over the
+/// bottom of the page, the list blurred under it; the iPad sidebar puts it at the top of its list instead.
 private struct SettingsSearch: ViewModifier {
     let page: SettingsPage?
     let onSearch: (String) -> Void
@@ -294,6 +303,8 @@ private struct SettingsSearch: ViewModifier {
         if let page, let query = page.search, !page.sheet {
             content.safeAreaInset(edge: .bottom) {
                 SettingsSearchBar(query: query, prompt: page.searchPrompt ?? "", onChange: onSearch)
+                    .padding(.horizontal, Space.s4)
+                    .padding(.bottom, Space.s2)
             }
         } else {
             content
@@ -303,7 +314,7 @@ private struct SettingsSearch: ViewModifier {
 
 /// Keeps what is typed itself and reports each change, so a slow round trip through the shared state never resets the field under
 /// the cursor.
-private struct SettingsSearchBar: View {
+struct SettingsSearchBar: View {
     let query: String
     let prompt: String
     let onChange: (String) -> Void
@@ -311,8 +322,6 @@ private struct SettingsSearchBar: View {
 
     var body: some View {
         GlassSearchField(text: $text, prompt: prompt)
-            .padding(.horizontal, Space.s4)
-            .padding(.bottom, Space.s2)
             .onAppear { text = query }
             .onChange(of: text) { _, typed in onChange(typed) }
     }
