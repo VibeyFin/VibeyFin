@@ -310,55 +310,10 @@ private struct SettingsSearchBar: View {
     @State private var text = ""
 
     var body: some View {
-        HStack(spacing: Space.s2) {
-            SearchBar(text: $text, prompt: prompt, onSubmit: {}, glass: true)
-                .frame(height: 48)
-                .padding(.horizontal, Space.s1)
-                .modifier(GlassCapsule())
-            if !text.isEmpty {
-                Button(action: clear) {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 48, height: 48)
-                }
-                .buttonStyle(.plain)
-                .modifier(GlassCircle())
-                .accessibilityLabel(Strings.shared.clearSearch)
-                .transition(.opacity)
-            }
-        }
-        .animation(.easeOut(duration: 0.15), value: text.isEmpty)
-        .padding(.horizontal, Space.s4)
-        .padding(.bottom, Space.s2)
+        GlassSearchField(text: $text, prompt: prompt)
+            .padding(.horizontal, Space.s4)
+            .padding(.bottom, Space.s2)
             .onAppear { text = query }
             .onChange(of: text) { _, typed in onChange(typed) }
-    }
-
-    private func clear() {
-        text = ""
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    }
-}
-
-/// The glass of the clear button beside the search: Liquid Glass on iOS 26 and later, the thin material before it.
-private struct GlassCircle: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: .circle)
-        } else {
-            content.background(.ultraThinMaterial, in: Circle())
-        }
-    }
-}
-
-/// Liquid Glass on iOS 26 and later, the thin material before it.
-private struct GlassCapsule: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: .capsule)
-        } else {
-            content.background(.ultraThinMaterial, in: Capsule())
-        }
     }
 }
