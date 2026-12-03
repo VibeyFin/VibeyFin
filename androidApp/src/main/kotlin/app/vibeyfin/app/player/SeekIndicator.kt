@@ -44,8 +44,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The feedback for skips in a row, as YouTube draws it: the running total and one chevron on the side of the skip
- * ("+30      >", "<      −30"), no background. On every tap the number pops a little bigger and settles, the chevron
- * recoils towards it and eases back out, and a faint second chevron closes in from behind. Without animations it only
+ * ("+30      >", "<      −30"), no background. On every tap the chevron recoils towards the number and eases back out, and a faint second chevron closes in from behind. Without animations it only
  * shows. It takes no touches.
  */
 @Composable
@@ -68,16 +67,11 @@ fun BoxScope.SeekIndicator(run: SkipRun?) {
 @Composable
 private fun SeekIndicatorContent(run: SkipRun) {
     val motion: Boolean = animationsEnabled()
-    val pop: Animatable<Float, *> = remember { Animatable(1f) }
     val recoil: Animatable<Float, *> = remember { Animatable(0f) }
     val flight: Animatable<Float, *> = remember { Animatable(1f) }
 
     LaunchedEffect(run.taps, run.forward) {
         if (!motion) return@LaunchedEffect
-        launch {
-            pop.animateTo(POP_SCALE, tween(POP_UP_MS, easing = FastOutSlowInEasing))
-            pop.animateTo(1f, spring(dampingRatio = POP_DAMPING, stiffness = Spring.StiffnessMediumLow))
-        }
         launch {
             recoil.snapTo(1f)
             recoil.animateTo(0f, tween(RECOIL_MS, easing = FastOutSlowInEasing))
@@ -106,10 +100,6 @@ private fun SeekIndicatorContent(run: SkipRun) {
                     shadow = Shadow(VibeyFinTokens.Colors.scrim, Offset(0f, 1f), blurRadius = 4f),
                 ),
                 color = VibeyFinTokens.Colors.onMedia,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = pop.value
-                    scaleY = pop.value
-                },
             )
             if (run.forward) Chevrons(forward = true, recoil = recoil.value, flight = flight.value)
         }
@@ -158,9 +148,6 @@ private fun Chevron(forward: Boolean, modifier: Modifier = Modifier) {
 private const val SIDE_WIDTH = 0.44f
 private const val APPEAR_MS = 80
 private const val EXIT_MS = 60
-private const val POP_SCALE = 1.15f
-private const val POP_UP_MS = 80
-private const val POP_DAMPING = 0.45f
 private const val RECOIL_MS = 120
 private const val FLIGHT_MS = 200
 private const val FLIGHT_ALPHA = 0.6f

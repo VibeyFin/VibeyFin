@@ -112,7 +112,6 @@ private struct PickerRowLabel: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .fontWeight(row.selected ? .semibold : .regular)
         .padding(.horizontal, Space.s3)
         .padding(.vertical, Space.s2)
         .background(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous).fill(row.selected ? Brand.sparkSoft : Color.clear))

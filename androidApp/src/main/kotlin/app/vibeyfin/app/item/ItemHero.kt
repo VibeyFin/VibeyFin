@@ -261,7 +261,6 @@ private fun ActionButtons(state: ItemUiState, onToggleFavorite: () -> Unit, onPl
             label = Strings.myList,
             description = Strings.myListAction(state.isFavorite),
             icon = { modifier -> Icon(rememberVectorPainter(if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder), contentDescription = null, tint = VibeyFinTokens.Colors.ink, modifier = modifier) },
-            popKey = state.isFavorite,
             onClick = onToggleFavorite,
         )
 
@@ -293,7 +292,6 @@ private fun WatchedButton(state: ItemUiState, onTogglePlayed: () -> Unit, onTogg
         label = Strings.watchedAction,
         description = if (isSeries) Strings.watchedAction else state.markLabel,
         icon = { modifier -> Icon(rememberVectorPainter(watchedIcon(state.watched)), contentDescription = null, tint = VibeyFinTokens.Colors.ink, modifier = modifier) },
-        popKey = state.watched,
         onClick = { if (isSeries) menu = true else onTogglePlayed() },
         menu = {
             VibeyFinMenu(expanded = menu, onDismiss = { menu = false }) {
@@ -389,23 +387,7 @@ internal fun ActionRow(modifier: Modifier = Modifier, content: @Composable () ->
 }
 
 @Composable
-internal fun ActionButton(label: String, description: String, icon: @Composable (Modifier) -> Unit, popKey: Boolean? = null, menu: @Composable () -> Unit = {}, onClick: () -> Unit) {
-    val pop = remember { Animatable(1f) }
-    var first by remember { mutableStateOf(true) }
-
-    LaunchedEffect(popKey) {
-        if (first) {
-            first = false
-
-            return@LaunchedEffect
-        }
-
-        if (popKey == null) return@LaunchedEffect
-
-        pop.snapTo(0.6f)
-        pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
-    }
-
+internal fun ActionButton(label: String, description: String, icon: @Composable (Modifier) -> Unit, menu: @Composable () -> Unit = {}, onClick: () -> Unit) {
     Box {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -420,10 +402,7 @@ internal fun ActionButton(label: String, description: String, icon: @Composable 
                 .padding(vertical = VibeyFinTokens.Space.s2),
         ) {
             icon(
-                Modifier.size(30.dp).skeleton(CircleShape).graphicsLayer {
-                    scaleX = pop.value
-                    scaleY = pop.value
-                },
+                Modifier.size(30.dp).skeleton(CircleShape),
             )
 
             // Medium weight in the full ink: the labels read against the picture

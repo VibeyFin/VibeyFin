@@ -60,11 +60,7 @@ fun VibeyFinTheme(themeId: String? = null, highContrast: Boolean = false, conten
         colorScheme = remember(colors) { colorSchemeFor(colors) },
         typography = VibeyFinTypography,
     ) {
-        // Inside MaterialTheme, which sets its own ripple: this one keeps the ripple and adds the press scale
-        CompositionLocalProvider(
-            LocalThemeColors provides colors,
-            LocalIndication provides PressScaleIndication,
-            content = content,
-        )
+        // MaterialTheme's own ripple is the press, hover and focus feedback everywhere; nothing changes size
+        CompositionLocalProvider(LocalThemeColors provides colors, content = content)
     }
 }
