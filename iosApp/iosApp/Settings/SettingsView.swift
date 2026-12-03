@@ -284,8 +284,8 @@ private struct SettingsPickerSheet: View {
     }
 }
 
-/// The search field of a page that has one and is not a picker sheet (the root): it searches every page. It floats over the bottom of the
-/// list as a glass capsule, the content blurred behind it.
+/// The search field of a page that has one and is not a picker sheet (the root): it searches every page. It is the Search tab's bar,
+/// pinned to the bottom of the page on the system's bar material, so the list scrolls under it blurred.
 private struct SettingsSearch: ViewModifier {
     let page: SettingsPage?
     let onSearch: (String) -> Void
@@ -293,12 +293,27 @@ private struct SettingsSearch: ViewModifier {
     func body(content: Content) -> some View {
         if let page, let query = page.search, !page.sheet {
             content.safeAreaInset(edge: .bottom) {
-                GlassSearchField(query: query, prompt: page.searchPrompt ?? "", onChange: onSearch)
-                    .padding(.horizontal, Space.s4)
-                    .padding(.bottom, Space.s2)
+                SettingsSearchBar(query: query, prompt: page.searchPrompt ?? "", onChange: onSearch)
             }
         } else {
             content
         }
+    }
+}
+
+/// Keeps what is typed itself and reports each change, so a slow round trip through the shared state never resets the field under
+/// the cursor.
+private struct SettingsSearchBar: View {
+    let query: String
+    let prompt: String
+    let onChange: (String) -> Void
+    @State private var text = ""
+
+    var body: some View {
+        SearchBar(text: $text, prompt: prompt, onSubmit: {})
+            .padding(.horizontal, Space.s2)
+            .background(.bar)
+            .onAppear { text = query }
+            .onChange(of: text) { _, typed in onChange(typed) }
     }
 }
