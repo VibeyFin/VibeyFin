@@ -279,8 +279,6 @@ internal fun SettingsPageBody(
         drawn.sections.forEachIndexed { index, section ->
             if (index > 0) Spacer(Modifier.height(VibeyFinTokens.Space.s3))
 
-            section.title?.let { SectionHeader(it) }
-
             val standalone = section.items.singleOrNull()?.takeIf { it is CustomItem && it.kind == CustomKind.SubtitlePreview }
             val themes = section.items.singleOrNull()?.let { it as? ChoiceItem }?.takeIf { it.themePreviews }
 
