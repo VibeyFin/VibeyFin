@@ -81,7 +81,7 @@ struct SettingsItemRow: View {
         if let selection {
             linkLabel(item)
                 .tag(Optional(item.key))
-                .listRowBackground(selection.wrappedValue == item.key ? Brand.sparkSoft : Brand.surface1)
+                .listRowBackground(selection.wrappedValue == item.key ? Brand.sparkSoft : Brand.surface2)
         } else if model.page(item.target)?.sheet == true {
             // Its list opens as the picker sheet the filters use, over this page.
             Button { onOpenSheet(item.target) } label: {

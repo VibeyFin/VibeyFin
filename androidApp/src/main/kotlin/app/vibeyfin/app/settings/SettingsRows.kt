@@ -89,7 +89,7 @@ fun SectionFooter(text: String) {
 /** A group's rounded tonal card. */
 @Composable
 fun SectionCard(content: @Composable () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = RowShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = RowShape, color = VibeyFinTokens.Colors.surface2) {
         Column(content = { content() })
     }
 }

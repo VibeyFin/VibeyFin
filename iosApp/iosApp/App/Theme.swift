@@ -146,9 +146,9 @@ extension View {
         scrollContentBackground(.hidden).background(Brand.bg)
     }
 
-    /// The rows of a grouped list on the theme's `surface-1`. A row that sets its own background keeps it.
+    /// The rows of a grouped list on the theme's `surface-2`, so the groups stand out from the page. A row that sets its own background keeps it.
     func themedRows() -> some View {
-        listRowBackground(Brand.surface1)
+        listRowBackground(Brand.surface2)
     }
 }
 
