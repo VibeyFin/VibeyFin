@@ -45,7 +45,6 @@ struct SettingsItemRow: View {
         }
     }
 
-    // The whole row is the switch, so the label is a target too (a bare `Toggle` in a list only reacts to the switch itself).
     private func toggleRow(_ item: ToggleItem) -> some View {
         Toggle(isOn: Binding(get: { item.checked }, set: { model.toggle(item, $0) })) {
             HStack(spacing: Space.s3) {
@@ -54,8 +53,6 @@ struct SettingsItemRow: View {
             }
         }
         .tint(Brand.spark)
-        .contentShape(Rectangle())
-        .onTapGesture { model.toggle(item, !item.checked) }
     }
 
     @ViewBuilder
@@ -64,28 +61,18 @@ struct SettingsItemRow: View {
             // The page is the checklist: its options are the rows.
             ChecklistRows(item: item, model: model)
         } else {
-            // The whole row opens the menu, not only the value text.
-            Menu {
-                Picker(selection: Binding(get: { item.value }, set: { model.choose(item.key, $0) })) {
-                    ForEach(item.options, id: \.value) { option in
-                        Text(option.label).tag(option.value)
-                    }
-                } label: {
-                    Text(item.title.titleCased())
+            Picker(selection: Binding(get: { item.value }, set: { model.choose(item.key, $0) })) {
+                ForEach(item.options, id: \.value) { option in
+                    Text(option.label).tag(option.value)
                 }
             } label: {
-                HStack {
+                HStack(spacing: Space.s3) {
+                    rootIcon(item.key)
                     RowLabel(title: item.title, help: item.help)
-                    Spacer(minLength: Space.s3)
-                    Text(item.options.first { $0.value == item.value }?.label ?? "")
-                        .foregroundStyle(.secondary)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .pickerStyle(.menu)
+            .tint(.secondary)
         }
     }
 
@@ -185,7 +172,7 @@ struct SettingsItemRow: View {
 
 }
 
-/// The options of a choice as a checklist. The chosen row is a soft pill, with no tick.
+/// The options of a choice as a checklist: the chosen row has a checkmark in the state colour, as in iOS's own Settings.
 struct ChecklistRows: View {
     let item: ChoiceItem
     @ObservedObject var model: SettingsObservable
@@ -196,23 +183,18 @@ struct ChecklistRows: View {
             Button {
                 model.choose(item.key, option.value)
             } label: {
-                Text(option.label)
-                    .foregroundStyle(.primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .listRowBackground(
-                ZStack {
-                    Brand.surface1
+                HStack {
+                    Text(option.label).foregroundStyle(.primary)
+                    Spacer(minLength: Space.s3)
                     if selected {
-                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                            .fill(Brand.sparkSoft)
-                            .padding(.horizontal, Space.s2)
-                            .padding(.vertical, 2)
+                        Image(systemName: "checkmark")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Brand.spark)
                     }
                 }
-            )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
