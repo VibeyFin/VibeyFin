@@ -72,6 +72,7 @@ import app.vibeyfin.app.components.Artwork
 import app.vibeyfin.app.components.FilterChipButton
 import app.vibeyfin.app.components.LoadError
 import app.vibeyfin.app.components.LocalSkeleton
+import app.vibeyfin.app.components.SearchField
 import app.vibeyfin.app.components.SectionTitle
 import app.vibeyfin.app.components.TabHeader
 import app.vibeyfin.app.components.Text
@@ -177,33 +178,19 @@ fun SearchScreen(
         Box(Modifier.fillMaxSize().pageInsetsPadding(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.fillMaxSize()) {
                 TabHeader(Strings.tabSearch)
-                TextField(
+                SearchField(
                     value = field,
-                    onValueChange = {
+                    hint = if (state.offline) Strings.offlineSearchHint else Strings.searchHint,
+                    onChange = {
                         val changed = it.text != field.text
                         field = it
                         if (changed) onQueryChange(it.text)
                     },
-                    singleLine = true,
-                    placeholder = { Text(if (state.offline) Strings.offlineSearchHint else Strings.searchHint) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (state.query.isNotEmpty()) {
-                            IconButton(onClick = clear) { Icon(Icons.Filled.Clear, contentDescription = Strings.clearSearch) }
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, keyboardType = KeyboardType.Text),
-                    keyboardActions = KeyboardActions(onSearch = {
+                    onClear = clear,
+                    onSubmit = {
                         onSubmit()
                         keyboard?.hide()
-                    }),
-                    shape = RoundedCornerShape(50),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = VibeyFinTokens.Colors.surface2,
-                        unfocusedContainerColor = VibeyFinTokens.Colors.surface2,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                    ),
+                    },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = margin).padding(bottom = VibeyFinTokens.Space.s3).focusRequester(focus)
                         .semantics { contentDescription = if (state.offline) Strings.offlineSearchHint else Strings.searchHint },
                 )
