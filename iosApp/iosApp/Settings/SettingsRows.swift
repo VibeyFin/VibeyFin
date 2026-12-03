@@ -93,7 +93,6 @@ struct SettingsItemRow: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
         } else {
             NavigationLink(value: TabRoute.settingsPage(item.target)) { linkLabel(item) }
         }
@@ -194,7 +193,6 @@ struct ChecklistRows: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
@@ -207,15 +205,7 @@ private struct ProfileHeaderRow: View {
 
     var body: some View {
         HStack(spacing: Space.s4) {
-            ZStack {
-                Rectangle().fill(tint)
-                Text(String(name.prefix(1)).uppercased())
-                    .font(.title.weight(.heavy))
-                    .foregroundStyle(.primary)
-            }
-            .frame(width: 64, height: 64)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .accessibilityHidden(true)
+            ProfileAvatar(name: name, size: 64)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.title3.weight(.semibold)).foregroundStyle(.primary)
                 if let address {
@@ -225,9 +215,6 @@ private struct ProfileHeaderRow: View {
         }
         .accessibilityElement(children: .combine)
     }
-
-    /// The same muted, stable colour per name as the "Who's watching?" tile.
-    private var tint: Color { Brand.avatars[Int(AvatarTint.shared.of(name: name))] }
 }
 
 /// The indexes of the subtitle rows: size 0 to 3, colour 0 to 2, background 0 to 2.
