@@ -504,8 +504,8 @@ internal fun ContinueWatching(
 
         Crossfade(targetState = phase, animationSpec = tween(ROW_FADE_MS), modifier = Modifier.animateContentSize(tween(ROW_FADE_MS))) { shown ->
             when (shown) {
-                RowPhase.Loading -> SkeletonRow(VibeyFinTokens.Size.thumbWidth, margin, Modifier.bleed(margin)) {
-                    ContinueCard(Placeholders.continueCard, onPlay = {}, onDetails = {}, onLongClick = {})
+                RowPhase.Loading -> SkeletonRow(VibeyFinTokens.Size.thumbWidth * widthScale, margin, Modifier.bleed(margin)) {
+                    ContinueCard(Placeholders.continueCard, onPlay = {}, onDetails = {}, onLongClick = {}, widthScale = widthScale)
                 }
 
                 RowPhase.Failed -> LoadError(row.message ?: "", onRetry)

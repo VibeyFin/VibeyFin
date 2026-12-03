@@ -163,7 +163,9 @@ struct ContinueRowView: View {
                 .sectionTitle()
                 .screenMargin()
             if row.loading {
-                SkeletonRow(tileWidth: Size.thumbWidth) { ContinueCardTile(card: Placeholders.shared.continueCard, onPlay: {}, onDetails: {}, onMarkWatched: {}) }
+                SkeletonRow(tileWidth: Size.thumbWidth * widthScale) {
+                    ContinueCardTile(card: Placeholders.shared.continueCard, onPlay: {}, onDetails: {}, onMarkWatched: {}, widthScale: widthScale)
+                }
             } else if let message = row.message {
                 LoadErrorView(message: message, onRetry: onRetry)
                     .screenMargin()
