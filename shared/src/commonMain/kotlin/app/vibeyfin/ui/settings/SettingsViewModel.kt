@@ -367,10 +367,6 @@ class SettingsViewModel(
         )
     }
 
-    /** A developer flag's switch was flipped; [id] is its [ToggleItem.devFlagId]. */
-    fun onDevFlag(id: String, value: Boolean) {
-        devFlags?.set(id, value)
-    }
     // The switches and choices that only save one profile setting; the rest are handled in [onToggle] and [onChoose].
     private val profileToggles: Map<SettingKey, ProfileSetting<Boolean>> = mapOf(
         SettingKey.ShowStats to ProfileSettingDefinitions.ShowPlaybackStats,
@@ -489,6 +485,10 @@ class SettingsViewModel(
     /** Turning off the default speed sets it back to 1x, so playback never starts at a speed the menu doesn't offer. */
     fun onToggleOption(key: SettingKey, code: String, value: Boolean) {
         if (key == SettingKey.GenreOption) return toggleGenre(code, value)
+        if (key == SettingKey.DevFlag) {
+            devFlags?.set(code, value)
+            return
+        }
         val percent: Int = code.toIntOrNull()?.takeIf { key == SettingKey.SpeedOption } ?: return
 
         viewModelScope.launch {

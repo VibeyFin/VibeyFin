@@ -127,10 +127,10 @@ class SettingsViewModelTest {
 
         assertEquals("Developer", section.title)
         assertEquals("Show skeletons", toggle.title)
-        assertEquals(DevFlagRegistry.showSkeletons.id, toggle.devFlagId)
+        assertEquals(DevFlagRegistry.showSkeletons.id, toggle.code)
         assertFalse(toggle.checked)
 
-        viewModel.onDevFlag(DevFlagRegistry.showSkeletons.id, true)
+        viewModel.onSwitch(toggle, true)
 
         assertTrue(flags.state(DevFlagRegistry.showSkeletons).value)
         assertTrue(viewModel.uiState.first { it.checked(SettingKey.DevFlag) }.checked(SettingKey.DevFlag))

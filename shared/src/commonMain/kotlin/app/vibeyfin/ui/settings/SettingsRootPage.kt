@@ -121,7 +121,7 @@ private fun rootSections(v: SettingsValues): List<SettingsSection> {
 private fun developerSection(v: SettingsValues) = SettingsSection(
     Strings.settingsGroupDeveloper,
     footer = null,
-    items = v.devToggles.map { ToggleItem(SettingKey.DevFlag, it.flag.label, checked = it.checked, devFlagId = it.flag.id) },
+    items = v.devToggles.map { ToggleItem(SettingKey.DevFlag, it.flag.label, checked = it.checked, code = it.flag.id) },
 )
 
 /** Always ask who's watching, Offline mode and the app's language: the settings that belong to the device, not to a profile. */

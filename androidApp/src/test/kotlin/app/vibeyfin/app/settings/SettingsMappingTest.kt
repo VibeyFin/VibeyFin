@@ -69,22 +69,10 @@ class SettingsMappingTest {
 
     @Test
     fun `developer flags with one key get distinct row ids`() {
-        val first = ToggleItem(SettingKey.DevFlag, "One", checked = false, devFlagId = "one")
-        val second = ToggleItem(SettingKey.DevFlag, "Two", checked = false, devFlagId = "two")
+        val first = ToggleItem(SettingKey.DevFlag, "One", checked = false, code = "one")
+        val second = ToggleItem(SettingKey.DevFlag, "Two", checked = false, code = "two")
 
         assertNotEquals(rowId(SettingsPageId.Root, first), rowId(SettingsPageId.Root, second))
-    }
-
-    @Test
-    fun `a developer flag switch reports to the flag handler and any other to the toggle handler`() {
-        val reported = mutableListOf<String>()
-        val onToggle: (SettingKey, Boolean) -> Unit = { key, value -> reported += "toggle ${key.name} $value" }
-        val onDevFlag: (String, Boolean) -> Unit = { id, value -> reported += "flag $id $value" }
-
-        ToggleItem(SettingKey.DevFlag, "Show skeletons", checked = false, devFlagId = "show_skeletons").report(true, onToggle, onDevFlag)
-        ToggleItem(SettingKey.Notifications, "Notifications", checked = true).report(false, onToggle, onDevFlag)
-
-        assertEquals(listOf("flag show_skeletons true", "toggle Notifications false"), reported)
     }
 
     @Test

@@ -189,12 +189,10 @@ data class ToggleItem(
     override val title: String,
     override val help: String? = null,
     val checked: Boolean,
-    /** Set when one key has a row per option (a speed in the menu): switching it goes to [SettingsViewModel.onToggleOption] with this. */
+    /** Set when one key has a row per option (a speed in the menu, a developer flag): switching it goes to [SettingsViewModel.onToggleOption] with this. */
     val code: String? = null,
     override val visible: Boolean = true,
     override val enabled: Boolean = true,
-    /** Set on a developer flag's switch: the screen then reports it to `onDevFlag` with this id instead of `onToggle`. */
-    val devFlagId: String? = null,
 ) : SettingItem
 
 data class ChoiceItem(
