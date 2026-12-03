@@ -1,5 +1,6 @@
 package app.vibeyfin.app.settings
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +56,7 @@ import app.vibeyfin.ui.settings.ActionItem
 import app.vibeyfin.ui.settings.ChoiceItem
 import app.vibeyfin.ui.settings.InfoItem
 import app.vibeyfin.ui.settings.LinkItem
+import app.vibeyfin.ui.settings.SettingKey
 import app.vibeyfin.ui.settings.SettingOption
 import app.vibeyfin.ui.settings.ToggleItem
 
@@ -135,11 +137,12 @@ internal fun ButtonRow(title: String, onClick: () -> Unit, destructive: Boolean 
 }
 
 @Composable
-fun ToggleRow(item: ToggleItem, onToggle: (Boolean) -> Unit) {
+fun ToggleRow(item: ToggleItem, @DrawableRes icon: Int? = null, onToggle: (Boolean) -> Unit) {
     RowFrame(
         // The whole row toggles, not just the switch, so the label is a target too
         modifier = Modifier.dimmedUnless(item.enabled).toggleable(value = item.checked, enabled = item.enabled, role = Role.Switch, onValueChange = onToggle),
     ) {
+        icon?.let { SettingsIconTile(it) }
         RowText(item.title, item.help, Modifier.weight(1f))
 
         Switch(
@@ -190,7 +193,6 @@ fun ChecklistRow(option: SettingOption, selected: Boolean, onClick: () -> Unit) 
     Text(
         text = option.label,
         style = MaterialTheme.typography.titleMedium,
-        fontWeight = if (selected) FontWeight.SemiBold else null,
         color = if (selected) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
@@ -203,16 +205,23 @@ fun ChecklistRow(option: SettingOption, selected: Boolean, onClick: () -> Unit) 
 
 /** [selected] is for the tablet's list pane: the open page. Null (the phone) marks none. */
 @Composable
-fun LinkRow(item: LinkItem, selected: Boolean? = null, onOpen: () -> Unit) {
+fun LinkRow(item: LinkItem, selected: Boolean? = null, @DrawableRes icon: Int? = null, onOpen: () -> Unit) {
+    val profileCard: Boolean = item.key == SettingKey.ProfileCard
     val content: @Composable (Modifier) -> Unit = { modifier ->
         RowFrame(modifier = modifier) {
-            RowText(
-                item.title,
-                item.help,
-                Modifier.weight(1f),
-                titleColor = if (selected == true) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
-            )
-            item.value?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (profileCard) {
+                ProfileAvatar(item.value.orEmpty(), ProfileCardAvatar)
+                ProfileCardText(item.value.orEmpty(), item.title, Modifier.weight(1f))
+            } else {
+                icon?.let { SettingsIconTile(it) }
+                RowText(
+                    item.title,
+                    item.help,
+                    Modifier.weight(1f),
+                    titleColor = if (selected == true) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
+                )
+                item.value?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -271,18 +280,12 @@ fun InfoRow(item: InfoItem) {
     }
 }
 
-/** The profile page's top row: the initial on the profile's color, the name and the server it is on. */
+/** The profile page's top row, as on iOS: the profile's picture, its name and the server it is on. */
 @Composable
 fun ProfileHeaderRow(name: String, server: String?) {
     RowFrame {
-        Box(
-            modifier = Modifier.size(VibeyFinTokens.Size.buttonLarge).clip(CircleShape).background(VibeyFinTokens.Colors.avatars[AvatarTint.of(name)]),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleLarge, color = VibeyFinTokens.Colors.ink)
-        }
-
-        RowText(name, server, Modifier.weight(1f))
+        ProfileAvatar(name, ProfileHeaderAvatar)
+        ProfileCardText(name, server.orEmpty(), Modifier.weight(1f))
     }
 }
 

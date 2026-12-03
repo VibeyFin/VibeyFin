@@ -294,7 +294,7 @@ internal fun SettingsPageBody(
                 SectionCard {
                     section.items.forEach { item ->
                         // Keyed by page and key, so a key that ever sits on two pages stays distinct
-                        key(rowId(page.id, item)) { ItemRow(item, selectedLink, onToggle, onChoose, onAction, onOpen) }
+                        key(rowId(page.id, item)) { ItemRow(item, selectedLink, onToggle, onChoose, onAction, onOpen, icons = page.id == SettingsPageId.Root) }
                     }
                 }
             }
@@ -341,9 +341,12 @@ private fun ItemRow(
     onChoose: (SettingKey, Int) -> Unit,
     onAction: (SettingKey) -> Unit,
     onOpen: (LinkItem) -> Unit,
+    icons: Boolean,
 ) {
+    val icon: Int? = if (icons) settingsIcon(item.key) else null
+
     when (item) {
-        is ToggleItem -> ToggleRow(item) { onToggle(item, it) }
+        is ToggleItem -> ToggleRow(item, icon) { onToggle(item, it) }
 
         // A checklist choice draws its options inline in its own section: the section's title is its title
         is ChoiceItem -> if (item.asPage) {
@@ -352,7 +355,7 @@ private fun ItemRow(
             ChoiceRow(item) { onChoose(item.key, it) }
         }
 
-        is LinkItem -> LinkRow(item, selected = selectedLink?.let { it == item.key }) { onOpen(item) }
+        is LinkItem -> LinkRow(item, selected = selectedLink?.let { it == item.key }, icon = icon) { onOpen(item) }
 
         is ActionItem -> ActionRow(item) { onAction(item.key) }
 
