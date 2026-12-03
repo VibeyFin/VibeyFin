@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,8 +26,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.vibeyfin.app.components.BackButtonSpace
 import app.vibeyfin.app.components.DangerConfirmDialog
@@ -223,6 +228,7 @@ fun SettingsPageScreen(
     editors: Map<CustomKind, HomeRowsEditing> = emptyMap(),
 ) {
     val content = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = screenMargin())
+    val query: String? = page.search?.takeIf { !page.sheet }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
@@ -237,8 +243,28 @@ fun SettingsPageScreen(
                         onOpen = { onOpen(it.target) },
                         onSearch = { onSearch(page.id, it) },
                         editors = editors,
+                        searchInline = false,
                     )
+                    // The last rows scroll clear of the floating search
+                    if (query != null) Spacer(Modifier.height(FloatingSearchSpace))
                 }
+            }
+
+            // As One UI 9 has it: the search pill floats over the bottom of the page and rides up with the keyboard
+            query?.let {
+                SearchField(
+                    it,
+                    page.searchPrompt.orEmpty(),
+                    { text -> onSearch(page.id, text) },
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .widthIn(max = ContentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = screenMargin(), vertical = VibeyFinTokens.Space.s3)
+                        .shadow(FloatingSearchElevation, CircleShape),
+                )
             }
 
             FloatingBackButton(onBack)
@@ -262,6 +288,7 @@ internal fun SettingsPageBody(
     onOpen: (LinkItem) -> Unit,
     onSearch: (String) -> Unit = {},
     editors: Map<CustomKind, HomeRowsEditing> = emptyMap(),
+    searchInline: Boolean = true,
 ) {
     val drawn = page.drawn(hasPage)
     val preview = page.subtitlePreviewStyle()
@@ -273,8 +300,10 @@ internal fun SettingsPageBody(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(bottom = VibeyFinTokens.Space.s3),
         )
-        page.search?.takeIf { !page.sheet }?.let { query ->
-            SearchField(query, page.searchPrompt.orEmpty(), onSearch, Modifier.fillMaxWidth().padding(bottom = VibeyFinTokens.Space.s3))
+        if (searchInline) {
+            page.search?.takeIf { !page.sheet }?.let { query ->
+                SearchField(query, page.searchPrompt.orEmpty(), onSearch, Modifier.fillMaxWidth().padding(bottom = VibeyFinTokens.Space.s3))
+            }
         }
         drawn.sections.forEachIndexed { index, section ->
             if (index > 0) Spacer(Modifier.height(VibeyFinTokens.Space.s3))
@@ -378,6 +407,9 @@ private fun ItemRow(
         }
     }
 }
+
+private val FloatingSearchSpace = 88.dp
+private val FloatingSearchElevation = 6.dp
 
 private val RowListKinds: Set<CustomKind> = setOf(CustomKind.HomeRowsEditor, CustomKind.TabsEditor, CustomKind.ItemSectionsEditor, CustomKind.RowLookPreview)
 
