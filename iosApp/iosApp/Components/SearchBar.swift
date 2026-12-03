@@ -15,6 +15,8 @@ struct SearchBar: UIViewRepresentable {
         bar.searchBarStyle = .minimal
         bar.autocapitalizationType = .none
         bar.returnKeyType = .search
+        // The glass Cancel beside the field clears it; no second, smaller clear button inside
+        bar.searchTextField.clearButtonMode = .never
         bar.delegate = context.coordinator
         if glass {
             bar.backgroundImage = UIImage()
