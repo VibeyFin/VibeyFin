@@ -285,7 +285,7 @@ private struct SettingsPickerSheet: View {
 }
 
 /// The search field of a page that has one and is not a picker sheet (the root): it searches every page. It is the Search tab's bar,
-/// pinned to the bottom of the page on the system's bar material, so the list scrolls under it blurred.
+/// floating over the bottom of the page on its own solid field, the list scrolling under it.
 private struct SettingsSearch: ViewModifier {
     let page: SettingsPage?
     let onSearch: (String) -> Void
@@ -310,9 +310,9 @@ private struct SettingsSearchBar: View {
     @State private var text = ""
 
     var body: some View {
-        SearchBar(text: $text, prompt: prompt, onSubmit: {})
+        SearchBar(text: $text, prompt: prompt, onSubmit: {}, fieldColor: UIColor(Brand.surface3))
             .padding(.horizontal, Space.s2)
-            .background(.bar)
+            .shadow(color: Brand.scrim, radius: 12, y: 4)
             .onAppear { text = query }
             .onChange(of: text) { _, typed in onChange(typed) }
     }

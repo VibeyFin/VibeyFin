@@ -2,11 +2,13 @@ import SwiftUI
 import UIKit
 
 /// The system's search bar on its own, for a page that draws its own header above it: `.searchable` lives in the navigation bar,
-/// which would put a second, larger title over the tab's header.
+/// which would put a second, larger title over the tab's header. A `fieldColor` gives the field a solid fill, for a bar that floats
+/// over content.
 struct SearchBar: UIViewRepresentable {
     @Binding var text: String
     let prompt: String
     let onSubmit: () -> Void
+    var fieldColor: UIColor?
 
     func makeUIView(context: Context) -> UISearchBar {
         let bar = UISearchBar()
@@ -14,6 +16,7 @@ struct SearchBar: UIViewRepresentable {
         bar.autocapitalizationType = .none
         bar.returnKeyType = .search
         bar.delegate = context.coordinator
+        if let fieldColor { bar.searchTextField.backgroundColor = fieldColor }
         return bar
     }
 
