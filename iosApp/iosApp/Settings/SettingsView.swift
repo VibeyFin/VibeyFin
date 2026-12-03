@@ -285,7 +285,7 @@ private struct SettingsPickerSheet: View {
 }
 
 /// The search field of a page that has one and is not a picker sheet (the root): it searches every page. It is the Search tab's bar,
-/// floating over the bottom of the page on its own solid field, the list scrolling under it.
+/// floating over the bottom of the page in a capsule of glass, the list blurred under it.
 private struct SettingsSearch: ViewModifier {
     let page: SettingsPage?
     let onSearch: (String) -> Void
@@ -310,10 +310,24 @@ private struct SettingsSearchBar: View {
     @State private var text = ""
 
     var body: some View {
-        SearchBar(text: $text, prompt: prompt, onSubmit: {}, fieldColor: UIColor(Brand.surface3))
-            .padding(.horizontal, Space.s2)
-            .shadow(color: Brand.scrim, radius: 12, y: 4)
+        SearchBar(text: $text, prompt: prompt, onSubmit: {}, glass: true)
+            .frame(height: 48)
+            .padding(.horizontal, Space.s1)
+            .modifier(GlassCapsule())
+            .padding(.horizontal, Space.s4)
+            .padding(.bottom, Space.s2)
             .onAppear { text = query }
             .onChange(of: text) { _, typed in onChange(typed) }
+    }
+}
+
+/// Liquid Glass on iOS 26 and later, the thin material before it.
+private struct GlassCapsule: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            content.background(.ultraThinMaterial, in: Capsule())
+        }
     }
 }
