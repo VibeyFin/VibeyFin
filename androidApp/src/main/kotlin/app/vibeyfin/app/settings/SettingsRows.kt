@@ -18,8 +18,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.ui.CaptionStyleCompat
@@ -64,7 +65,7 @@ private const val DISABLED_ALPHA = 0.38f
 
 private fun Modifier.dimmedUnless(enabled: Boolean) = if (enabled) this else alpha(DISABLED_ALPHA)
 
-private val RowShape = RoundedCornerShape(VibeyFinTokens.Radius.m3Md)
+private val RowShape = RoundedCornerShape(VibeyFinTokens.Radius.m3Xl)
 
 /** A group's title above its card. */
 @Composable
@@ -88,7 +89,13 @@ fun SectionFooter(text: String) {
     )
 }
 
-/** A group's rounded tonal card. */
+/** The thin line between two rows of a group, from [start] to the card's inner padding on the right. */
+@Composable
+fun RowDivider(start: Dp) {
+    HorizontalDivider(modifier = Modifier.padding(start = start, end = VibeyFinTokens.Space.s4), thickness = Dp.Hairline, color = VibeyFinTokens.Colors.line)
+}
+
+/** A group's rounded tonal card, as One UI rounds it. The card clips its rows, so a ripple on the first or last row follows its corners. */
 @Composable
 fun SectionCard(content: @Composable () -> Unit) {
     Surface(modifier = Modifier.fillMaxWidth(), shape = RowShape, color = VibeyFinTokens.Colors.surface2) {
@@ -214,15 +221,14 @@ fun LinkRow(item: LinkItem, selected: Boolean? = null, @DrawableRes icon: Int? =
                 ProfileCardText(item.value.orEmpty(), item.title, Modifier.weight(1f))
             } else {
                 icon?.let { SettingsIconTile(it) }
+                // Only the title, as One UI draws a row that opens a page: no value and no chevron
                 RowText(
                     item.title,
                     item.help,
                     Modifier.weight(1f),
                     titleColor = if (selected == true) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
                 )
-                item.value?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 

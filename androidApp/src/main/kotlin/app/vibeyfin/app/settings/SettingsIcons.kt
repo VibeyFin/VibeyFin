@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,12 +46,11 @@ internal fun settingsIcon(key: SettingKey): Int? = when (key) {
 
 private val IconTileSize: Dp = 32.dp
 private val IconSize: Dp = 20.dp
-private val IconTileShape = RoundedCornerShape(VibeyFinTokens.Space.s2)
 
-/** A root row's icon on a rounded `surface-3` tile, the same size and colour on every row. */
+/** A root row's icon on a round `surface-3` background, the same size and colour on every row. */
 @Composable
 internal fun SettingsIconTile(@DrawableRes icon: Int) {
-    Box(Modifier.size(IconTileSize).clip(IconTileShape).background(VibeyFinTokens.Colors.surface3), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(IconTileSize).clip(CircleShape).background(VibeyFinTokens.Colors.surface3), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), contentDescription = null, tint = VibeyFinTokens.Colors.ink, modifier = Modifier.size(IconSize))
     }
 }
@@ -76,4 +76,12 @@ internal fun ProfileCardText(name: String, caption: String, modifier: Modifier =
 }
 
 internal val ProfileCardAvatar: Dp = 56.dp
+
+/** Where a row's text starts, for the divider under it: after its picture or icon and the gap, or at the row's own padding. */
+internal fun rowTextStart(key: SettingKey, withIcon: Boolean): Dp = VibeyFinTokens.Space.s4 + when {
+    key == SettingKey.ProfileCard -> ProfileCardAvatar + VibeyFinTokens.Space.s4
+    withIcon && settingsIcon(key) != null -> IconTileSize + VibeyFinTokens.Space.s4
+    else -> 0.dp
+}
+
 internal val ProfileHeaderAvatar: Dp = 64.dp
