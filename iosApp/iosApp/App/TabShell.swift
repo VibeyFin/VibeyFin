@@ -481,6 +481,7 @@ struct TabShell: View {
                     destination(route, in: path).id(onlineEpoch)
                 }
         }
+        .environment(\.openSettingsPage) { path.wrappedValue.append(.settingsPage($0)) }
         // Settings has no tab bar. Decided here from the path, not by the pushed page, so the bar is back as soon as the way back
         // starts instead of after the page has left.
         .toolbar(path.wrappedValue.contains(where: \.isSettings) ? .hidden : .automatic, for: .tabBar)

@@ -26,6 +26,7 @@ struct SettingsItemRow: View {
     let onAction: (ActionItem) -> Void
     /// Opens a page marked as a sheet (a language list) over this one, instead of pushing it.
     var onOpenSheet: (SettingsPageId) -> Void = { _ in }
+    @Environment(\.openSettingsPage) private var openSettingsPage
 
     var body: some View {
         // A disabled item keeps its value on show, dimmed and inert.
@@ -95,8 +96,19 @@ struct SettingsItemRow: View {
             }
             .buttonStyle(SettingsRowPressStyle())
         } else {
-            NavigationLink(value: TabRoute.settingsPage(item.target)) { linkLabel(item) }
-                .buttonStyle(SettingsRowPressStyle())
+            // A button, not a NavigationLink: in a list a link ignores the row's press style, and its own highlight is hidden
+            Button { openSettingsPage(item.target) } label: {
+                HStack {
+                    linkLabel(item)
+                    Spacer(minLength: Space.s3)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(SettingsRowPressStyle())
         }
     }
 
@@ -175,6 +187,11 @@ struct SettingsItemRow: View {
         )
     }
 
+}
+
+extension EnvironmentValues {
+    /// Pushes a Settings page onto the tab's stack.
+    @Entry var openSettingsPage: (SettingsPageId) -> Void = { _ in }
 }
 
 /// A Settings row held down lights up across its whole width, as a system list row does: the rows' own `surface-2` background hides
