@@ -293,7 +293,7 @@ private struct SettingsSearch: ViewModifier {
     func body(content: Content) -> some View {
         if let page, let query = page.search, !page.sheet {
             content.safeAreaInset(edge: .bottom) {
-                GlassSearchField(text: Binding(get: { query }, set: onSearch), prompt: page.searchPrompt ?? "")
+                GlassSearchField(query: query, prompt: page.searchPrompt ?? "", onChange: onSearch)
                     .padding(.horizontal, Space.s4)
                     .padding(.bottom, Space.s2)
             }

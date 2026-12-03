@@ -1,32 +1,21 @@
 import SwiftUI
-import Shared
 
-/// A search field in a capsule of the system's glass: Liquid Glass on iOS 26 and later, the thin material before it, so what scrolls
-/// under it shows through blurred. A clear button appears once something is typed.
+/// The Search tab's search bar, the same component with its clear button, in a capsule of the system's glass: Liquid Glass on iOS 26
+/// and later, the thin material before it, so what scrolls under it shows through blurred. It keeps what is typed itself and reports
+/// each change, so a slow round trip through the shared state never resets the field under the cursor.
 struct GlassSearchField: View {
-    @Binding var text: String
+    let query: String
     let prompt: String
+    let onChange: (String) -> Void
+    @State private var text = ""
 
     var body: some View {
-        HStack(spacing: Space.s2) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            TextField(prompt, text: $text)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-            if !text.isEmpty {
-                Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Strings.shared.clearSearch)
-            }
-        }
-        .padding(.horizontal, Space.s4)
-        .frame(minHeight: 48)
-        .modifier(GlassCapsule())
+        SearchBar(text: $text, prompt: prompt, onSubmit: {}, glass: true)
+            .padding(.horizontal, Space.s1)
+            .frame(minHeight: 48)
+            .modifier(GlassCapsule())
+            .onAppear { text = query }
+            .onChange(of: text) { _, typed in onChange(typed) }
     }
 }
 
