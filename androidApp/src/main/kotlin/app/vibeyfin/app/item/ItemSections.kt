@@ -479,6 +479,8 @@ private fun EpisodeCard(
 
 @Composable
 internal fun EpisodeTag(text: String) {
+    val scrim: Color = VibeyFinTokens.Colors.scrim
+
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
@@ -486,7 +488,7 @@ internal fun EpisodeTag(text: String) {
         maxLines = 1,
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .unlessSkeleton { background(VibeyFinTokens.Colors.scrim) }
+            .unlessSkeleton { background(scrim) }
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
