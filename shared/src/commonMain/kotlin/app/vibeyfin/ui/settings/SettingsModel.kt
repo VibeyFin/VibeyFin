@@ -35,6 +35,7 @@ enum class SettingKey {
     ServerAlsoAt,
     KidsProfile,
     Pin,
+    PinPage,
     ChangePin,
     RemovePin,
     PinOpenProfile,

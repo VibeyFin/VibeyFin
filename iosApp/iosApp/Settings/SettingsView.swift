@@ -57,11 +57,11 @@ struct SettingsPageView: View {
             }
         }
         // The page the question comes from presents it, so the sheet is never on a view covered by a pushed page: Switch profile from the
-        // Profile page (its action is there, and on iPad the sidebar root has none), the rest (change, remove, set, kids mode off) from Kids and PIN. The PIN to open Settings belongs to the entry view.
+        // Profile page (its action and the Kids mode switch are there; on iPad the sidebar root has none), the rest (change, remove, set) from the PIN page. The PIN to open Settings belongs to the entry view.
         .settingsPinSheet(model) { reason in
             switch pageId {
-            case .profile: return reason == .switchprofile
-            case .kidsandpin: return reason == .changepin || reason == .removepin || reason == .kidsoff || reason == .choosepin
+            case .profile: return reason == .switchprofile || reason == .kidsoff
+            case .kidsandpin: return reason == .changepin || reason == .removepin || reason == .choosepin
             default: return false
             }
         }
@@ -284,14 +284,19 @@ private struct SettingsPickerSheet: View {
     }
 }
 
-/// The search field of a page that has one and is not a picker sheet (the root): it searches every page.
+/// The search field of a page that has one and is not a picker sheet (the root): it searches every page. It floats over the bottom of the
+/// list as a glass capsule, the content blurred behind it.
 private struct SettingsSearch: ViewModifier {
     let page: SettingsPage?
     let onSearch: (String) -> Void
 
     func body(content: Content) -> some View {
         if let page, let query = page.search, !page.sheet {
-            content.searchable(text: Binding(get: { query }, set: onSearch), prompt: page.searchPrompt ?? "")
+            content.safeAreaInset(edge: .bottom) {
+                GlassSearchField(text: Binding(get: { query }, set: onSearch), prompt: page.searchPrompt ?? "")
+                    .padding(.horizontal, Space.s4)
+                    .padding(.bottom, Space.s2)
+            }
         } else {
             content
         }

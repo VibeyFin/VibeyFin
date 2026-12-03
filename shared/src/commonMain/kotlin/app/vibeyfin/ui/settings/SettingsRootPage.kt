@@ -62,10 +62,7 @@ private fun rootSections(v: SettingsValues): List<SettingsSection> {
         SettingsSection(
             Strings.settingsGroupProfile,
             footer = null,
-            items = listOf(
-                LinkItem(SettingKey.ProfileCard, Strings.profilePageTitle, target = SettingsPageId.Profile, value = v.profileName, visible = profile),
-                LinkItem(SettingKey.KidsProfile, Strings.kidsPinTitle, target = SettingsPageId.KidsAndPin, visible = profile),
-            ),
+            items = listOf(LinkItem(SettingKey.ProfileCard, Strings.profilePageTitle, target = SettingsPageId.Profile, value = v.profileName, visible = profile)),
         ),
         SettingsSection(
             Strings.settingsGroupWatching,

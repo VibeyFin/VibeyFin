@@ -245,7 +245,7 @@
     "jellyfin_version":"Jellyfin {{version}}",
     "kids_pin_title":"Kids and PIN",
     "kids_profile_help":"Hides Advanced settings and signing out. The server's own limits still apply.",
-    "kids_profile_title":"Kids profile",
+    "kids_profile_title":"Kids mode",
     "labelled":"{{label}}, {{value}}",
     "language_device_default":"Device language",
     "language_help":"Changes the language of VibeyFin. System screens such as permission prompts and the share sheet keep your device language.",

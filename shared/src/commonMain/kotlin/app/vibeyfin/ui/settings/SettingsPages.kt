@@ -173,6 +173,14 @@ fun profilePage(v: SettingsValues): SettingsPage {
                 ),
             ),
             SettingsSection(
+                title = null,
+                footer = null,
+                items = listOf(
+                    ToggleItem(SettingKey.KidsProfile, Strings.kidsProfileTitle, Strings.kidsProfileHelp, checked = v.kidsProfile, visible = profile),
+                    LinkItem(SettingKey.PinPage, Strings.pinTitle, target = SettingsPageId.KidsAndPin, value = Strings.onOff(v.pinGates.hasPin), visible = profile),
+                ),
+            ),
+            SettingsSection(
                 Strings.profileAccountGroup,
                 footer = null,
                 items = listOf(
@@ -271,15 +279,8 @@ fun kidsAndPinPage(v: SettingsValues): SettingsPage {
     val hasPin = v.pinGates.hasPin
     return SettingsPage(
         SettingsPageId.KidsAndPin,
-        Strings.kidsPinTitle,
+        Strings.pinTitle,
         listOf(
-            SettingsSection(
-                title = null,
-                footer = null,
-                items = listOf(
-                    ToggleItem(SettingKey.KidsProfile, Strings.kidsProfileTitle, Strings.kidsProfileHelp, checked = v.kidsProfile, visible = profile),
-                ),
-            ),
             SettingsSection(
                 Strings.pinGroup,
                 Strings.pinFooter,

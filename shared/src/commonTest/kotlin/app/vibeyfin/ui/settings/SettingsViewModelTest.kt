@@ -520,7 +520,7 @@ class SettingsViewModelTest {
 
         assertEquals(
             listOf(
-                SettingKey.ProfileCard, SettingKey.KidsProfile,
+                SettingKey.ProfileCard,
                 SettingKey.Skipping, SettingKey.AudioSubtitles, SettingKey.Quality,
                 SettingKey.Featured, SettingKey.HomeRows, SettingKey.Tabs, SettingKey.LibrarySearch, SettingKey.ItemPage, SettingKey.Theme,
                 SettingKey.Notifications, SettingKey.DownloadsPage,
@@ -1649,7 +1649,8 @@ class SettingsViewModelTest {
         assertFalse(SettingKey.ShowStats in root)
         assertFalse(SettingKey.About in root)
         assertFalse(SettingKey.Notifications in root)
-        assertTrue(SettingKey.KidsProfile in root)
+        assertFalse(SettingKey.KidsProfile in root)
+        assertTrue(SettingKey.KidsProfile in state.page(SettingsPageId.Profile).keys())
         assertFalse(SettingKey.SignOut in state.page(SettingsPageId.Profile).keys())
     }
 
@@ -1756,7 +1757,7 @@ class SettingsViewModelTest {
         val viewModel = viewModel()
         val without = viewModel.open().kidsKeys()
 
-        assertTrue(SettingKey.KidsProfile in without)
+        assertFalse(SettingKey.KidsProfile in without)
         assertTrue(SettingKey.SetPin in without)
         listOf(SettingKey.ChangePin, SettingKey.RemovePin, SettingKey.PinOpenProfile, SettingKey.PinOpenSettings, SettingKey.PinSwitchProfile)
             .forEach { assertFalse(it in without, "$it") }
@@ -1877,15 +1878,14 @@ class SettingsViewModelTest {
     fun `the kids toggle works without a PIN and independently of it and a kids profile still sees the page`() = runTest {
         signedInWithPin(pin = false)
         val viewModel = viewModel()
-        assertTrue(SettingKey.KidsProfile in viewModel.open().kidsKeys())
+        assertTrue(SettingKey.KidsProfile in viewModel.open().keysOn(SettingsPageId.Profile))
 
         viewModel.onToggle(SettingKey.KidsProfile, true)
         val kids = viewModel.uiState.first { it.kidsProfile }
-        assertTrue((kids.kidsPage().sections.flatMap { it.items }.first { it.key == SettingKey.KidsProfile } as ToggleItem).checked)
+        assertTrue((kids.items(SettingsPageId.Profile).first { it.key == SettingKey.KidsProfile } as ToggleItem).checked)
         assertFalse(app.pins.hasPin("srv-1", "u1"))
         assertTrue(SettingKey.SetPin in kids.kidsKeys())
-        val root = kids.pages.getValue(SettingsPageId.Root).visibleOnly().sections.flatMap { it.items }
-        assertTrue(root.any { it is LinkItem && it.target == SettingsPageId.KidsAndPin })
+        assertTrue(kids.items(SettingsPageId.Profile).any { it is LinkItem && it.key == SettingKey.PinPage && it.target == SettingsPageId.KidsAndPin })
 
         // Setting a PIN leaves the flag alone.
         app.setPin("u1", "1234")
