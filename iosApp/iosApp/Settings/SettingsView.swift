@@ -66,7 +66,7 @@ struct SettingsPageView: View {
             }
         }
         .navigationTitle((page?.title ?? "").titleCased())
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(pageId == .root && selection == nil ? .large : .inline)
         // Only the chevron, no "Back" label. The swipe from the edge still goes back.
         .toolbarRole(.editor)
         // The confirmation belongs to the page that holds Sign out, so pages above it on the stack don't bind the same state.
@@ -187,11 +187,11 @@ struct SettingsPageView: View {
                     }
                 }
             } header: {
-                if let title = section.title { Text(title.titleCased()) }
+                // Small caps, as in the design mockup.
+                if let title = section.title { Text(title).textCase(.uppercase) }
             } footer: {
                 if let footer = section.footer { Text(footer) }
             }
-            .textCase(nil)
         }
     }
 

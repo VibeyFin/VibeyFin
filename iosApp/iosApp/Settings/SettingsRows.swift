@@ -48,7 +48,10 @@ struct SettingsItemRow: View {
     // The whole row is the switch, so the label is a target too (a bare `Toggle` in a list only reacts to the switch itself).
     private func toggleRow(_ item: ToggleItem) -> some View {
         Toggle(isOn: Binding(get: { item.checked }, set: { model.toggle(item, $0) })) {
-            RowLabel(title: item.title, help: item.help)
+            HStack(spacing: Space.s3) {
+                rootIcon(item.key)
+                RowLabel(title: item.title, help: item.help)
+            }
         }
         .tint(Brand.spark)
         .contentShape(Rectangle())
@@ -109,13 +112,31 @@ struct SettingsItemRow: View {
         }
     }
 
+    @ViewBuilder
     private func linkLabel(_ item: LinkItem) -> some View {
-        HStack {
+        if page.id == .root && item.key == SettingKey.profilecard {
+            SettingsProfileCard(name: item.value ?? "", caption: item.title)
+        } else {
+            linkRowLabel(item)
+        }
+    }
+
+    private func linkRowLabel(_ item: LinkItem) -> some View {
+        HStack(spacing: Space.s3) {
+            rootIcon(item.key)
             RowLabel(title: item.title, help: item.help)
             if let value = item.value {
                 Spacer(minLength: Space.s3)
                 Text(value).foregroundStyle(.secondary)
             }
+        }
+    }
+
+    /// Only the root's rows carry an icon, as in the design mockup.
+    @ViewBuilder
+    private func rootIcon(_ key: SettingKey) -> some View {
+        if page.id == .root, let symbol = SettingsIcon.symbol(for: key) {
+            SettingsIconTile(symbol: symbol)
         }
     }
 
