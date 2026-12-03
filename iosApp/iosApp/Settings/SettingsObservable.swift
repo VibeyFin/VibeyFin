@@ -11,6 +11,11 @@ final class SettingsObservable: ObservableObject {
     /// "Who's watching?" opens on this server.
     private(set) var lastServerId = ""
 
+    /// Where to go once the session ends from Settings (Switch profile, a confirmed Sign out). Called once, from the state itself and
+    /// not from a view: the page that asked is pushed over the root, and a view a navigation stack keeps underneath may not be updated.
+    var onSessionEnded: ((HomeExit) -> Void)?
+    private var sessionEnded = false
+
     private let model = SettingsModel()
     private var started = false
 
@@ -22,7 +27,14 @@ final class SettingsObservable: ObservableObject {
             if !state.serverId.isEmpty { self?.lastServerId = state.serverId }
             self?.state = state
             self?.followNotifications(state)
+            self?.endSessionIfDisconnected(state)
         }
+    }
+
+    private func endSessionIfDisconnected(_ state: SettingsUiState) {
+        guard state.disconnected, !sessionEnded, let onSessionEnded else { return }
+        sessionEnded = true
+        onSessionEnded(lastServerId.isEmpty ? HomeExitServers.shared : HomeExitWhoIsWatching(serverId: lastServerId))
     }
 
     /// Whether the Notifications toggle was on in the last state; nil before the first.
