@@ -42,6 +42,8 @@ class DataStoreDevicePreferences(
 
     override val appLanguage: Flow<String?> = dataStore.data.map { it[APP_LANGUAGE] }
 
+    override val launchThemeId: Flow<String?> = dataStore.data.map { it[LAUNCH_THEME_ID] }
+
     override suspend fun setLastServer(serverId: String?) {
         dataStore.edit { prefs ->
             if (prefs[LAST_SERVER_ID] != serverId) prefs.remove(LAST_USER_ID)
@@ -75,6 +77,10 @@ class DataStoreDevicePreferences(
         dataStore.edit { prefs -> if (tag == null) prefs.remove(APP_LANGUAGE) else prefs[APP_LANGUAGE] = tag }
     }
 
+    override suspend fun setLaunchThemeId(id: String) {
+        dataStore.edit { it[LAUNCH_THEME_ID] = id }
+    }
+
     private fun addedSubtitlesKey(serverId: String, itemId: String) = stringSetPreferencesKey("added_subtitles.$serverId.$itemId")
 
     private companion object {
@@ -84,5 +90,6 @@ class DataStoreDevicePreferences(
         val OFFLINE_MODE = booleanPreferencesKey("offline_mode")
         val ALWAYS_ASK = booleanPreferencesKey("always_ask_who_is_watching")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val LAUNCH_THEME_ID = stringPreferencesKey("launch_theme_id")
     }
 }

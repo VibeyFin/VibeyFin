@@ -5,6 +5,7 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.ThemeIds
 
 // Times are epoch milliseconds. Deleting a server cascades to its addresses, accounts and settings.
@@ -119,9 +120,9 @@ class AccountSettingsEntity(
     /** Whether Home features anything above Continue watching; off, [homeHeroItems] is kept for when it is switched on again. */
     @ColumnInfo(defaultValue = "1")
     val showHomeHero: Boolean = true,
-    /** How many items the hero features while [showHomeHero] is on: 1 to 5, a carousel from 2. */
+    /** How many items the hero features while [showHomeHero] is on: 1 to 5, a carousel from 2. A profile from before keeps its one. */
     @ColumnInfo(defaultValue = "1")
-    val homeHeroItems: Int = 1,
+    val homeHeroItems: Int = NEW_PROFILE_HERO_ITEMS,
     /** Whether Home's Recently added and genre rows, and More like this, include what the profile has watched. */
     @ColumnInfo(defaultValue = "1")
     val showWatchedInRows: Boolean = true,
@@ -194,6 +195,95 @@ class AccountSettingsEntity(
     /** The most the profile's downloads may take, in megabytes; 0 is no limit. */
     @ColumnInfo(defaultValue = "0")
     val storageLimitMb: Long = 0,
+    /** The speed playback starts at, in percent, one of SPEED_PERCENT_CHOICES. */
+    @ColumnInfo(defaultValue = "100")
+    val defaultSpeedPercent: Int = 100,
+    /** The speeds the player's menu offers, as percents joined by commas; 100 is always one. */
+    @ColumnInfo(defaultValue = "50,75,100,125,150,200")
+    val offeredSpeeds: String = ProfileSettings.DEFAULT_OFFERED_SPEEDS,
+    /** How the player seeks besides the scrubber, one of SEEK_CONTROLS_CHOICES. */
+    @ColumnInfo(defaultValue = "0")
+    val seekControls: Int = 0,
+    /** Whether the next episode starts by itself after a countdown. */
+    @ColumnInfo(defaultValue = "1")
+    val autoPlayNext: Boolean = true,
+    /** How long the Up next card counts down, in seconds, one of UP_NEXT_COUNTDOWN_CHOICES. */
+    @ColumnInfo(defaultValue = "10")
+    val upNextCountdownSeconds: Int = 10,
+    /** When the Up next card shows, one of UP_NEXT_TIMING_CHOICES. */
+    @ColumnInfo(defaultValue = "0")
+    val upNextTiming: Int = 0,
+    /** How far before where the user stopped resuming starts, in seconds, one of RESUME_REWIND_CHOICES. */
+    @ColumnInfo(defaultValue = "5")
+    val resumeRewindSeconds: Int = 5,
+    /** How long the player's controls stay after a touch, in seconds, one of CONTROLS_HIDE_CHOICES. */
+    @ColumnInfo(defaultValue = "3")
+    val controlsHideSeconds: Int = 3,
+    /** Whether the player shows the total length instead of the time left. */
+    @ColumnInfo(defaultValue = "0")
+    val showTotalTime: Boolean = false,
+    /** How the picture fills the screen, one of VIDEO_FIT_CHOICES. */
+    @ColumnInfo(defaultValue = "0")
+    val videoFit: Int = 0,
+    /** Whether the scrubber shows trickplay pictures while dragging. */
+    @ColumnInfo(defaultValue = "1")
+    val scrubPreviews: Boolean = true,
+    /** Subtitle text opacity in percent, one of SUBTITLE_OPACITY_CHOICES. */
+    @ColumnInfo(defaultValue = "100")
+    val subtitleOpacity: Int = 100,
+    /** Whether subtitle text is bold. */
+    @ColumnInfo(defaultValue = "0")
+    val subtitleBold: Boolean = false,
+    /** How high subtitles sit, one of SUBTITLE_POSITION_CHOICES. */
+    @ColumnInfo(defaultValue = "0")
+    val subtitlePosition: Int = 0,
+    @ColumnInfo(defaultValue = "0")
+    val heroSource: Int = 0,
+    @ColumnInfo(defaultValue = "1")
+    val heroHeight: Int = 1,
+    @ColumnInfo(defaultValue = "8")
+    val heroAdvanceSeconds: Int = 8,
+    @ColumnInfo(defaultValue = "")
+    val homeGenreIds: String = "",
+    /** Home's rows as the profile arranged them, as JSON (`HomeLayout`); empty is today's order with every row shown. */
+    @ColumnInfo(defaultValue = "")
+    val homeRowLayout: String = "",
+    /** The tabs as the profile arranged them, as JSON (`TabLayout`); empty is today's tabs in today's order. */
+    @ColumnInfo(defaultValue = "")
+    val tabLayout: String = "",
+    /** The tab the app opens on, by `AppTab` name. */
+    @ColumnInfo(defaultValue = "Home")
+    val startTab: String = "Home",
+    /** How often, in hours, the device looks for new titles for this profile; the most frequent profile sets the pace. */
+    @ColumnInfo(defaultValue = "4")
+    val newTitlesCheckHours: Int = 4,
+    /** The sections of a title's page as the profile arranged them, as JSON (`ItemLayout`); empty is today's. */
+    @ColumnInfo(defaultValue = "")
+    val itemSections: String = "",
+    /** Whether a title shows its community rating. */
+    @ColumnInfo(defaultValue = "1")
+    val showCommunityRating: Boolean = true,
+    /** Whether a title shows its critics' score. */
+    @ColumnInfo(defaultValue = "0")
+    val showCriticRating: Boolean = true,
+    /** Whether a title shows its age rating. */
+    @ColumnInfo(defaultValue = "1")
+    val showAgeRating: Boolean = true,
+    /** How the Library tab and category pages list titles: 0 posters, 1 a list. */
+    @ColumnInfo(defaultValue = "0")
+    val libraryView: Int = 0,
+    /** How many posters fit across those pages, a `GridDensity` ordinal. */
+    @ColumnInfo(defaultValue = "1")
+    val libraryGrid: Int = 1,
+    /** The Search filter a new search starts on, by `SearchFilter` name. */
+    @ColumnInfo(defaultValue = "All")
+    val searchStartFilter: String = "All",
+    /** Whether Search keeps what was searched for. */
+    @ColumnInfo(defaultValue = "1")
+    val keepSearchHistory: Boolean = true,
+    /** Whether Search also asks Seerr, when it is set up. */
+    @ColumnInfo(defaultValue = "1")
+    val seerrInSearch: Boolean = true,
     /** The id of the colour theme the profile uses. */
     @ColumnInfo(defaultValue = "vibeyfin")
     val themeId: String = ThemeIds.DEFAULT,
@@ -215,6 +305,8 @@ data class NotifiableProfile(val serverId: String, val userId: String, val name:
 
 /** Home's genre rows for a profile that has never chosen: the top five, so Home stays a sensible length on a big library. */
 const val NEW_PROFILE_HOME_GENRE_ROWS = 5
+
+const val NEW_PROFILE_HERO_ITEMS = 3
 
 /** [PendingReportEntity.kind] of a play session whose `Stopped` the server may not have heard yet. */
 const val PENDING_STOPPED = "stopped"

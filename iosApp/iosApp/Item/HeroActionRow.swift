@@ -6,7 +6,7 @@ struct HeroActionButton: View {
     let label: String
     let description: String
     let systemImage: String
-    /// A toggle springs when it flips.
+    /// A toggle cross-fades its icon when it flips.
     var pop: Bool?
     let action: () -> Void
 
@@ -30,8 +30,8 @@ struct HeroActionFace: View {
             Image(systemName: systemImage)
                 .font(.title2)
                 .id(systemImage)
-                .transition(.scale.combined(with: .opacity))
-                .animation(.spring(response: 0.3, dampingFraction: 0.45), value: pop)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.2), value: pop)
             // Medium weight in the full ink: the labels read against the picture.
             Text(label.titleCased()).font(.caption.weight(.medium))
         }

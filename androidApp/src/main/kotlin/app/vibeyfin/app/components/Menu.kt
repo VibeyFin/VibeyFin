@@ -48,7 +48,7 @@ fun VibeyFinMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable 
 fun VibeyFinMenuItem(label: String, icon: ImageVector?, selected: Boolean = false, onClick: () -> Unit) {
     WithMenuPress {
         DropdownMenuItem(
-            text = { Text(label, fontWeight = if (selected) FontWeight.SemiBold else null) },
+            text = { Text(label) },
             colors = MenuDefaults.itemColors(
                 textColor = if (selected) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
             ),

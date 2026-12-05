@@ -20,6 +20,7 @@ final class SwitchingEngine: PlaybackEngine {
 
     // What the controls asked for, to hand to a player that starts later.
     private var rate: Float = 1
+    private var gravity: AVLayerVideoGravity = .resizeAspect
     private var audio: AudioChoice?
     private var subtitle: SubtitleChoice?
     private var diagnostics = false
@@ -48,6 +49,7 @@ final class SwitchingEngine: PlaybackEngine {
             mount()
             next.events = events
             next.setSpeed(rate, applyNow: false)
+            next.setVideoGravity(gravity)
             next.wantDiagnostics(diagnostics)
         }
         PlayerLog.write("engine \(type(of: current)) for \(url.path)")
@@ -75,6 +77,11 @@ final class SwitchingEngine: PlaybackEngine {
 
     func play() { current.play() }
     func pause() { current.pause() }
+
+    func setVideoGravity(_ gravity: AVLayerVideoGravity) {
+        self.gravity = gravity
+        current.setVideoGravity(gravity)
+    }
 
     func setSpeed(_ speed: Float, applyNow: Bool) {
         rate = speed

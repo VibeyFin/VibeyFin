@@ -16,7 +16,7 @@ struct DownloadsView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             VStack(spacing: 0) {
                 TabHeader(title: Strings.shared.tabDownloads)
                 if let state = model.state, !state.loading {
@@ -58,31 +58,34 @@ struct DownloadsView: View {
 
     private func list(_ state: DownloadsUiState) -> some View {
         List {
-            if let storage = state.storageLine {
-                Section { storageCard(storage) }
-            }
-            if !state.movies.isEmpty {
-                Section(Strings.shared.filterMovies.titleCased()) {
-                    ForEach(state.movies, id: \.itemId) { download in
-                        row(download, waiting: state.waiting, poster: true)
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) { removeSwipe(download) }
+            Group {
+                if let storage = state.storageLine {
+                    Section { storageCard(storage) }
+                }
+                if !state.movies.isEmpty {
+                    Section(Strings.shared.filterMovies.titleCased()) {
+                        ForEach(state.movies, id: \.itemId) { download in
+                            row(download, waiting: state.waiting, poster: true)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: true) { removeSwipe(download) }
+                        }
                     }
                 }
-            }
-            if !state.shows.isEmpty {
-                Section(Strings.shared.filterShows.titleCased()) {
-                    ForEach(state.shows, id: \.seriesId) { show in
-                        showRow(show)
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) { removeShowSwipe(show) }
-                        if open.contains(show.seriesId) {
-                            ForEach(show.episodes, id: \.itemId) { episode in
-                                row(episode, waiting: state.waiting, poster: false).padding(.leading, sizeClass == .compact ? Space.s2 : Space.s4)
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) { removeSwipe(episode) }
+                if !state.shows.isEmpty {
+                    Section(Strings.shared.filterShows.titleCased()) {
+                        ForEach(state.shows, id: \.seriesId) { show in
+                            showRow(show)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) { removeShowSwipe(show) }
+                            if open.contains(show.seriesId) {
+                                ForEach(show.episodes, id: \.itemId) { episode in
+                                    row(episode, waiting: state.waiting, poster: false).padding(.leading, sizeClass == .compact ? Space.s2 : Space.s4)
+                                        .swipeActions(edge: .trailing, allowsFullSwipe: true) { removeSwipe(episode) }
+                                }
                             }
                         }
                     }
                 }
             }
+            .themedRows()
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
@@ -162,7 +165,7 @@ struct DownloadsView: View {
                 .accessibilityLabel(Strings.shared.showOptions)
             }
             if inProgress, let progress = download.progress?.floatValue {
-                ProgressView(value: progress).tint(Color(.label))
+                ProgressView(value: progress).tint(Brand.ink)
             }
         }
         .accessibilityElement(children: .contain)

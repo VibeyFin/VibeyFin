@@ -148,19 +148,23 @@ Make the app the user's own: Home rows, card and hero looks, theme and player be
 kept per profile, and the designed experience stays the default (umbrella issue #16).
 
 Built so far:
-- Per-profile settings and the Settings screens (Phase 6), one definition per profile setting (#65).
-- Themes: the mechanism (#15): a profile's `themeId` picks an entry of the `themes` list in `design/tokens.json`, and colours are generated from it. Only the default theme exists so far. _Decided_: dark only, white the only action colour, copper the only state colour; no light theme, dynamic colour or free colour picker.
-- Home hero as a carousel of 1 to 5 titles, or off (#17); a Home setting to leave watched titles out of rows (#83); default audio and subtitle language (#28); skeleton shimmer follows Reduce Motion (#80); a language setting with translations through Weblate (#27).
+- Per-profile settings and the Settings screens (Phase 6), one definition per profile setting (#65); Settings regrouped and searchable; reset for the Player, Subtitle style, Home rows (and each row), Tabs and Title pages pages, and for everything (#16).
+- Themes (#15, #16): six fixed themes (VibeyFin, true black, is the default; Cinematic, Midnight, Crimson, Dusk, Forest), each with a generated high-contrast variant, picked per profile and applied live; the launch uses the last profile's theme. _Decided_: dark only, white the only action colour; no light theme, dynamic colour, custom themes or colour picker.
+- Home hero as a carousel of 1 to 5 titles, or off (#17), and its source, height and pace (#16); a Home setting to leave watched titles out of rows (#83); default audio and subtitle language (#28); skeleton shimmer follows Reduce Motion (#80); a language setting with translations through Weblate (#27).
+- Home rows (#16): reorder, hide and rename every row, Seerr's rows one by one, chosen genres; each row's page with a live preview sets its artwork, card size, item count, "See all" density and the marks its cards show. Home with every row hidden says where to show them again.
+- Navigation (#16): choose, order and hide the tabs (Home stays), and the start tab.
+- Library and search (#16): posters or a list and poster size; the filter Search opens on; search history and Seerr results on or off.
+- Title pages (#16): reorder and hide a title page's sections; which ratings the facts show.
+- Player (#16): default speed and the speeds offered, how to seek, autoplay with its countdown and timing, resume rewind, how long the controls stay, time left, resize mode, scrub previews, more subtitle style.
+- Notifications (#16): how often to check for new titles, per profile; the most frequent profile sets the pace.
+- Guardrails (#16): `docs/design/guardrails.md` reconciled, the old limits are the profile's defaults; large text, contrast and screen readers covered.
 
 Still to do:
-- [ ] More themes (an AMOLED theme and user-made themes), as entries in `design/tokens.json`.
-- [ ] Custom Home rows: reorder, hide and rename any row, and user-defined rows saved from filter combinations (#24), with a live preview editor.
-- [ ] Row and card layout per row (artwork type, size, item count, "See all" density, shown badges); hero source and height.
-- [ ] Navigation: choose and order the tabs, set the start tab, hide libraries.
-- [ ] Player preferences still missing: auto-advance off. Swipe gestures and the skip steps are already settings.
-- [ ] Settings that travel: copy from another profile, export and import. **Open question:** also sync through Jellyfin's per-client `DisplayPreferences`, or keep everything on the device.
-- [ ] Reconcile `docs/design/guardrails.md` (row order, 12-row cap, one-badge rule and "no rotating hero" become defaults rather than limits; decide which stay hard).
-- [ ] Every setting holds up under font scale, contrast and screen readers, and hiding every row still leaves a usable Home.
+- [ ] Reset a single option, and a reset on the pages that lack one (Featured, Library and search, Downloads, Notifications, Theme).
+- [ ] User-defined Home rows saved from filter combinations (#24).
+- [ ] Default download quality (#148).
+- [ ] Settings that travel: copy from another profile, export and import (skipped in #16). **Open question:** also sync through Jellyfin's per-client `DisplayPreferences`, or keep everything on the device.
+- [ ] Person pages: reorder or hide their rows (not wanted yet).
 
 _Exit: reorder and hide Home rows, add a row from a genre, change how its cards look, see one setting differ between two profiles, and reset it all to the defaults._
 

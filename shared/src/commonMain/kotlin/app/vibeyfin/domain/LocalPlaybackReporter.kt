@@ -23,6 +23,7 @@ class LocalPlaybackReporter(
     private val sync: OfflineSync,
     private val scheduler: ProgressSyncScheduler,
     private val changes: WatchChanges,
+    private val watchedDownloads: WatchedDownloads? = null,
     private val interval: Duration = PROGRESS_INTERVAL,
 ) : PlayReporter {
     private sealed interface Event {
@@ -117,8 +118,10 @@ class LocalPlaybackReporter(
                 if (started) {
                     started = false
                     isPaused = false
-                    save()
+                    val record: PendingProgress? = save()
+
                     finish()
+                    if (record?.played == true) removeIfAsked(record)
                 }
             }
 
@@ -126,15 +129,29 @@ class LocalPlaybackReporter(
         }
     }
 
-    private suspend fun save() {
-        val current = plan ?: return
-        val owner = profile ?: return
-        try {
+    private suspend fun save(): PendingProgress? {
+        val current = plan ?: return null
+        val owner = profile ?: return null
+        return try {
             progress.record(owner, current.itemId, positionMs, current.runtimeMs)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             // Playback goes on; the next save tries again.
+            null
+        }
+    }
+
+    private fun removeIfAsked(record: PendingProgress) {
+        val cleaner = watchedDownloads ?: return
+        scope.launch {
+            try {
+                cleaner.watched(record.profile, record.itemId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The download stays; nothing is lost.
+            }
         }
     }
 

@@ -26,6 +26,7 @@ struct SettingsItemRow: View {
     let onAction: (ActionItem) -> Void
     /// Opens a page marked as a sheet (a language list) over this one, instead of pushing it.
     var onOpenSheet: (SettingsPageId) -> Void = { _ in }
+    @Environment(\.openSettingsPage) private var openSettingsPage
 
     var body: some View {
         // A disabled item keeps its value on show, dimmed and inert.
@@ -45,14 +46,14 @@ struct SettingsItemRow: View {
         }
     }
 
-    // The whole row is the switch, so the label is a target too (a bare `Toggle` in a list only reacts to the switch itself).
     private func toggleRow(_ item: ToggleItem) -> some View {
         Toggle(isOn: Binding(get: { item.checked }, set: { model.toggle(item, $0) })) {
-            RowLabel(title: item.title, help: item.help)
+            HStack(spacing: Space.s3) {
+                rowIcon(item.key, link: false)
+                RowLabel(title: item.title, help: item.help)
+            }
         }
         .tint(Brand.spark)
-        .contentShape(Rectangle())
-        .onTapGesture { model.toggle(item, !item.checked) }
     }
 
     @ViewBuilder
@@ -61,28 +62,18 @@ struct SettingsItemRow: View {
             // The page is the checklist: its options are the rows.
             ChecklistRows(item: item, model: model)
         } else {
-            // The whole row opens the menu, not only the value text.
-            Menu {
-                Picker(selection: Binding(get: { item.value }, set: { model.choose(item.key, $0) })) {
-                    ForEach(item.options, id: \.value) { option in
-                        Text(option.label).tag(option.value)
-                    }
-                } label: {
-                    Text(item.title.titleCased())
+            Picker(selection: Binding(get: { item.value }, set: { model.choose(item.key, $0) })) {
+                ForEach(item.options, id: \.value) { option in
+                    Text(option.label).tag(option.value)
                 }
             } label: {
-                HStack {
+                HStack(spacing: Space.s3) {
+                    rowIcon(item.key, link: false)
                     RowLabel(title: item.title, help: item.help)
-                    Spacer(minLength: Space.s3)
-                    Text(item.options.first { $0.value == item.value }?.label ?? "")
-                        .foregroundStyle(.secondary)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .pickerStyle(.menu)
+            .tint(.secondary)
         }
     }
 
@@ -91,7 +82,7 @@ struct SettingsItemRow: View {
         if let selection {
             linkLabel(item)
                 .tag(Optional(item.key))
-                .listRowBackground(selection.wrappedValue == item.key ? Brand.sparkSoft : nil)
+                .listRowBackground(selection.wrappedValue == item.key ? Brand.sparkSoft : Brand.surface2)
         } else if model.page(item.target)?.sheet == true {
             // Its list opens as the picker sheet the filters use, over this page.
             Button { onOpenSheet(item.target) } label: {
@@ -103,14 +94,36 @@ struct SettingsItemRow: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(SettingsRowPressStyle())
         } else {
-            NavigationLink(value: TabRoute.settingsPage(item.target)) { linkLabel(item) }
+            // A button, not a NavigationLink: in a list a link ignores the row's press style, and its own highlight is hidden
+            Button { openSettingsPage(item.target) } label: {
+                HStack {
+                    linkLabel(item)
+                    Spacer(minLength: Space.s3)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(SettingsRowPressStyle())
         }
     }
 
+    @ViewBuilder
     private func linkLabel(_ item: LinkItem) -> some View {
-        HStack {
+        if page.id == .root && item.key == SettingKey.profilecard {
+            SettingsProfileCard(name: item.value ?? "", caption: item.title)
+        } else {
+            linkRowLabel(item)
+        }
+    }
+
+    private func linkRowLabel(_ item: LinkItem) -> some View {
+        HStack(spacing: Space.s3) {
+            rowIcon(item.key, link: true)
             RowLabel(title: item.title, help: item.help)
             if let value = item.value {
                 Spacer(minLength: Space.s3)
@@ -119,12 +132,24 @@ struct SettingsItemRow: View {
         }
     }
 
+    /// Every row that opens a page carries its icon, and on the root its switches and choices too.
+    @ViewBuilder
+    private func rowIcon(_ key: SettingKey, link: Bool) -> some View {
+        if link || page.id == .root, let symbol = SettingsIcon.symbol(for: key) {
+            SettingsIconTile(symbol: symbol)
+        }
+    }
+
     private func actionRow(_ item: ActionItem) -> some View {
         Button(role: item.destructive ? .destructive : nil) {
             onAction(item)
         } label: {
             RowLabel(title: item.title, help: item.help)
+                .foregroundStyle(item.destructive ? Color.red : Brand.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(SettingsRowPressStyle())
     }
 
     private func infoRow(_ item: InfoItem) -> some View {
@@ -164,7 +189,26 @@ struct SettingsItemRow: View {
 
 }
 
-/// The options of a choice as a checklist. The chosen row is a soft pill, with no tick.
+extension EnvironmentValues {
+    /// Pushes a Settings page onto the tab's stack.
+    @Entry var openSettingsPage: (SettingsPageId) -> Void = { _ in }
+}
+
+/// A Settings row held down lights up across its whole width, as a system list row does: the rows' own `surface-2` background hides
+/// the system highlight, so the row draws it. Nothing moves or grows.
+struct SettingsRowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background {
+                Brand.overlayWeak
+                    .padding(EdgeInsets(top: -Space.s3, leading: -Space.s5, bottom: -Space.s3, trailing: -Space.s5))
+                    .opacity(configuration.isPressed ? 1 : 0)
+            }
+            .hoverEffect(.highlight)
+    }
+}
+
+/// The options of a choice as a checklist: the chosen row has a checkmark in the state colour, as in iOS's own Settings.
 struct ChecklistRows: View {
     let item: ChoiceItem
     @ObservedObject var model: SettingsObservable
@@ -175,23 +219,18 @@ struct ChecklistRows: View {
             Button {
                 model.choose(item.key, option.value)
             } label: {
-                Text(option.label)
-                    .foregroundStyle(.primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .listRowBackground(
-                ZStack {
-                    Color(.secondarySystemGroupedBackground)
+                HStack {
+                    Text(option.label).foregroundStyle(.primary)
+                    Spacer(minLength: Space.s3)
                     if selected {
-                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                            .fill(Brand.sparkSoft)
-                            .padding(.horizontal, Space.s2)
-                            .padding(.vertical, 2)
+                        Image(systemName: "checkmark")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Brand.spark)
                     }
                 }
-            )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(SettingsRowPressStyle())
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
@@ -204,15 +243,7 @@ private struct ProfileHeaderRow: View {
 
     var body: some View {
         HStack(spacing: Space.s4) {
-            ZStack {
-                Rectangle().fill(tint)
-                Text(String(name.prefix(1)).uppercased())
-                    .font(.title.weight(.heavy))
-                    .foregroundStyle(.primary)
-            }
-            .frame(width: 64, height: 64)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .accessibilityHidden(true)
+            ProfileAvatar(name: name, size: 64)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.title3.weight(.semibold)).foregroundStyle(.primary)
                 if let address {
@@ -222,9 +253,6 @@ private struct ProfileHeaderRow: View {
         }
         .accessibilityElement(children: .combine)
     }
-
-    /// The same muted, stable colour per name as the "Who's watching?" tile.
-    private var tint: Color { Brand.avatars[Int(AvatarTint.shared.of(name: name))] }
 }
 
 /// The indexes of the subtitle rows: size 0 to 3, colour 0 to 2, background 0 to 2.
@@ -251,7 +279,7 @@ private struct SubtitlePreviewRow: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             LinearGradient(
-                colors: [Brand.sparkSoft, Color(.systemBackground), Color(.secondarySystemGroupedBackground)],
+                colors: [Brand.sparkSoft, Brand.bg, Brand.surface1],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )

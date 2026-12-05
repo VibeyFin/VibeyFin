@@ -28,6 +28,7 @@ extension PlayerView {
         controller.wantSubtitle(state?.subtitleChoice)
         controller.wantDiagnostics(showsStats)
         controller.setSpeed(state?.speed ?? 1)
+        controller.setVideoFit(state?.videoFit ?? .fit)
         applyStillWatching(state?.stillWatching == true)
         controller.setNowPlaying(title: state?.title, subtitle: state?.subtitle, artworkUrl: state?.artworkUrl)
         remote.setSkipIntervals(

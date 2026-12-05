@@ -11,7 +11,7 @@ struct SkeletonBlock: View {
     var cornerRadius: CGFloat = Radius.artwork
 
     var body: some View {
-        Color(.tertiarySystemBackground)
+        Brand.surface2
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .skeletonShimmer()
     }
@@ -98,7 +98,7 @@ struct SkeletonRow<Tile: View>: View {
     }
 }
 
-/// An adaptive grid of [tile]s drawn as a skeleton, laid out as the real grid at the same [minimumWidth].
+/// An adaptive grid of [tile]s drawn as a skeleton, laid out as the real grid at the same [minimumWidth] and See all density.
 struct SkeletonGrid<Tile: View>: View {
     let minimumWidth: CGFloat
     var known: Int?
@@ -106,20 +106,22 @@ struct SkeletonGrid<Tile: View>: View {
 
     @Environment(\.skeletonShimmerWidth) private var screenWidth: CGFloat?
     @Environment(\.skeletonScreenHeight) private var screenHeight: CGFloat?
+    @Environment(\.gridScale) private var gridScale
 
     private let posterCaptionHeight: CGFloat = 48
 
     var body: some View {
+        let tileMinimum: CGFloat = minimumWidth * gridScale
         let count: Int = known ?? skeletonGridCount(
             screenWidth: screenWidth,
             screenHeight: screenHeight,
-            minimumWidth: minimumWidth,
+            minimumWidth: tileMinimum,
             spacing: Space.s3,
             rowSpacing: Space.s4,
             captionHeight: posterCaptionHeight
         )
 
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: Space.s3, alignment: .top)], alignment: .leading, spacing: Space.s4) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: tileMinimum), spacing: Space.s3, alignment: .top)], alignment: .leading, spacing: Space.s4) {
             ForEach(0..<count, id: \.self) { _ in tile() }
         }
         .skeleton()

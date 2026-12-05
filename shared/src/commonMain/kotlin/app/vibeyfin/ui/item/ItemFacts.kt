@@ -7,15 +7,22 @@ import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.ui.common.Strings
 
-/** The short facts under a title, in reading order: "S1 E3", year, age rating, runtime, rating. */
-internal fun MediaItem.facts(): List<String> = listOfNotNull(
+/** Which ratings a title shows, as the profile chose; today's are the age rating and the community rating. */
+data class ShownRatings(val community: Boolean = true, val critic: Boolean = true, val age: Boolean = true)
+
+/** The short facts under a title, in reading order: "S1 E3", year, age rating, runtime, rating, critics' score. */
+internal fun MediaItem.facts(ratings: ShownRatings = ShownRatings()): List<String> = listOfNotNull(
     episodeLabel(),
     year?.toString(),
-    ageRating,
+    ageRating?.takeIf { ratings.age },
     // A show has seasons, not a runtime.
     if (kind == ItemKind.Series) seasonCount?.let(Strings::seasonCount) else runtimeMinutes?.let(::runtimeText),
-    rating?.let(Strings::starRating),
+    rating?.takeIf { ratings.community }?.let(Strings::starRating),
+    criticRating?.takeIf { ratings.critic }?.let(Strings::criticScore),
 )
+
+/** The facts on one line, for a title listed as a row: "2024 · PG-13 · 1h 52m · ★ 7.4". */
+fun MediaItem.factsLine(): String = facts().joinToString(" \u00B7 ")
 
 /**
  * One line of the technical info: what it is, and what the file says. [reason] says why row [reasonRow] of [value] is a transcode.

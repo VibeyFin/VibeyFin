@@ -15,10 +15,11 @@ struct ServerDetailsView: View {
     var body: some View {
         Group {
             if let state = model.state, !state.loading {
-                List { sections(state) }
+                List { sections(state).themedRows() }
                     .listStyle(.insetGrouped)
+                    .themedList()
             } else {
-                Color(.systemGroupedBackground).ignoresSafeArea()
+                Brand.bg.ignoresSafeArea()
             }
         }
         .navigationTitle(model.state?.name ?? "")

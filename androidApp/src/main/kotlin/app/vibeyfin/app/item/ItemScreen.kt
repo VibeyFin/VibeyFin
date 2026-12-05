@@ -51,6 +51,7 @@ import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.detailMargin
 import app.vibeyfin.app.theme.pageInsetsPadding
 import app.vibeyfin.app.theme.screenMargin
+import app.vibeyfin.domain.ItemSection
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaAspect
 import app.vibeyfin.domain.model.MediaItem
@@ -60,6 +61,7 @@ import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.item.ItemUiState
 import app.vibeyfin.ui.item.ItemViewModel
+import app.vibeyfin.ui.item.placeholderItemPage
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -203,7 +205,7 @@ fun ItemScreen(
             Crossfade(targetState = phase, animationSpec = tween(ITEM_FADE_MS), label = "item page") { shown ->
                 when (shown) {
                     ItemPhase.Loading -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                        Skeleton(Modifier.fillMaxSize()) { ItemPlaceholderPage(wide = maxWidth >= WIDE_FROM, screenWidth = maxWidth, screenHeight = maxHeight) }
+                        Skeleton(Modifier.fillMaxSize()) { ItemPlaceholderPage(state, wide = maxWidth >= WIDE_FROM, screenWidth = maxWidth, screenHeight = maxHeight) }
                     }
 
                     ItemPhase.Failed -> Column(Modifier.fillMaxSize().pageInsetsPadding()) {
@@ -244,11 +246,11 @@ private val EXTRA_NARROW = 200.dp
 private val EXTRA_WIDE = 260.dp
 private val CAST_TILE_WIDE = 112.dp
 
-// The page of a movie before it has loaded: the real page, with a placeholder movie, that opens and plays nothing
+// The page of a movie before it has loaded: the real page, with a placeholder movie in the profile's sections, that opens and plays nothing
 @Composable
-private fun ItemPlaceholderPage(wide: Boolean, screenWidth: Dp, screenHeight: Dp) {
-    val item: MediaItem = remember { Placeholders.item.copy(resumePositionMs = 0) }
-    val state: ItemUiState = remember { ItemUiState(item = item, loading = false, facts = listOfNotNull(item.year?.toString(), item.runtimeMinutes?.let(Strings::minutesShort), item.ageRating)) }
+private fun ItemPlaceholderPage(loading: ItemUiState, wide: Boolean, screenWidth: Dp, screenHeight: Dp) {
+    val state: ItemUiState = remember(loading.sections) { placeholderItemPage(loading) }
+    val item: MediaItem = state.item ?: return
 
     ItemPage(
         item = item,
@@ -310,25 +312,21 @@ private fun ItemPage(
             modifier = Modifier.padding(horizontal = margin, vertical = VibeyFinTokens.Space.s5),
             verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5),
         ) {
-            if (item.kind == ItemKind.Series) {
-                SeasonsSection(state.seasons, margin, wide, onSelectSeason, onPlayEpisode, onToggleEpisodePlayed, onOpen, onRetrySeasons, onRetryEpisodes, state.downloads, state.canDownload, downloads)
+            // In the profile's order, its hidden sections left out
+            state.sections.forEach { section ->
+                when (section) {
+                    ItemSection.Episodes -> if (item.kind == ItemKind.Series) {
+                        SeasonsSection(state.seasons, margin, wide, onSelectSeason, onPlayEpisode, onToggleEpisodePlayed, onOpen, onRetrySeasons, onRetryEpisodes, state.downloads, state.canDownload, downloads)
+                    }
+
+                    ItemSection.Cast -> if (item.cast.isNotEmpty()) CastSection(item.cast, margin, tile = if (wide) CAST_TILE_WIDE else CAST_TILE_NARROW, onOpenPerson = onOpenPerson)
+
+                    ItemSection.Extras, ItemSection.Collections, ItemSection.MoreLikeThis ->
+                        TitleRowSection(section, state, margin, wide, onOpen, onOpenSeerr, ItemRowRetries(onRetryExtras, onRetryCollections, onRetrySimilar))
+
+                    ItemSection.TechnicalInfo -> if (state.technical.isNotEmpty() && !LocalSkeleton.current) TechnicalInfo(state.technical, subtitles)
+                }
             }
-
-            if (item.cast.isNotEmpty()) CastSection(item.cast, margin, tile = if (wide) CAST_TILE_WIDE else CAST_TILE_NARROW, onOpenPerson = onOpenPerson)
-
-            state.extras?.takeIf { it.isVisible }?.let { row ->
-                MediaRowSection(row, margin, onOpen, onSeeAll = null, onRetry = onRetryExtras, tileWidth = if (wide) EXTRA_WIDE else EXTRA_NARROW, placeholder = Placeholders.posterTile.copy(posterAspectRatio = MediaAspect.WIDE))
-            }
-
-            state.collections?.takeIf { it.isVisible }?.let { row ->
-                MediaRowSection(row, margin, onOpen, onSeeAll = null, onRetry = onRetryCollections, tileWidth = if (wide) POSTER_WIDE else VibeyFinTokens.Size.posterWidth)
-            }
-
-            state.similar?.takeIf { it.isVisible || state.similarTiles.isNotEmpty() }?.let { row ->
-                SimilarSection(row, state.similarTiles, margin, onOpen, onOpenSeerr, onRetry = onRetrySimilar, tileWidth = if (wide) POSTER_WIDE else VibeyFinTokens.Size.posterWidth)
-            }
-
-            if (state.technical.isNotEmpty() && !LocalSkeleton.current) TechnicalInfo(state.technical, subtitles)
 
             Spacer(Modifier.height(VibeyFinTokens.Space.s5))
         }
@@ -380,3 +378,33 @@ private const val PHONE_HERO_BY_WIDTH = 1f / MediaAspect.POSTER
 private const val FIRST_SCREEN = 0.7f
 
 private const val FIRST_SCREEN_CLEAR = 0.3f
+
+private class ItemRowRetries(val extras: () -> Unit, val collections: () -> Unit, val similar: () -> Unit)
+
+// Special features, the collections it is in, or More like this: a row of tiles each, drawn once it has something
+@Composable
+private fun TitleRowSection(
+    section: ItemSection,
+    state: ItemUiState,
+    margin: Dp,
+    wide: Boolean,
+    onOpen: (MediaItem) -> Unit,
+    onOpenSeerr: (SeerrTitle) -> Unit,
+    retries: ItemRowRetries,
+) {
+    val posterWidth: Dp = if (wide) POSTER_WIDE else VibeyFinTokens.Size.posterWidth
+
+    when (section) {
+        ItemSection.Extras -> state.extras?.takeIf { it.isVisible }?.let { row ->
+            MediaRowSection(row, margin, onOpen, onSeeAll = null, onRetry = retries.extras, tileWidth = if (wide) EXTRA_WIDE else EXTRA_NARROW, placeholder = Placeholders.extraTile)
+        }
+
+        ItemSection.Collections -> state.collections?.takeIf { it.isVisible }?.let { row ->
+            MediaRowSection(row, margin, onOpen, onSeeAll = null, onRetry = retries.collections, tileWidth = posterWidth)
+        }
+
+        else -> state.similar?.takeIf { it.isVisible || state.similarTiles.isNotEmpty() }?.let { row ->
+            SimilarSection(row, state.similarTiles, margin, onOpen, onOpenSeerr, onRetry = retries.similar, tileWidth = posterWidth)
+        }
+    }
+}

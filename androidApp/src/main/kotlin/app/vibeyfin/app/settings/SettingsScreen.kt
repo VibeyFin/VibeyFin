@@ -7,15 +7,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,8 +26,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.vibeyfin.app.components.BackButtonSpace
 import app.vibeyfin.app.components.DangerConfirmDialog
@@ -35,6 +37,7 @@ import app.vibeyfin.app.components.FloatingBackButton
 import app.vibeyfin.app.components.OptionRow
 import app.vibeyfin.app.components.PickerSearch
 import app.vibeyfin.app.components.PickerSheet
+import app.vibeyfin.app.components.SearchField
 import app.vibeyfin.app.navigation.verticalPageScroll
 import app.vibeyfin.app.theme.ContentMaxWidth
 import app.vibeyfin.app.theme.VibeyFinTokens
@@ -54,6 +57,7 @@ import app.vibeyfin.ui.settings.SettingItem
 import app.vibeyfin.ui.settings.SettingKey
 import app.vibeyfin.ui.settings.SettingsPage
 import app.vibeyfin.ui.settings.SettingsPageId
+import app.vibeyfin.ui.settings.SettingsUiState
 import app.vibeyfin.ui.settings.SettingsViewModel
 import app.vibeyfin.ui.settings.ToggleItem
 import org.koin.androidx.compose.koinViewModel
@@ -105,6 +109,8 @@ fun SettingsRoute(
     val page = state.pages[pageId]
 
     if (!twoPane) LaunchedEffect(pageId, state.locked) { if (!state.locked) viewModel.onPageOpened(pageId) }
+    val editors: Map<CustomKind, HomeRowsEditing> = rowListEditors(state, viewModel)
+
     if (state.locked) {
         // Nothing of Settings shows until the PIN is right, or is found not needed; a spinner, so the wait never reads as an empty page
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -119,12 +125,14 @@ fun SettingsRoute(
     } else if (twoPane) {
         SettingsTabletScreen(
             state = state,
-            onToggle = { item, value -> item.report(value, viewModel::onToggle, viewModel::onDevFlag) },
+            onToggle = viewModel::onSwitch,
             onChoose = viewModel::onChoose,
             onAction = viewModel::onAction,
             onBack = onBack,
             onPageOpened = viewModel::onPageOpened,
             onOpen = open,
+            onSearch = viewModel::onSearch,
+            editors = editors,
         )
     } else if (page == null) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize()) { FloatingBackButton(onBack) } }
@@ -132,11 +140,13 @@ fun SettingsRoute(
         SettingsPageScreen(
             page = page,
             hasPage = { it in state.pages },
-            onToggle = { item, value -> item.report(value, viewModel::onToggle, viewModel::onDevFlag) },
+            onToggle = viewModel::onSwitch,
             onChoose = viewModel::onChoose,
             onAction = viewModel::onAction,
             onOpen = open,
             onBack = onBack,
+            onSearch = viewModel::onSearch,
+            editors = editors,
         )
     }
 
@@ -151,6 +161,12 @@ fun SettingsRoute(
         )
     }
 
+    SettingsConfirmations(state, viewModel)
+}
+
+// The questions Settings asks before a step that can't be undone
+@Composable
+private fun SettingsConfirmations(state: SettingsUiState, viewModel: SettingsViewModel) {
     if (state.confirmPurgeDownloads) {
         DangerConfirmDialog(
             title = Strings.purgeDownloadsConfirmTitle,
@@ -158,6 +174,16 @@ fun SettingsRoute(
             confirmLabel = Strings.deleteFiles,
             onConfirm = viewModel::onConfirmPurgeDownloads,
             onDismiss = viewModel::onDismissPurgeDownloads,
+        )
+    }
+
+    if (state.confirmResetAll) {
+        DangerConfirmDialog(
+            title = Strings.resetAllConfirmTitle,
+            message = Strings.resetAllConfirmMessage,
+            confirmLabel = Strings.resetAllConfirmAction,
+            onConfirm = viewModel::onConfirmResetAll,
+            onDismiss = viewModel::onDismissResetAll,
         )
     }
 
@@ -198,8 +224,11 @@ fun SettingsPageScreen(
     onOpen: (SettingsPageId) -> Unit,
     onBack: () -> Unit,
     hasPage: (SettingsPageId) -> Boolean = { true },
+    onSearch: (SettingsPageId, String) -> Unit = { _, _ -> },
+    editors: Map<CustomKind, HomeRowsEditing> = emptyMap(),
 ) {
     val content = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = screenMargin())
+    val query: String? = page.search?.takeIf { !page.sheet }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
@@ -209,8 +238,33 @@ fun SettingsPageScreen(
                     modifier = Modifier.weight(1f).fillMaxWidth().verticalPageScroll(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    SettingsPageBody(page, hasPage, content, selectedLink = null, onToggle, onChoose, onAction, onOpen = { onOpen(it.target) })
+                    SettingsPageBody(
+                        page, hasPage, content, selectedLink = null, onToggle, onChoose, onAction,
+                        onOpen = { onOpen(it.target) },
+                        onSearch = { onSearch(page.id, it) },
+                        editors = editors,
+                        searchInline = false,
+                    )
+                    // The last rows scroll clear of the floating search
+                    if (query != null) Spacer(Modifier.height(FloatingSearchSpace))
                 }
+            }
+
+            // As One UI 9 has it: the search pill floats over the bottom of the page and rides up with the keyboard
+            query?.let {
+                SearchField(
+                    it,
+                    page.searchPrompt.orEmpty(),
+                    { text -> onSearch(page.id, text) },
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .widthIn(max = ContentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = screenMargin(), vertical = VibeyFinTokens.Space.s3)
+                        .shadow(FloatingSearchElevation, CircleShape),
+                )
             }
 
             FloatingBackButton(onBack)
@@ -232,6 +286,9 @@ internal fun SettingsPageBody(
     onChoose: (SettingKey, Int) -> Unit,
     onAction: (SettingKey) -> Unit,
     onOpen: (LinkItem) -> Unit,
+    onSearch: (String) -> Unit = {},
+    editors: Map<CustomKind, HomeRowsEditing> = emptyMap(),
+    searchInline: Boolean = true,
 ) {
     val drawn = page.drawn(hasPage)
     val preview = page.subtitlePreviewStyle()
@@ -243,20 +300,34 @@ internal fun SettingsPageBody(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(bottom = VibeyFinTokens.Space.s3),
         )
+        if (searchInline) {
+            page.search?.takeIf { !page.sheet }?.let { query ->
+                SearchField(query, page.searchPrompt.orEmpty(), onSearch, Modifier.fillMaxWidth().padding(bottom = VibeyFinTokens.Space.s3))
+            }
+        }
         drawn.sections.forEachIndexed { index, section ->
             if (index > 0) Spacer(Modifier.height(VibeyFinTokens.Space.s3))
 
-            section.title?.let { SectionHeader(it) }
-
             val standalone = section.items.singleOrNull()?.takeIf { it is CustomItem && it.kind == CustomKind.SubtitlePreview }
+            val themes = section.items.singleOrNull()?.let { it as? ChoiceItem }?.takeIf { it.themePreviews }
 
             if (standalone != null) {
                 SubtitlePreviewCard(standalone.title, preview)
+            } else if (themes != null) {
+                ThemePickerGrid(themes) { onChoose(themes.key, it) }
+            } else if (section.items.singleOrNull()?.let { it is CustomItem && it.kind in RowListKinds } == true) {
+                RowListSection((section.items.single() as CustomItem).kind, editors, page.title, onOpen)
             } else {
+                val root: Boolean = page.id == SettingsPageId.Root
+
                 SectionCard {
-                    section.items.forEach { item ->
+                    section.items.forEachIndexed { index, item ->
                         // Keyed by page and key, so a key that ever sits on two pages stays distinct
-                        key(rowId(page.id, item)) { ItemRow(item, selectedLink, onToggle, onChoose, onAction, onOpen) }
+                        key(rowId(page.id, item)) {
+                            // One UI's divider: between rows only, from where the text of the row above starts
+                            if (index > 0) RowDivider(rowTextStart(section.items[index - 1], root))
+                            ItemRow(item, selectedLink, onToggle, onChoose, onAction, onOpen, root)
+                        }
                     }
                 }
             }
@@ -303,9 +374,12 @@ private fun ItemRow(
     onChoose: (SettingKey, Int) -> Unit,
     onAction: (SettingKey) -> Unit,
     onOpen: (LinkItem) -> Unit,
+    root: Boolean,
 ) {
+    val icon: Int? = rowIcon(item, root)
+
     when (item) {
-        is ToggleItem -> ToggleRow(item) { onToggle(item, it) }
+        is ToggleItem -> ToggleRow(item, icon) { onToggle(item, it) }
 
         // A checklist choice draws its options inline in its own section: the section's title is its title
         is ChoiceItem -> if (item.asPage) {
@@ -314,7 +388,7 @@ private fun ItemRow(
             ChoiceRow(item) { onChoose(item.key, it) }
         }
 
-        is LinkItem -> LinkRow(item, selected = selectedLink?.let { it == item.key }) { onOpen(item) }
+        is LinkItem -> LinkRow(item, selected = selectedLink?.let { it == item.key }, icon = icon) { onOpen(item) }
 
         is ActionItem -> ActionRow(item) { onAction(item.key) }
 
@@ -327,6 +401,71 @@ private fun ItemRow(
             CustomKind.SubtitlePreview -> Unit
 
             CustomKind.PinDots -> PinDotsItemRow(item.title, item.help)
+
+            // Drawn above as sections of their own, with what they need
+            CustomKind.HomeRowsEditor, CustomKind.RowLookPreview, CustomKind.TabsEditor, CustomKind.ItemSectionsEditor -> Unit
         }
     }
+}
+
+private val FloatingSearchSpace = 88.dp
+private val FloatingSearchElevation = 6.dp
+
+private val RowListKinds: Set<CustomKind> = setOf(CustomKind.HomeRowsEditor, CustomKind.TabsEditor, CustomKind.ItemSectionsEditor, CustomKind.RowLookPreview)
+
+// Home's rows, the tabs, or a row's preview: sections drawn whole, from what their editors hold
+@Composable
+private fun RowListSection(kind: CustomKind, editors: Map<CustomKind, HomeRowsEditing>, pageTitle: String, onOpen: (LinkItem) -> Unit) {
+    val homeRows: HomeRowsEditing? = editors[CustomKind.HomeRowsEditor]
+
+    when (kind) {
+        CustomKind.TabsEditor, CustomKind.ItemSectionsEditor -> editors[kind]?.let { list -> SectionCard { HomeRowsEditor(list) {} } }
+
+        CustomKind.RowLookPreview -> homeRows?.look?.let { RowLookPreview(it) }
+
+        else -> homeRows?.let { editing ->
+            SectionCard {
+                HomeRowsEditor(editing) { id ->
+                    editing.onOpenRow(id)
+                    onOpen(LinkItem(SettingKey.HomeRowsEditor, pageTitle, target = SettingsPageId.HomeRow))
+                }
+            }
+        }
+    }
+}
+
+// The lists Settings pages reorder and switch: Home's rows, the tabs and a title page's sections
+private fun rowListEditors(state: SettingsUiState, viewModel: SettingsViewModel): Map<CustomKind, HomeRowsEditing> {
+    val homeRows = HomeRowsEditing(
+        state.homeRows,
+        viewModel::onMoveHomeRow,
+        viewModel::onShowHomeRow,
+        viewModel::onRenameHomeRow,
+        viewModel::onReorderHomeRows,
+        viewModel::onOpenHomeRow,
+        state.homeRowLook,
+    )
+    val tabs = HomeRowsEditing(
+        state.tabs,
+        viewModel::onMoveTab,
+        viewModel::onShowTab,
+        onRename = { _, _ -> },
+        viewModel::onReorderTabs,
+        onOpenRow = {},
+        look = null,
+    )
+    val itemSections = HomeRowsEditing(
+        state.itemSections,
+        viewModel::onMoveItemSection,
+        viewModel::onShowItemSection,
+        onRename = { _, _ -> },
+        viewModel::onReorderItemSections,
+        onOpenRow = {},
+        look = null,
+    )
+    return mapOf(
+        CustomKind.HomeRowsEditor to homeRows,
+        CustomKind.TabsEditor to tabs,
+        CustomKind.ItemSectionsEditor to itemSections,
+    )
 }

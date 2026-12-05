@@ -21,6 +21,9 @@ interface DevicePreferences {
 
     val appLanguage: Flow<String?>
 
+    /** The theme of the profile opened last, for the launch and "Who's watching?" before a profile is open. Null until one was. */
+    val launchThemeId: Flow<String?>
+
     /** Switching to a different server forgets the last profile, which belonged to the old one. */
     suspend fun setLastServer(serverId: String?)
 
@@ -31,6 +34,8 @@ interface DevicePreferences {
     suspend fun setOfflineMode(value: Boolean)
 
     suspend fun setAppLanguage(tag: String?)
+
+    suspend fun setLaunchThemeId(id: String)
 
     suspend fun addedSubtitles(serverId: String, itemId: String): Set<String>
 

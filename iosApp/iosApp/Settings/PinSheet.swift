@@ -25,7 +25,7 @@ struct PinSheet: View {
 
     var body: some View {
         ZStack {
-            Color(.secondarySystemBackground).ignoresSafeArea()
+            Brand.surface1.ignoresSafeArea()
             VStack(spacing: Space.s4) {
                 header
                 if prompt.forgot {
@@ -183,8 +183,8 @@ struct PinDotsView: View {
         HStack(spacing: Space.s4) {
             ForEach(0..<4, id: \.self) { index in
                 Circle()
-                    .fill(index < filled ? Color.primary : Color.clear)
-                    .overlay(Circle().stroke(Color.primary, lineWidth: 1.5))
+                    .fill(index < filled ? Brand.ink : Color.clear)
+                    .overlay(Circle().stroke(Brand.ink, lineWidth: 1.5))
                     .frame(width: 16, height: 16)
             }
         }

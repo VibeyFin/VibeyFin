@@ -11,7 +11,7 @@ struct ServersView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             if let state = model.state, !state.loading {
                 Group {
                     if state.servers.isEmpty {

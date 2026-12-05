@@ -108,7 +108,7 @@ internal fun SeerrTile(title: SeerrTitle, onOpen: (SeerrTitle) -> Unit, modifier
  * hides it (Seerr is optional). Titles the library has look like the library's own in the discover rows.
  */
 @Composable
-fun SeerrRowSection(row: SeerrRow, margin: Dp, onOpen: (SeerrTitle) -> Unit, onSeeAll: (() -> Unit)?) {
+fun SeerrRowSection(row: SeerrRow, margin: Dp, onOpen: (SeerrTitle) -> Unit, onSeeAll: (() -> Unit)?, widthScale: Float = 1f) {
     Column(verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) { SectionTitle(row.title, maxLines = 1, modifier = Modifier.semantics { heading() }) }
@@ -121,8 +121,8 @@ fun SeerrRowSection(row: SeerrRow, margin: Dp, onOpen: (SeerrTitle) -> Unit, onS
         }
 
         if (row.loading) {
-            SkeletonRow(VibeyFinTokens.Size.posterWidth, margin, Modifier.bleed(margin)) {
-                SeerrPosterTile(Placeholders.seerrTitle, Modifier.width(VibeyFinTokens.Size.posterWidth))
+            SkeletonRow(VibeyFinTokens.Size.posterWidth * widthScale, margin, Modifier.bleed(margin)) {
+                SeerrPosterTile(Placeholders.seerrTitle, Modifier.width(VibeyFinTokens.Size.posterWidth * widthScale))
             }
         } else {
             LazyRow(
@@ -134,7 +134,7 @@ fun SeerrRowSection(row: SeerrRow, margin: Dp, onOpen: (SeerrTitle) -> Unit, onS
                     SeerrTile(
                         title,
                         onOpen,
-                        Modifier.width(VibeyFinTokens.Size.posterWidth),
+                        Modifier.width(VibeyFinTokens.Size.posterWidth * widthScale),
                         meta = if (row.showsDates) Strings.seerrReleaseDay(title.releaseDate) ?: Strings.seerrTitleMeta(title.year, title.type) else null,
                         plainInLibrary = row.kind != null,
                     )

@@ -42,7 +42,7 @@ struct SeerrMarker: View {
                 Image(systemName: Self.symbol(state)).font(.system(size: 10, weight: .semibold))
                 Text(label).font(.caption2.weight(.semibold)).lineLimit(1)
             }
-            .foregroundStyle(state == .failed ? Color(.systemRed) : Color.primary)
+            .foregroundStyle(state == .failed ? Color(.systemRed) : Brand.ink)
             .padding(.leading, 6)
             .padding(.trailing, 8)
             .frame(height: 22)

@@ -8,6 +8,8 @@ import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.OfflineLibrary
 import app.vibeyfin.domain.OfflineMode
+import app.vibeyfin.domain.ProfileSettingDefinitions
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SearchHistory
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrRepository
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -139,6 +142,7 @@ class SearchViewModel(
     private val offlineLibrary: OfflineLibrary,
     private val seerr: SeerrConnection,
     private val seerrRepository: SeerrRepository,
+    private val profileSettings: ProfileSettings,
 ) : ViewModel() {
     private val content = MutableStateFlow(SearchUiState())
     private val failures = MutableStateFlow(SearchFailures())
@@ -146,14 +150,23 @@ class SearchViewModel(
     private var seerrJob: Job? = null
     private val seerrState: StateFlow<SeerrState> = seerr.state
 
+    // The filter a new search starts on: the profile's choice; "Not in library" needs Seerr, so it is never one
+    private val startFilter: StateFlow<SearchFilter> = profileSettings.observe(ProfileSettingDefinitions.SearchStartFilter)
+        .map { name -> SearchFilter.entries.firstOrNull { it.name == name && it != SearchFilter.NotInLibrary } ?: SearchFilter.All }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SearchFilter.All)
+
+    private val keepsHistory: StateFlow<Boolean> = profileSettings.observe(ProfileSettingDefinitions.KeepSearchHistory).map { it != false }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    private val asksSeerr: StateFlow<Boolean> = profileSettings.observe(ProfileSettingDefinitions.SeerrInSearch).map { it != false }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     val uiState: StateFlow<SearchUiState> = combine(
         content,
-        history.entries,
+        combine(history.entries, keepsHistory) { entries, keeps -> if (keeps) entries else emptyList() },
         connection.sessionEnded(),
         offlineMode.isOffline,
-        combine(seerrState, failures, Texts.language) { seerr, failed, _ -> seerr to failed },
-    ) { content, history, exit, offline, (seerr, failed) ->
-        val ready = seerr is SeerrState.Ready && !offline
+        combine(seerrState, failures, asksSeerr, Texts.language) { seerr, failed, asks, _ -> Triple(seerr, failed, asks) },
+    ) { content, history, exit, offline, (seerr, failed, asks) ->
+        val ready = seerr is SeerrState.Ready && !offline && asks
         content.copy(
             history = history,
             exit = exit,
@@ -168,6 +181,10 @@ class SearchViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState(offline = offlineMode.isOffline.value))
 
     init {
+        // Search opens on the profile's start filter; a filter picked after that is kept, also when the field is cleared.
+        viewModelScope.launch {
+            startFilter.collect { filter -> if (content.value.searched.isEmpty() && content.value.query.isBlank()) content.update { it.copy(filter = filter) } }
+        }
         // Going offline, or coming back, answers the same text from the other place.
         viewModelScope.launch {
             offlineMode.isOffline.drop(1).collect {
@@ -205,7 +222,7 @@ class SearchViewModel(
     /** A match was opened: what was typed is worth finding again. */
     fun onResultOpened() {
         val term = content.value.query
-        viewModelScope.launch { history.record(term) }
+        if (keepsHistory.value) viewModelScope.launch { history.record(term) }
     }
 
     /** The keyboard's search key. */
@@ -274,7 +291,7 @@ class SearchViewModel(
     }
 
     private suspend fun searchSeerr(term: String) {
-        if (seerrState.value !is SeerrState.Ready) {
+        if (seerrState.value !is SeerrState.Ready || !asksSeerr.value) {
             content.update { it.copy(seerr = null) }
             failures.update { it.copy(seerr = null) }
             return

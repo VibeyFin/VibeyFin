@@ -285,7 +285,10 @@ download's progress is not playback progress.
 ## Offline
 
 - **Going offline:** said once, as a toast: "You're offline. Showing what you've downloaded." (no network) or "Offline mode is on. Showing what you've downloaded." (the switch in Settings). Android: the system `Toast`. iOS has none: a capsule on `.regularMaterial` above the tab bar for about 3.5 s, announced to VoiceOver, taking no taps. No strip across the page; Settings switches Offline mode off.
-- **Banner:** only "Can't reach the server" with **Use offline**: a strip under the status bar, `surface-3`, title and one line. It stays until the server answers or Use offline is pressed.
+- **Going offline** closes every page that needs the server, in every tab, and opens the offline Home afresh. **Coming back online**
+  reads the page in front again (Home refreshes in place, any other page is opened again). Neither happens under the player: the
+  change waits until it closes.
+- **No banner:** going offline is only ever said with the toast above. There is no strip across the top of the app, and a server that doesn't answer shows nothing; Offline mode is switched on and off under Settings › This device.
 - **Tabs:** Home, Search, Downloads. **Home** has Continue watching, then Movies and Shows rows from the device; a movie or a card plays at once and a show opens Downloads. **Search** searches downloads (All, Movies, Episodes) and a result plays. **Downloads** plays a finished row.
 - Offline nothing opens a page that needs the server; Library is not there.
 
@@ -352,17 +355,23 @@ and `SettingsTablet` are the mockups; rules are in `guardrails.md` (Settings).
 
 ### Root (phone)
 
-A profile card, then groups. Per-profile groups come first and the one device-wide group after them, so
-the scope is clear from position and from the footers.
+A search field, then links only, in groups (issue #16). No setting is changed on the root itself: every row opens a page. A link
+shows a short value only when one value sums up its page.
 
-- **Profile card** (tappable, chevron): opens the Profile page.
-- **Playback**: Quality, Audio and subtitles, Skipping and autoplay. There is no Buffering row here: Buffer ahead lives
-  on Skipping and autoplay.
-- **Home**: Featured title, Genre rows, Show watched titles in rows (a switch, on by default; see **Watched titles in rows**).
-- **Notifications**: opens its page (below).
-- **Kids and PIN** (the group): one row, **Kids profile**, which opens the Kids and PIN page (below). It stays on a kids profile too, since turning kids mode off asks for the PIN on that page.
-- **This device**: Always ask who's watching.
-- **Advanced**: Playback stats overlay, About.
+- **Profile**: the profile card (Profile page, below), **Kids and PIN** (stays on a kids profile too, since turning kids mode off
+  asks for the PIN there).
+- **Watching**: **Player** (Seeking, Autoplay, Speed and resume, Picture and controls, Gestures and screen, Buffering, then Reset
+  player settings), **Audio and subtitles** (languages, when subtitles show, Remember tracks, then **Subtitle style** with its
+  preview), **Streaming quality** (its value: the cap, "Maximum").
+- **Home and look**: **Featured** (its value: how many titles), **Tabs** (drag to reorder, a switch per tab but Home, the start tab), **Title pages** (drag to reorder its sections, a switch each, which ratings show), **Library and search** (posters or list, poster size, Search opens on, keep search history, Seerr results), **Home rows** (the drag-to-reorder list, each row opening its own look page, the genre rows, watched
+  titles), **Theme** (its value: the theme's name).
+- **Notifications** (its value: On or Off) and **Downloads** (mobile data, storage limit, delete files).
+- **Plugins**: **Seerr** (its value: where the profile stands with Seerr).
+- **This device** (Always ask who's watching, Offline mode, Language) and **Advanced** (Playback stats, Reset all settings, About;
+  a kids profile sees About only).
+
+Signed out, the root has This device and Advanced only. Search finds rows on every page and titles each group with the path to
+it ("Player › Seeking"); the rows work in place.
 
 A choice that is not a page of its own (Genre rows and the intervals) is a menu in its row: a `Picker` with
 `.pickerStyle(.menu)` on iOS, a `ChoiceRow` with a `DropdownMenu` on Android. It never opens a sub-page.
@@ -398,7 +407,11 @@ then 4K 40, 1080p 10, 720p 4 and 480p 1.5 Mbps. It is the one choice shown as a 
 their own section, the section title once, the footer (help text) below, and the chosen row is a soft
 `spark-soft` pill with no tick, on both platforms. There is no quality menu in the player.
 
-### Skipping and autoplay
+### Player
+
+A page of links, then **Reset player settings**: **Seeking** (skip lengths, How to seek, auto skip), **Autoplay** (Play the next
+episode, Countdown, Show Up next, Still watching after), **Speed and resume**, **Picture and controls**, **Gestures and screen**
+(swipe, Dim when paused, picture in picture) and **Buffering**. Values and defaults are in `player.md`.
 
 - Skip back 5, 10, 15 or 30 s; Skip forward 10, 15, 30, 45 or 60 s (the values SF Symbols has glyphs for).
 - "Auto skip intros and recaps", off by default (the segment buttons show either way).
@@ -443,11 +456,15 @@ the left, the chosen page on the right.
 
 - The selected root row follows the row the user tapped, not the page that opened.
 - The detail column is capped at about 640 and centred; it never stretches across the screen.
-- Opening Settings selects the first page that has something to set (Quality); the selection survives rotation.
+- Opening Settings selects the first page that has something to set (Streaming quality; This device when signed out); the
+  selection survives rotation.
+- A link inside the right-hand page opens its page in that same pane, with a back button there (and the system back); choosing
+  another row on the left starts afresh. iPad: the detail column's own `NavigationStack`. Android: a trail of opened pages in the
+  pane, saved across rotation. A language list still opens as a sheet over both panes.
 - iPad: `NavigationSplitView`, the root as an inset grouped sidebar list with the system selection, the page in
   the detail column with its own title; the back chevron is in the sidebar only.
 - Android: a plain two-column layout at the existing 600dp breakpoint (not `material3-adaptive`), the selected
-  row in an `spark-soft` pill.
+  row filled edge to edge in `spark-soft` (no pill).
 - At compact width (Split View, a folded device) it collapses to the phone's push navigation.
 
 ## Sign-in

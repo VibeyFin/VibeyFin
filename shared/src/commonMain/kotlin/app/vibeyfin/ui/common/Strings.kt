@@ -2,8 +2,11 @@ package app.vibeyfin.ui.common
 
 import app.vibeyfin.domain.PlayMethod
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.SeekControls
 import app.vibeyfin.domain.SegmentType
 import app.vibeyfin.domain.SubtitleMode
+import app.vibeyfin.domain.UpNextTiming
+import app.vibeyfin.domain.VideoFit
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.RequestState
 import app.vibeyfin.domain.model.SeerrMediaType
@@ -779,10 +782,44 @@ object Strings {
 
     // Settings pages, groups and rows (the data-driven Settings screen)
     val settingsRootTitle: String get() = text("settings_root_title")
-    val settingsProfileCardHelp: String get() = text("settings_profile_card_help")
 
     val settingsGroupHome: String get() = text("settings_group_home")
     val settingsGroupKids: String get() = text("settings_group_kids")
+    val settingsGroupLookAndFeel: String get() = text("settings_group_look_and_feel")
+    val settingsGroupPlugins: String get() = text("settings_group_plugins")
+    val settingsGroupProfile: String get() = text("settings_group_profile")
+    val settingsGroupWatching: String get() = text("settings_group_watching")
+    val settingsGroupHomeAndLook: String get() = text("settings_group_home_and_look")
+    val settingsGroupNotificationsDownloads: String get() = text("settings_group_notifications_downloads")
+    val settingsGroupSystem: String get() = text("settings_group_system")
+    val seekingTitle: String get() = text("seeking_title")
+    val speedAndResumeTitle: String get() = text("speed_and_resume_title")
+    val pictureAndControlsTitle: String get() = text("picture_and_controls_title")
+    val gesturesAndScreenTitle: String get() = text("gestures_and_screen_title")
+
+    /** "On" or "Off", the value a root link shows for a switch that sums up its page. */
+    fun onOff(on: Boolean): String = if (on) text("settings_value_on") else text("settings_value_off")
+
+    val themeTitle: String get() = text("theme_title")
+    val themePageHelp: String get() = text("theme_page_help")
+    val themeContrastFooter: String get() = text("theme_contrast_footer")
+
+    /** A theme's name in the picker; an id the app does not know is named as the default theme. */
+    fun themeName(id: String): String = when (id) {
+        "cinematic" -> text("theme_cinematic")
+        "midnight" -> text("theme_midnight")
+        "crimson" -> text("theme_crimson")
+        "dusk" -> text("theme_dusk")
+        "forest" -> text("theme_forest")
+        "rose" -> text("theme_rose")
+        "ocean" -> text("theme_ocean")
+        "gold" -> text("theme_gold")
+        "lavender" -> text("theme_lavender")
+        "citrus" -> text("theme_citrus")
+        "sunset" -> text("theme_sunset")
+        else -> text("theme_vibeyfin")
+    }
+
     val settingsGroupDevice: String get() = text("settings_group_device")
     val settingsGroupAdvanced: String get() = text("settings_group_advanced")
     val settingsGroupDeveloper: String get() = text("settings_group_developer")
@@ -840,6 +877,208 @@ object Strings {
 
     fun skipSecondsShort(seconds: Int): String = text("skip_seconds_short", "seconds" to seconds)
 
+    // Home settings
+    val featuredTitle: String get() = text("featured_title")
+    val heroSourceTitle: String get() = text("hero_source_title")
+
+    /** Where the hero picks from, one of [ProfileSettings.HERO_SOURCE_CHOICES]. */
+    fun heroSourceLabel(source: Int): String = when (source) {
+        ProfileSettings.HERO_FROM_NEW -> text("hero_source_new")
+        ProfileSettings.HERO_FROM_MY_LIST -> text("hero_source_my_list")
+        ProfileSettings.HERO_FROM_UNWATCHED -> text("hero_source_unwatched")
+        else -> text("hero_source_new_and_my_list")
+    }
+
+    val heroHeightTitle: String get() = text("hero_height_title")
+
+    /** A hero height, one of [ProfileSettings.HERO_HEIGHT_CHOICES]. */
+    fun heroHeightLabel(height: Int): String = when (height) {
+        ProfileSettings.HERO_SHORT -> text("hero_height_short")
+        ProfileSettings.HERO_TALL -> text("hero_height_tall")
+        else -> text("hero_height_standard")
+    }
+
+    val heroPaceTitle: String get() = text("hero_pace_title")
+
+    /** How long a hero page shows: "Never" for 0, else "8 s". */
+    fun heroPaceLabel(seconds: Int): String = if (seconds == 0) text("hero_pace_never") else skipSecondsShort(seconds)
+
+    val homeGenreRowsChosen: String get() = text("home_genre_rows_chosen")
+    val chooseGenresTitle: String get() = text("choose_genres_title")
+    val chooseGenresFooter: String get() = text("choose_genres_footer")
+    val chooseGenresLoading: String get() = text("choose_genres_loading")
+
+    /** "3 genres", the summary of the genres chosen for Home. */
+    fun chooseGenresSummary(count: Int): String = plural("choose_genres_summary", count)
+
+    val homeRowsTitle: String get() = text("home_rows_title")
+
+    /** Home's note when the profile hid every row, with where to show them again. */
+    val homeRowsHidden: String get() = text("home_rows_hidden", "settings" to settings, "group" to settingsGroupHomeAndLook, "page" to homeRowsTitle)
+    val homeRowsFooter: String get() = text("home_rows_footer")
+    val homeRowsRequests: String get() = text("home_rows_requests")
+    val homeRowsGenres: String get() = text("home_rows_genres")
+    val homeRowsMoveUp: String get() = text("home_rows_move_up")
+    val homeRowsMoveDown: String get() = text("home_rows_move_down")
+    val homeRowsRename: String get() = text("home_rows_rename")
+    val homeRowsResetName: String get() = text("home_rows_reset_name")
+    val homeRowsRenameTitle: String get() = text("home_rows_rename_title")
+    val homeRowsRenameSave: String get() = text("home_rows_rename_save")
+    val homeRowsReset: String get() = text("home_rows_reset")
+    val tabsTitle: String get() = text("tabs_title")
+    val newTitlesCheck: String get() = text("new_titles_check")
+    val newTitlesCheckFooter: String get() = text("new_titles_check_footer")
+
+    /** "Every hour", "Every 4 hours": how often the device looks for new titles. */
+    fun newTitlesCheckEvery(hours: Int): String = if (hours == 1) text("new_titles_check_every_hour") else plural("new_titles_check_every", hours)
+
+    val itemPageTitle: String get() = text("item_page_title")
+    val itemPageSectionsFooter: String get() = text("item_page_sections_footer")
+    val itemSectionEpisodes: String get() = text("item_section_episodes")
+    val itemSectionCast: String get() = text("item_section_cast")
+    val itemSectionExtras: String get() = text("item_section_extras")
+    val itemSectionCollections: String get() = text("item_section_collections")
+    val itemSectionMoreLikeThis: String get() = text("item_section_more_like_this")
+    val itemSectionTechnical: String get() = text("item_section_technical")
+    val itemRatings: String get() = text("item_ratings")
+    val showCommunityRating: String get() = text("show_community_rating")
+    val showCriticRating: String get() = text("show_critic_rating")
+    val showAgeRating: String get() = text("show_age_rating")
+    val itemPageReset: String get() = text("item_page_reset")
+
+    /** "Critics 87%", a title's critics' score. */
+    fun criticScore(percent: Int): String = text("critic_score", "percent" to Formats.current.integer(percent.toLong()))
+
+    val librarySearchTitle: String get() = text("library_search_title")
+    val librarySection: String get() = text("library_section")
+    val libraryView: String get() = text("library_view")
+    val libraryViewPosters: String get() = text("library_view_posters")
+    val libraryViewList: String get() = text("library_view_list")
+    val libraryGrid: String get() = text("library_grid")
+    val searchStart: String get() = text("search_start")
+    val keepSearchHistory: String get() = text("keep_search_history")
+    val keepSearchHistoryHelp: String get() = text("keep_search_history_help")
+    val seerrInSearch: String get() = text("seerr_in_search")
+    val seerrInSearchHelp: String get() = text("seerr_in_search_help")
+    val tabsFooter: String get() = text("tabs_footer")
+    val startTab: String get() = text("start_tab")
+    val tabsReset: String get() = text("tabs_reset")
+    val homeRowArtwork: String get() = text("home_row_artwork")
+    val homeRowArtworkPoster: String get() = text("home_row_artwork_poster")
+    val homeRowArtworkLandscape: String get() = text("home_row_artwork_landscape")
+    val homeRowArtworkThumb: String get() = text("home_row_artwork_thumb")
+    val homeRowArtworkFooter: String get() = text("home_row_artwork_footer")
+    val homeRowCardSize: String get() = text("home_row_card_size")
+    val homeRowSizeSmall: String get() = text("home_row_size_small")
+    val homeRowSizeMedium: String get() = text("home_row_size_medium")
+    val homeRowSizeLarge: String get() = text("home_row_size_large")
+    val homeRowCount: String get() = text("home_row_count")
+    val homeRowGrid: String get() = text("home_row_grid")
+    val homeRowGridCompact: String get() = text("home_row_grid_compact")
+    val homeRowGridStandard: String get() = text("home_row_grid_standard")
+    val homeRowGridLarge: String get() = text("home_row_grid_large")
+    val homeRowOnCards: String get() = text("home_row_on_cards")
+    val homeRowTitles: String get() = text("home_row_titles")
+    val homeRowProgress: String get() = text("home_row_progress")
+    val homeRowWatched: String get() = text("home_row_watched")
+    val homeRowDownloaded: String get() = text("home_row_downloaded")
+    val homeRowRating: String get() = text("home_row_rating")
+    val homeRowReset: String get() = text("home_row_reset")
+    val homeRowPreview: String get() = text("home_row_preview")
+
+    /** What a screen reader says for a Home row's menu button: "More for My List". */
+    fun homeRowsActions(row: String): String = text("home_rows_actions", "row" to row)
+
+    // Settings search and reset
+    val settingsSearchPrompt: String get() = text("settings_search_prompt")
+
+    /** What the Settings search shows when nothing matches [query]. */
+    fun settingsSearchNone(query: String): String = text("settings_search_none", "query" to query)
+
+    val resetPlayer: String get() = text("reset_player")
+    val autoCleanWatchedTitle: String get() = text("auto_clean_watched_title")
+    val autoCleanWatchedHelp: String get() = text("auto_clean_watched_help")
+
+    /** "Reset Featured": the reset at the end of a page, named after it. */
+    fun resetNamed(page: String): String = text("reset_named", "name" to page)
+
+    val resetPlayerFooter: String get() = text("reset_player_footer")
+    val resetAll: String get() = text("reset_all")
+    val resetAllHelp: String get() = text("reset_all_help")
+    val resetAllConfirmTitle: String get() = text("reset_all_confirm_title")
+    val resetAllConfirmMessage: String get() = text("reset_all_confirm_message")
+    val resetAllConfirmAction: String get() = text("reset_all_confirm_action")
+
+    // Player settings
+    val seekControlsTitle: String get() = text("seek_controls_title")
+    val seekControlsHelp: String get() = text("seek_controls_help")
+
+    fun seekControlsLabel(value: SeekControls): String = when (value) {
+        SeekControls.ButtonsAndDoubleTap -> text("seek_controls_both")
+        SeekControls.ButtonsOnly -> text("seek_controls_buttons")
+        SeekControls.DoubleTapOnly -> text("seek_controls_double_tap")
+        SeekControls.ScrubberOnly -> text("seek_controls_none")
+    }
+
+    val autoplayNextTitle: String get() = text("autoplay_next_title")
+    val autoplayNextHelp: String get() = text("autoplay_next_help")
+    val upNextCountdownTitle: String get() = text("up_next_countdown_title")
+    val upNextTimingTitle: String get() = text("up_next_timing_title")
+    val upNextTimingHelp: String get() = text("up_next_timing_help")
+
+    fun upNextTimingLabel(value: UpNextTiming): String = when (value) {
+        UpNextTiming.AtCredits -> text("up_next_timing_credits")
+        UpNextTiming.AtEnd -> text("up_next_timing_end")
+    }
+
+    val defaultSpeedTitle: String get() = text("default_speed_title")
+    val offeredSpeedsTitle: String get() = text("offered_speeds_title")
+    val offeredSpeedsFooter: String get() = text("offered_speeds_footer")
+    val offeredSpeedAlways: String get() = text("offered_speed_always")
+
+    /** "6 speeds", the summary of the speeds the menu offers. */
+    fun offeredSpeedsSummary(count: Int): String = plural("offered_speeds_summary", count)
+
+    val resumeRewindTitle: String get() = text("resume_rewind_title")
+
+    /** How far back resuming starts: "Where you stopped" for 0, else "10 s earlier". */
+    fun resumeRewindLabel(seconds: Int): String = if (seconds == 0) text("resume_rewind_none") else text("resume_rewind_seconds", "seconds" to seconds)
+
+    val videoFitTitle: String get() = text("video_fit_title")
+    val videoFitHelp: String get() = text("video_fit_help")
+
+    fun videoFitLabel(value: VideoFit): String = when (value) {
+        VideoFit.Fit -> text("video_fit_fit")
+        VideoFit.Fill -> text("video_fit_fill")
+        VideoFit.Zoom -> text("video_fit_zoom")
+    }
+
+    val controlsGroup: String get() = text("controls_group")
+    val controlsHideTitle: String get() = text("controls_hide_title")
+    val timeDisplayTitle: String get() = text("time_display_title")
+
+    /** What the time on the scrubber's right shows. */
+    fun timeDisplayLabel(total: Boolean): String = if (total) text("time_display_total") else text("time_display_left")
+
+    val scrubPreviewsTitle: String get() = text("scrub_previews_title")
+    val scrubPreviewsHelp: String get() = text("scrub_previews_help")
+
+    /** The time at the scrubber's right end: the total length, or the time left ("−42:10"). */
+    fun scrubberEndTime(positionMs: Long, durationMs: Long, showTotal: Boolean): String = if (showTotal) clock(durationMs) else timeLeft(positionMs, durationMs)
+
+    val subtitleColorGreen: String get() = text("subtitle_color_green")
+    val subtitleColorPink: String get() = text("subtitle_color_pink")
+    val subtitleBackgroundOutline: String get() = text("subtitle_background_outline")
+    val subtitleOpacityTitle: String get() = text("subtitle_opacity_title")
+    val subtitleBoldTitle: String get() = text("subtitle_bold_title")
+    val subtitlePositionTitle: String get() = text("subtitle_position_title")
+    val subtitlePositionBottom: String get() = text("subtitle_position_bottom")
+    val subtitlePositionRaised: String get() = text("subtitle_position_raised")
+    val subtitlePositionHigh: String get() = text("subtitle_position_high")
+
+    /** "75%", in the current language's way. */
+    fun percentValue(percent: Int): String = text("percent_value", "percent" to Formats.current.integer(percent.toLong()))
+
     /** The root's one-line summary of the skipping page: "10 s · 10 s · Still watching after 3". */
     fun skippingSummary(back: Int, forward: Int, stillWatching: Int): String = "${skipSecondsShort(back)} · ${skipSecondsShort(forward)} · " +
         if (stillWatching == 0) text("skipping_summary_still_watching_off") else text("skipping_summary_still_watching_after", "count" to stillWatching)
@@ -888,7 +1127,6 @@ object Strings {
     fun subtitleResultDescription(name: String, details: String, isMatch: Boolean, added: Boolean): String = listOfNotNull(name, details, if (isMatch) text("subtitle_result_description_matches") else null, if (added) text("subtitle_result_description_already_added") else null).joinToString(", ")
 
     val noLanguageMatches: String get() = text("no_language_matches")
-    val languagesDefaultsSummary: String get() = text("languages_defaults_summary")
 
     /** The label of one subtitle mode. */
     fun subtitleModeLabel(mode: SubtitleMode): String = when (mode) {
@@ -906,18 +1144,6 @@ object Strings {
         SubtitleMode.OnlyForced -> text("subtitle_mode_footer_only_forced")
         SubtitleMode.Smart -> text("subtitle_mode_footer_smart")
         SubtitleMode.None -> text("subtitle_mode_footer_none")
-    }
-
-    fun languagesSummary(audio: String?, subtitles: String?, mode: SubtitleMode): String {
-        if (audio == null && subtitles == null && mode == SubtitleMode.Default) return languagesDefaultsSummary
-        val subs = when (mode) {
-            SubtitleMode.Default -> subtitles?.let { text("languages_summary_named_subs_default", "name" to it) } ?: text("languages_summary_any_subs_default")
-            SubtitleMode.Always -> subtitles?.let { text("languages_summary_named_subs_always", "name" to it) } ?: text("languages_summary_any_subs_always")
-            SubtitleMode.OnlyForced -> subtitles?.let { text("languages_summary_named_subs_only_forced", "name" to it) } ?: text("languages_summary_any_subs_only_forced")
-            SubtitleMode.Smart -> subtitles?.let { text("languages_summary_named_subs_smart", "name" to it) } ?: text("languages_summary_any_subs_smart")
-            SubtitleMode.None -> text("languages_summary_subs_none")
-        }
-        return "${audio ?: anyLanguage} · $subs"
     }
 
     // Subtitle style, on the Audio and subtitles page
@@ -1119,10 +1345,6 @@ object Strings {
 
     /** The toast when Offline mode is switched on. */
     val offlineModeToast: String get() = text("offline_mode_toast")
-    val goOnline: String get() = text("go_online")
-    val serverUnreachableBannerTitle: String get() = text("server_unreachable_banner_title")
-    val useOffline: String get() = text("use_offline")
-    val serverUnreachableBannerHelp: String get() = text("server_unreachable_banner_help")
     val offlineModeTitle: String get() = text("offline_mode_title")
     val offlineModeHelp: String get() = text("offline_mode_help")
     val offlineSearchHint: String get() = text("offline_search_hint")
@@ -1219,9 +1441,7 @@ object Strings {
     fun storageLimitGb(gb: Int): String = text("storage_limit_gb", "gigabytes" to gb)
 
     // Seerr: connecting it in Settings. Errors are in SeerrMessages.
-    val requestsSection: String get() = text("requests_section")
     val seerr: String get() = text("seerr")
-    val seerrRowHelp: String get() = text("seerr_row_help")
     val seerrNotSetUp: String get() = text("seerr_not_set_up")
     val seerrConnected: String get() = text("seerr_connected")
     val seerrOff: String get() = text("seerr_off")

@@ -28,14 +28,11 @@ class SettingsMappingTest {
 
         assertEquals(
             listOf(
-                null,
-                Strings.playbackSection,
-                Strings.settingsGroupHome,
-                Strings.notificationsTitle,
-                Strings.settingsGroupKids,
-                Strings.settingsGroupDevice,
-                Strings.tabDownloads,
-                Strings.settingsGroupAdvanced,
+                Strings.settingsGroupProfile,
+                Strings.settingsGroupWatching,
+                Strings.settingsGroupHomeAndLook,
+                Strings.settingsGroupNotificationsDownloads,
+                Strings.settingsGroupSystem,
             ),
             root.sections.map { it.title },
         )
@@ -54,10 +51,10 @@ class SettingsMappingTest {
     }
 
     @Test
-    fun `without a profile the profile links are hidden`() {
+    fun `without a profile only the device's page is linked`() {
         val root = settingsPages(SettingsValues(hasProfile = false)).getValue(SettingsPageId.Root).drawn { true }
 
-        assertTrue(links(root).isEmpty())
+        assertEquals(listOf(SettingsPageId.ThisDevice), links(root))
     }
 
     @Test
@@ -72,22 +69,10 @@ class SettingsMappingTest {
 
     @Test
     fun `developer flags with one key get distinct row ids`() {
-        val first = ToggleItem(SettingKey.DevFlag, "One", checked = false, devFlagId = "one")
-        val second = ToggleItem(SettingKey.DevFlag, "Two", checked = false, devFlagId = "two")
+        val first = ToggleItem(SettingKey.DevFlag, "One", checked = false, code = "one")
+        val second = ToggleItem(SettingKey.DevFlag, "Two", checked = false, code = "two")
 
         assertNotEquals(rowId(SettingsPageId.Root, first), rowId(SettingsPageId.Root, second))
-    }
-
-    @Test
-    fun `a developer flag switch reports to the flag handler and any other to the toggle handler`() {
-        val reported = mutableListOf<String>()
-        val onToggle: (SettingKey, Boolean) -> Unit = { key, value -> reported += "toggle ${key.name} $value" }
-        val onDevFlag: (String, Boolean) -> Unit = { id, value -> reported += "flag $id $value" }
-
-        ToggleItem(SettingKey.DevFlag, "Show skeletons", checked = false, devFlagId = "show_skeletons").report(true, onToggle, onDevFlag)
-        ToggleItem(SettingKey.Notifications, "Notifications", checked = true).report(false, onToggle, onDevFlag)
-
-        assertEquals(listOf("flag show_skeletons true", "toggle Notifications false"), reported)
     }
 
     @Test
@@ -100,7 +85,7 @@ class SettingsMappingTest {
 
     @Test
     fun `the subtitle preview follows the page's own rows`() {
-        val page = settingsPages(SettingsValues(hasProfile = true, captionsFollowSystem = false, subtitleSize = 3, subtitleBackground = 2)).getValue(SettingsPageId.AudioSubtitles)
+        val page = settingsPages(SettingsValues(hasProfile = true, captionsFollowSystem = false, subtitleSize = 3, subtitleBackground = 2)).getValue(SettingsPageId.SubtitleStyle)
         val style = page.subtitlePreviewStyle()
 
         assertEquals(false, style.followSystem)
@@ -133,7 +118,7 @@ class SettingsMappingTest {
 
     @Test
     fun `the subtitle preview is a section of its own above the toggle`() {
-        val page = pages.getValue(SettingsPageId.AudioSubtitles).visibleOnly()
+        val page = pages.getValue(SettingsPageId.SubtitleStyle).visibleOnly()
         val preview = page.sections.indexOfFirst { s -> s.items.any { it.key == SettingKey.SubtitlePreview } }
 
         assertEquals(listOf(SettingKey.SubtitlePreview), page.sections[preview].items.map { it.key })

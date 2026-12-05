@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -90,13 +91,16 @@ import app.vibeyfin.ui.downloads.label
 import app.vibeyfin.ui.home.CategoryKind
 import app.vibeyfin.ui.home.ContinueRow
 import app.vibeyfin.ui.home.HeroNav
+import app.vibeyfin.ui.home.HomeBlock
 import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.home.HomeUiState
 import app.vibeyfin.ui.home.HomeViewModel
 import app.vibeyfin.ui.home.SeeAll
+import app.vibeyfin.ui.home.scale
 import app.vibeyfin.ui.seerr.SeerrHomeUiState
 import app.vibeyfin.ui.seerr.SeerrHomeViewModel
 import app.vibeyfin.ui.seerr.SeerrListKind
+import app.vibeyfin.ui.seerr.SeerrRow
 import org.koin.androidx.compose.koinViewModel
 import app.vibeyfin.ui.home.ContinueCard as ContinueCardState
 
@@ -112,6 +116,8 @@ fun HomeRoute(
     onOpenSeerr: (SeerrTitle) -> Unit = {},
     onSeerrSeeAll: (SeerrListKind) -> Unit = {},
     onMyRequests: () -> Unit = {},
+    // A row's See all, with how much wider than usual its grid's posters are
+    onSeeAll: (SeeAll, Float) -> Unit = { _, _ -> },
     viewModel: HomeViewModel = koinViewModel(),
     seerrModel: SeerrHomeViewModel = koinViewModel(),
 ) {
@@ -170,13 +176,7 @@ fun HomeRoute(
         onMyRequests = onMyRequests,
         onRetryContinue = viewModel::onRetryContinue,
         onRetryRow = viewModel::onRetryRow,
-        onSeeAll = { target ->
-            when (target) {
-                is SeeAll.Library -> onOpen(target.library)
-                is SeeAll.Genre -> onOpenList(target.filter)
-                SeeAll.MyList -> onOpenList(HomeFilter.MyList)
-            }
-        },
+        onSeeAll = onSeeAll,
         onCategory = viewModel::onCategory,
         onPickOption = viewModel::onPickOption,
         onDismissSheet = viewModel::onDismissSheet,
@@ -204,7 +204,7 @@ fun HomeScreen(
     onRefresh: () -> Unit,
     onRetryContinue: () -> Unit,
     onRetryRow: (String) -> Unit,
-    onSeeAll: (SeeAll) -> Unit,
+    onSeeAll: (SeeAll, Float) -> Unit,
     onCategory: (CategoryKind) -> Unit,
     onPickOption: (String) -> Unit,
     onDismissSheet: () -> Unit,
@@ -364,7 +364,7 @@ private fun Content(
     onRefresh: () -> Unit,
     onRetryContinue: () -> Unit,
     onRetryRow: (String) -> Unit,
-    onSeeAll: (SeeAll) -> Unit,
+    onSeeAll: (SeeAll, Float) -> Unit,
     seerr: SeerrHomeUiState,
     onOpenSeerr: (SeerrTitle) -> Unit,
     onSeerrSeeAll: (SeerrListKind) -> Unit,
@@ -404,40 +404,67 @@ private fun Content(
                         val heroes = state.heroes
 
                         if (ids.isEmpty() || heroes.isEmpty()) {
-                            HomeHeroPlaceholder(wideHero, dots = state.heroSlots >= 2)
+                            HomeHeroPlaceholder(wideHero, dots = state.heroSlots >= 2, heroHeight = state.heroHeight)
                         } else {
-                            HomeHeroCarousel(heroes, wideHero, onHeroPlay, onDetails, onHeroMyList)
+                            HomeHeroCarousel(heroes, wideHero, onHeroPlay, onDetails, onHeroMyList, state.heroHeight, state.heroAdvanceMillis)
                         }
                     }
                 }
             }
 
-            fullWidth(key = "continue") { ContinueWatching(state.continueRow, margin, onPlay, onDetails, onLongPress, onRetryContinue) }
+            // Everything under the hero, in the order the profile arranged it, hidden rows left out
+            state.layout.forEach { block ->
+                when (block) {
+                    is HomeBlock.ContinueWatching -> fullWidth(key = "continue") {
+                        ContinueWatching(state.continueRow, margin, onPlay, onDetails, onLongPress, onRetryContinue, title = block.title, widthScale = block.look.size.scale)
+                    }
 
-            // The profile's own Seerr news sits with resume, above discovery
-            seerr.requests?.let { row -> fullWidth(key = "seerr-requests", contentType = SEERR_ROW) { SeerrRowSection(row, margin, onOpenSeerr, onSeeAll = onMyRequests) } }
+                    is HomeBlock.Requests -> seerr.requests?.let { row ->
+                        fullWidth(key = "seerr-requests", contentType = SEERR_ROW) {
+                            SeerrRowSection(row, margin, onOpenSeerr, onSeeAll = onMyRequests, widthScale = block.look.size.scale)
+                        }
+                    }
 
-            if (state.loadingLibraries && state.rows.isEmpty()) {
-                repeat(PLACEHOLDER_ROWS) { index ->
-                    fullWidth(key = "placeholder-$index", contentType = PLACEHOLDER_ROW) { RowPlaceholder(margin) }
+                    HomeBlock.Placeholder -> repeat(PLACEHOLDER_ROWS) { index ->
+                        fullWidth(key = "placeholder-$index", contentType = PLACEHOLDER_ROW) { RowPlaceholder(margin) }
+                    }
+
+                    is HomeBlock.Row -> fullWidth(key = block.row.id, contentType = MEDIA_ROW) {
+                        MediaRowSection(
+                            block.row,
+                            margin,
+                            onOpen,
+                            onSeeAll = { onSeeAll(it, block.row.look.grid.scale) },
+                            onRetry = { onRetryRow(block.row.id) },
+                            downloadedIds = state.downloadedIds,
+                        )
+                    }
+
+                    is HomeBlock.Discover -> seerrDiscover(seerr, block, margin, onOpenSeerr, onSeerrSeeAll)
                 }
             }
 
-            // The library's rows, then Seerr's discover rows, then the genres
-            state.rows.forEachIndexed { index, row ->
-                if (index == state.firstGenreRow) seerrDiscover(seerr, margin, onOpenSeerr, onSeerrSeeAll)
-                fullWidth(key = row.id, contentType = MEDIA_ROW) { MediaRowSection(row, margin, onOpen, onSeeAll, onRetry = { onRetryRow(row.id) }) }
-            }
-            if (state.firstGenreRow >= state.rows.size) seerrDiscover(seerr, margin, onOpenSeerr, onSeerrSeeAll)
+            if (state.rowsHidden) fullWidth(key = "rows-hidden") { RowsHiddenNote(margin) }
         }
     }
 }
 
-private fun LazyGridScope.seerrDiscover(seerr: SeerrHomeUiState, margin: Dp, onOpen: (SeerrTitle) -> Unit, onSeeAll: (SeerrListKind) -> Unit) {
-    seerr.discover.forEach { row ->
-        val kind = row.kind ?: return@forEach
+@Composable
+private fun RowsHiddenNote(margin: Dp) {
+    Text(
+        Strings.homeRowsHidden,
+        style = MaterialTheme.typography.bodyMedium,
+        color = VibeyFinTokens.Colors.inkMuted,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = margin, vertical = VibeyFinTokens.Space.s6),
+    )
+}
 
-        fullWidth(key = "seerr-${kind.name}", contentType = SEERR_ROW) { SeerrRowSection(row, margin, onOpen, onSeeAll = { onSeeAll(kind) }) }
+private fun LazyGridScope.seerrDiscover(seerr: SeerrHomeUiState, block: HomeBlock.Discover, margin: Dp, onOpen: (SeerrTitle) -> Unit, onSeeAll: (SeerrListKind) -> Unit) {
+    val row: SeerrRow = seerr.discover.firstOrNull { it.kind == block.kind } ?: return
+
+    fullWidth(key = "seerr-${block.kind.name}", contentType = SEERR_ROW) {
+        SeerrRowSection(row, margin, onOpen, onSeeAll = { onSeeAll(block.kind) }, widthScale = block.look.size.scale)
     }
 }
 
@@ -458,12 +485,14 @@ internal fun ContinueWatching(
     onDetails: (String) -> Unit,
     onLongPress: (ContinueCardState) -> Unit,
     onRetry: () -> Unit,
+    title: String = Strings.continueWatching,
+    widthScale: Float = 1f,
 ) {
     // Nothing to show (it came back empty): no title and no gap, like any other row
     if (!row.isVisible) return
 
     Column(Modifier.padding(bottom = VibeyFinTokens.Space.s2), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
-        SectionTitle(Strings.continueWatching)
+        SectionTitle(title)
 
         val phase = if (row.loading) {
             RowPhase.Loading
@@ -475,8 +504,8 @@ internal fun ContinueWatching(
 
         Crossfade(targetState = phase, animationSpec = tween(ROW_FADE_MS), modifier = Modifier.animateContentSize(tween(ROW_FADE_MS))) { shown ->
             when (shown) {
-                RowPhase.Loading -> SkeletonRow(VibeyFinTokens.Size.thumbWidth, margin, Modifier.bleed(margin)) {
-                    ContinueCard(Placeholders.continueCard, onPlay = {}, onDetails = {}, onLongClick = {})
+                RowPhase.Loading -> SkeletonRow(VibeyFinTokens.Size.thumbWidth * widthScale, margin, Modifier.bleed(margin)) {
+                    ContinueCard(Placeholders.continueCard, onPlay = {}, onDetails = {}, onLongClick = {}, widthScale = widthScale)
                 }
 
                 RowPhase.Failed -> LoadError(row.message ?: "", onRetry)
@@ -493,7 +522,9 @@ internal fun ContinueWatching(
                         contentPadding = PaddingValues(horizontal = margin),
                         horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
                     ) {
-                        items(row.cards.distinctBy { it.id }, key = { it.id }) { card -> ContinueCard(card, onPlay = { onPlay(card.id) }, onDetails = { onDetails(card.id) }, onLongClick = { onLongPress(card) }) }
+                        items(row.cards.distinctBy { it.id }, key = { it.id }) { card ->
+                            ContinueCard(card, onPlay = { onPlay(card.id) }, onDetails = { onDetails(card.id) }, onLongClick = { onLongPress(card) }, widthScale = widthScale)
+                        }
                     }
                 }
             }

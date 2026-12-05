@@ -11,6 +11,8 @@ struct PlayerProgressBar: View {
     let onScrub: (TimeInterval) -> Void
     let onCommit: (TimeInterval) -> Void
     let trickplay: TrickplayTiles?
+    /// The right-hand time is the total length, not the time left.
+    var showsTotal: Bool = false
 
     private var shownPosition: TimeInterval { scrubPosition ?? clock.position }
 
@@ -28,9 +30,10 @@ struct PlayerProgressBar: View {
                 Text(Strings.shared.clock(milliseconds: PlayerTime.milliseconds(shownPosition)))
                 Spacer()
                 if duration > 0 {
-                    Text(Strings.shared.timeLeft(
+                    Text(Strings.shared.scrubberEndTime(
                         positionMs: PlayerTime.milliseconds(shownPosition),
-                        durationMs: PlayerTime.milliseconds(duration)
+                        durationMs: PlayerTime.milliseconds(duration),
+                        showTotal: showsTotal
                     ))
                 }
             }

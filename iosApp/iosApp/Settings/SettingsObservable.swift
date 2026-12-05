@@ -11,6 +11,11 @@ final class SettingsObservable: ObservableObject {
     /// "Who's watching?" opens on this server.
     private(set) var lastServerId = ""
 
+    /// Where to go once the session ends from Settings (Switch profile, a confirmed Sign out). Called once, from the state itself and
+    /// not from a view: the page that asked is pushed over the root, and a view a navigation stack keeps underneath may not be updated.
+    var onSessionEnded: ((HomeExit) -> Void)?
+    private var sessionEnded = false
+
     private let model = SettingsModel()
     private var started = false
 
@@ -22,7 +27,14 @@ final class SettingsObservable: ObservableObject {
             if !state.serverId.isEmpty { self?.lastServerId = state.serverId }
             self?.state = state
             self?.followNotifications(state)
+            self?.endSessionIfDisconnected(state)
         }
+    }
+
+    private func endSessionIfDisconnected(_ state: SettingsUiState) {
+        guard state.disconnected, !sessionEnded, let onSessionEnded else { return }
+        sessionEnded = true
+        onSessionEnded(lastServerId.isEmpty ? HomeExitServers.shared : HomeExitWhoIsWatching(serverId: lastServerId))
     }
 
     /// Whether the Notifications toggle was on in the last state; nil before the first.
@@ -78,15 +90,63 @@ final class SettingsObservable: ObservableObject {
         return rootLinks().first { $0.target == first }?.key
     }
 
+    /// A switch row: one per option (a speed) goes by its code, the rest by their key.
     func toggle(_ item: ToggleItem, _ value: Bool) {
-        switch SettingsToggleRoute.of(devFlagId: item.devFlagId) {
-        case .devFlag(let id): model.onDevFlag(id: id, value: value)
-        case .setting: model.onToggle(key: item.key, value: value)
-        }
+        model.onSwitch(item: item, value: value)
+    }
+
+    func moveHomeRow(_ id: String, _ direction: MoveDirection) {
+        model.onMoveHomeRow(id: id, direction: direction)
+    }
+
+    func reorderHomeRows(_ ids: [String]) {
+        model.onReorderHomeRows(ids: ids)
+    }
+
+    func showHomeRow(_ id: String, _ shown: Bool) {
+        model.onShowHomeRow(id: id, shown: shown)
+    }
+
+    func renameHomeRow(_ id: String, _ name: String) {
+        model.onRenameHomeRow(id: id, name: name)
+    }
+
+    func openHomeRow(_ id: String) {
+        model.onOpenHomeRow(id: id)
+    }
+
+    func moveTab(_ id: String, _ direction: MoveDirection) {
+        model.onMoveTab(id: id, direction: direction)
+    }
+
+    func showTab(_ id: String, _ shown: Bool) {
+        model.onShowTab(id: id, shown: shown)
+    }
+
+    func reorderTabs(_ ids: [String]) {
+        model.onReorderTabs(ids: ids)
+    }
+
+    func moveItemSection(_ id: String, _ direction: MoveDirection) {
+        model.onMoveItemSection(id: id, direction: direction)
+    }
+
+    func showItemSection(_ id: String, _ shown: Bool) {
+        model.onShowItemSection(id: id, shown: shown)
+    }
+
+    func reorderItemSections(_ ids: [String]) {
+        model.onReorderItemSections(ids: ids)
+    }
+
+    func rowId(_ item: SettingItem) -> String {
+        model.rowId(item: item)
     }
 
     func choose(_ key: SettingKey, _ value: Int32) {
         model.onChoose(key: key, value: value)
+        // A new interval is scheduled at once; the setting is saved first, so read it a moment later.
+        if key == SettingKey.newtitlescheck { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NewTitlesScheduler.refresh() } }
     }
 
     func chooseLanguage(_ key: SettingKey, _ code: String) {
@@ -134,6 +194,14 @@ final class SettingsObservable: ObservableObject {
 
     func dismissPurgeDownloads() {
         model.onDismissPurgeDownloads()
+    }
+
+    func confirmResetAll() {
+        model.onConfirmResetAll()
+    }
+
+    func dismissResetAll() {
+        model.onDismissResetAll()
     }
 
     deinit {

@@ -33,13 +33,13 @@ class WatchRepository(private val connection: ConnectionManager, private val cha
      * can't be had the row has the other, and only when both fail does the row fail. A show whose episode the user removed is left
      * out of Next Up until Next Up names another of its episodes.
      */
-    suspend fun continueWatching(): ApiResult<List<MediaItem>> = call { api, userId ->
+    suspend fun continueWatching(limit: Int = ROW_LIMIT): ApiResult<List<MediaItem>> = call { api, userId ->
         val serverId = serverId() ?: return@call ApiResult.Failure(ApiError.Unauthorized)
         val dismissed = accounts.dismissedNextUp(serverId, userId).associate { it.seriesId to it.episodeId }
         coroutineScope {
-            val resume = async { api.resumeItems(userId, ROW_LIMIT) }
+            val resume = async { api.resumeItems(userId, limit) }
             // Hidden shows would otherwise use up places in the row.
-            val next = async { api.nextUp(userId, ROW_LIMIT + dismissed.size) }
+            val next = async { api.nextUp(userId, limit + dismissed.size) }
             val resumeItems = resume.await().toItems(api)
             val nextAnswer = next.await().toItems(api)
             if (nextAnswer is ApiResult.Success) {

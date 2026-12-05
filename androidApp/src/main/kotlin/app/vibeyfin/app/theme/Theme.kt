@@ -53,16 +53,14 @@ private fun colorSchemeFor(colors: ThemeColors): ColorScheme = with(colors) {
 }
 
 @Composable
-fun VibeyFinTheme(themeId: String? = null, content: @Composable () -> Unit) {
-    val colors: ThemeColors = remember(themeId) { ThemePalettes.byId(themeId) }
-
-    activeThemeColors = colors
+fun VibeyFinTheme(themeId: String? = null, highContrast: Boolean = false, content: @Composable () -> Unit) {
+    val colors: ThemeColors = remember(themeId, highContrast) { ThemePalettes.byId(themeId, highContrast) }
 
     MaterialTheme(
         colorScheme = remember(colors) { colorSchemeFor(colors) },
         typography = VibeyFinTypography,
     ) {
-        // Inside MaterialTheme, which sets its own ripple: this one keeps the ripple and adds the press scale
-        CompositionLocalProvider(LocalIndication provides PressScaleIndication, content = content)
+        // MaterialTheme's own ripple is the press, hover and focus feedback everywhere; nothing changes size
+        CompositionLocalProvider(LocalThemeColors provides colors, content = content)
     }
 }

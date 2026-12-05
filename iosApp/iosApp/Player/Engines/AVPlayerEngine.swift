@@ -38,6 +38,9 @@ struct SubtitleChoice: Equatable {
 /// Plays with `AVPlayer`: the system's own decoders, HDR and Dolby Vision, picture-in-picture and AirPlay.
 /// All of it happens on the main thread.
 final class AVPlayerEngine: PlaybackEngine {
+    private var videoGravity: AVLayerVideoGravity = .resizeAspect
+    private weak var videoLayer: AVPlayerLayer?
+
     private let player = AVPlayer()
     var events = PlaybackEngineEvents()
 
@@ -309,6 +312,11 @@ final class AVPlayerEngine: PlaybackEngine {
 
     /// `defaultRate` is what `play()` starts at, so a pause and resume (or a seek that resumes) keeps it; setting
     /// `rate` straight away would start a paused video, so it only changes the live rate while playing.
+    func setVideoGravity(_ gravity: AVLayerVideoGravity) {
+        videoGravity = gravity
+        videoLayer?.videoGravity = gravity
+    }
+
     func setSpeed(_ speed: Float, applyNow: Bool) {
         guard player.defaultRate != speed else { return }
         player.defaultRate = speed
@@ -426,7 +434,8 @@ final class AVPlayerEngine: PlaybackEngine {
     func makeVideoView(pip: PlayerPictureInPicture) -> UIView {
         let view = PlayerLayerView()
         view.playerLayer.player = player
-        view.playerLayer.videoGravity = .resizeAspect
+        view.playerLayer.videoGravity = videoGravity
+        videoLayer = view.playerLayer
         view.backgroundColor = .systemBackground
         // The controls carry the accessibility; the picture is not an element of its own.
         view.isAccessibilityElement = false

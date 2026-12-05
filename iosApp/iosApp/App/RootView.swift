@@ -106,7 +106,7 @@ struct RootView: View {
                 ProfileFlightView(flight: flight, button: homeButtonFrame == .zero ? buttonFrame : homeButtonFrame)
             }
         }
-        .id(theme.themeId)
+        .foregroundStyle(Brand.ink, Brand.inkMuted, Brand.inkSubtle)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
         .onGeometryChange(for: CGRect.self) { proxy in
@@ -124,10 +124,9 @@ struct RootView: View {
         .environment(\.skeletonScreenHeight, screenHeight > 0 ? screenHeight : nil)
         // Blank background until the app has worked out where to open, a moment of storage reads.
         .overlay {
-            if !ready { Color(.systemBackground).ignoresSafeArea() }
+            if !ready { Brand.bg.ignoresSafeArea() }
         }
         .onAppear {
-            theme.start()
             startup.start { destination in
                 if destination is StartDestinationHome {
                     home = HomeObservable()

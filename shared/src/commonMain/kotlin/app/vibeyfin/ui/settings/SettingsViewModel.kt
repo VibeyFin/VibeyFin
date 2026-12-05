@@ -5,28 +5,48 @@ import androidx.lifecycle.viewModelScope
 import app.vibeyfin.data.api.ApiResult
 import app.vibeyfin.dev.DevFlagToggle
 import app.vibeyfin.dev.DevFlags
+import app.vibeyfin.domain.AppTab
 import app.vibeyfin.domain.AuthRepository
+import app.vibeyfin.domain.CardSize
 import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.DevicePreferences
 import app.vibeyfin.domain.DownloadRepository
+import app.vibeyfin.domain.FilterOption
+import app.vibeyfin.domain.GridDensity
+import app.vibeyfin.domain.HomeLayout
+import app.vibeyfin.domain.HomeRowSetting
+import app.vibeyfin.domain.ItemLayout
+import app.vibeyfin.domain.ItemSection
+import app.vibeyfin.domain.ItemSectionSetting
 import app.vibeyfin.domain.Language
 import app.vibeyfin.domain.LanguagePreferences
 import app.vibeyfin.domain.LanguagePrefs
+import app.vibeyfin.domain.LibraryRepository
+import app.vibeyfin.domain.MoveDirection
 import app.vibeyfin.domain.PinGates
 import app.vibeyfin.domain.PinLock
 import app.vibeyfin.domain.ProfilePolicy
+import app.vibeyfin.domain.ProfileSetting
 import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.ProfileValues
+import app.vibeyfin.domain.RowArtwork
+import app.vibeyfin.domain.RowLook
+import app.vibeyfin.domain.SearchHistory
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.ServerRepository
 import app.vibeyfin.domain.SubtitleMode
+import app.vibeyfin.domain.TabLayout
+import app.vibeyfin.domain.TabSetting
+import app.vibeyfin.domain.ThemeIds
 import app.vibeyfin.domain.accountOrNull
 import app.vibeyfin.domain.model.Account
+import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.domain.model.ProfileRef
 import app.vibeyfin.domain.model.Server
+import app.vibeyfin.domain.rowLookOffer
 import app.vibeyfin.i18n.AppLanguage
 import app.vibeyfin.i18n.Texts
 import app.vibeyfin.ui.common.KidsGuard
@@ -35,6 +55,9 @@ import app.vibeyfin.ui.common.PinPrompt
 import app.vibeyfin.ui.common.PinReason
 import app.vibeyfin.ui.common.PinSheetControls
 import app.vibeyfin.ui.common.Strings
+import app.vibeyfin.ui.home.homeLibraryRows
+import app.vibeyfin.ui.item.ShownRatings
+import app.vibeyfin.ui.search.SearchFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -59,6 +82,16 @@ data class SettingsUiState(
     val confirmSignOut: Boolean = false,
     /** "Delete downloaded files" was tapped and waits for the confirmation. */
     val confirmPurgeDownloads: Boolean = false,
+    /** "Reset all settings" was tapped and waits for the confirmation. */
+    val confirmResetAll: Boolean = false,
+    /** Home's rows for the Home rows page's editor ([CustomKind.HomeRowsEditor]), in the profile's order. */
+    val homeRows: List<HomeRowEntry> = emptyList(),
+    /** A title page's sections for the Title pages page's editor ([CustomKind.ItemSectionsEditor]), in the profile's order. */
+    val itemSections: List<HomeRowEntry> = emptyList(),
+    /** The tabs for the Tabs page's editor ([CustomKind.TabsEditor]), in the profile's order. */
+    val tabs: List<HomeRowEntry> = emptyList(),
+    /** The row whose own page is open, for its preview ([CustomKind.RowLookPreview]). */
+    val homeRowLook: HomeRowLookEntry? = null,
     /** The connected server's id, for the native app to open "Who's watching?" there after Switch profile or Sign out. Empty when disconnected. */
     val serverId: String = "",
     /** A kids profile is signed in; its pages leave out Advanced, Sign out and Notifications. */
@@ -98,6 +131,7 @@ class SettingsViewModel(
     private val languagePreferences: LanguagePreferences,
     auth: AuthRepository,
     private val downloads: DownloadRepository,
+    private val library: LibraryRepository,
     private val applicationScope: CoroutineScope,
     private val appVersion: String = "",
     private val subtitleStyleApplies: Boolean = true,
@@ -105,13 +139,39 @@ class SettingsViewModel(
     seerr: SeerrConnection? = null,
     private val appLanguages: List<AppLanguage> = emptyList(),
     language: StateFlow<String> = Texts.language,
+    private val searchHistory: SearchHistory? = null,
     private val devFlags: DevFlags? = null,
 ) : ViewModel(),
     PinSheetControls {
     private val confirmSignOut = MutableStateFlow(false)
     private val confirmPurgeDownloads = MutableStateFlow(false)
+    private val confirmResetAll = MutableStateFlow(false)
+    private val genres = MutableStateFlow<List<FilterOption>?>(null)
+    private val homeLibraries = MutableStateFlow<List<MediaItem>>(emptyList())
+    private val openRow = MutableStateFlow<String?>(null)
+    private var genreLoad: Job? = null
     private val pin = PinGate(pins, auth, viewModelScope)
     private val kidsGuard = KidsGuard(profileSettings)
+
+    // Each change to Home's rows starts from the whole arrangement, so a row the profile never touched keeps its place.
+    private val homeRows: ArrangedSetting<String, HomeRowSetting> = ArrangedSetting(
+        viewModelScope,
+        read = { arrangedHomeRows(profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout).first().orEmpty(), homeLibraries.value) },
+        write = profileSettings::setHomeRowLayout,
+        keyOf = { it },
+    )
+    private val tabs: ArrangedSetting<AppTab, TabSetting> = ArrangedSetting(
+        viewModelScope,
+        read = { TabLayout.parse(profileSettings.observe(ProfileSettingDefinitions.TabLayoutSetting).first().orEmpty()) },
+        write = profileSettings::setTabLayout,
+        keyOf = { id -> AppTab.entries.firstOrNull { it.name == id } },
+    )
+    private val itemSections: ArrangedSetting<ItemSection, ItemSectionSetting> = ArrangedSetting(
+        viewModelScope,
+        read = { ItemLayout.parse(profileSettings.observe(ProfileSettingDefinitions.ItemSections).first().orEmpty()) },
+        write = profileSettings::setItemSections,
+        keyOf = { id -> ItemSection.entries.firstOrNull { it.name == id } },
+    )
 
     // The profile whose PIN to open Settings is known not to be needed or has been entered. Only the gate collector below and a passed
     // PIN set it; the state is locked for every other profile, so the lock comes from the data and not from which collector ran first.
@@ -145,7 +205,11 @@ class SettingsViewModel(
                     languages.value = emptyList()
                     languageStatus.value = LanguageStatus.Loading
                     searches.value = emptyMap()
+                    genreLoad?.cancel()
+                    genres.value = null
+                    homeLibraries.value = emptyList()
                     if (account != null) loadLanguages()
+                    if (account != null) loadGenres()
                     // A profile met again (after Disconnected) is decided again.
                     unlockedFor.value = null
                     if (account == null) return@collect
@@ -165,6 +229,7 @@ class SettingsViewModel(
                 if (it !is ConnectionState.Connected) {
                     confirmSignOut.value = false
                     confirmPurgeDownloads.value = false
+                    confirmResetAll.value = false
                 }
             }
         }
@@ -194,6 +259,10 @@ class SettingsViewModel(
         live(seerr?.state ?: MutableStateFlow<SeerrState>(SeerrState.Hidden)),
         unread(preferences.appLanguage),
         live(language),
+        live(confirmResetAll),
+        live(genres),
+        live(homeLibraries),
+        live(openRow),
         (devFlags?.toggleChanges ?: flowOf(emptyList<DevFlagToggle>())) to (devFlags?.toggles() ?: emptyList<DevFlagToggle>()),
     )
 
@@ -201,18 +270,18 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = combine(sources.map { it.first }) { state(it.asList()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, state(sources.map { it.second }))
 
-    private fun state(v: List<Any?>): SettingsUiState {
+    private fun state(latest: List<Any?>): SettingsUiState {
         val defaults = SettingsValues()
-        val connected = v[CONNECTION] as? ConnectionState.Connected
+        val connected = latest[CONNECTION] as? ConnectionState.Connected
         val profile = connected?.account?.key()
-        val settings = (v[PROFILE] as ProfileValues).shownFor(connected?.account?.let { ProfileRef(it.serverId, it.userId) })
+        val settings = (latest[PROFILE] as ProfileValues).shownFor(connected?.account?.let { ProfileRef(it.serverId, it.userId) })
 
         // The saved server, not the one the connection started with: addresses can be added later.
-        val server = (v[SERVERS] as List<*>).filterIsInstance<Server>().firstOrNull { it.id == connected?.server?.id } ?: connected?.server
+        val server = (latest[SERVERS] as List<*>).filterIsInstance<Server>().firstOrNull { it.id == connected?.server?.id } ?: connected?.server
         val kids = settings.readOrNull(ProfileSettingDefinitions.KidsProfile)
         val values = SettingsValues(
-            alwaysAskWhoIsWatching = v[ALWAYS_ASK] as Boolean? ?: defaults.alwaysAskWhoIsWatching,
-            appLanguage = v[APP_LANGUAGE] as String?,
+            alwaysAskWhoIsWatching = latest[ALWAYS_ASK] as Boolean? ?: defaults.alwaysAskWhoIsWatching,
+            appLanguage = latest[APP_LANGUAGE] as String?,
             appLanguages = appLanguages,
             appVersion = appVersion,
             subtitleStyleApplies = subtitleStyleApplies,
@@ -220,12 +289,13 @@ class SettingsViewModel(
             // Until the flag is read a signed-in profile counts as a kids one, so rows a kids profile must not see never flash by.
             kidsProfile = kids ?: settings.hasProfile,
             pinGates = settings[ProfileSettingDefinitions.PinGateSwitches],
-            policy = v[POLICY] as PolicyState,
+            policy = latest[POLICY] as PolicyState,
             notificationsEnabled = settings[ProfileSettingDefinitions.NotificationsEnabled],
             notificationScope = settings[ProfileSettingDefinitions.NotificationScope],
+            newTitlesCheckHours = settings[ProfileSettingDefinitions.NewTitlesCheckHours],
             downloadNotifications = settings[ProfileSettingDefinitions.DownloadNotifications],
             downloadAlerts = downloadAlerts,
-            notificationsBlocked = v[NOTIFICATIONS_BLOCKED] as Boolean,
+            notificationsBlocked = latest[NOTIFICATIONS_BLOCKED] as Boolean,
             showPlaybackStats = settings[ProfileSettingDefinitions.ShowPlaybackStats],
             bingeThreshold = settings[ProfileSettingDefinitions.BingeThreshold],
             homeGenreRows = settings[ProfileSettingDefinitions.HomeGenreRows],
@@ -238,61 +308,127 @@ class SettingsViewModel(
             pictureInPicture = settings[ProfileSettingDefinitions.PictureInPicture],
             swipeGestures = settings[ProfileSettingDefinitions.SwipeGestures],
             dimWhenPausedMinutes = settings[ProfileSettingDefinitions.DimWhenPausedMinutes],
-            offlineMode = v[OFFLINE_MODE] as Boolean? ?: defaults.offlineMode,
+            offlineMode = latest[OFFLINE_MODE] as Boolean? ?: defaults.offlineMode,
             downloadOverMobile = settings[ProfileSettingDefinitions.DownloadOverMobile],
+            autoCleanWatched = settings[ProfileSettingDefinitions.AutoCleanWatched],
             storageLimitGb = (settings[ProfileSettingDefinitions.StorageLimitMb] / MB_PER_GB).toInt(),
             maxStreamingBitrate = settings[ProfileSettingDefinitions.MaxStreamingBitrate],
+            themeId = settings[ProfileSettingDefinitions.ThemeId],
             captionsFollowSystem = settings[ProfileSettingDefinitions.CaptionsFollowSystem],
             subtitleSize = settings[ProfileSettingDefinitions.SubtitleSize],
             subtitleTextColor = settings[ProfileSettingDefinitions.SubtitleTextColor],
             subtitleBackground = settings[ProfileSettingDefinitions.SubtitleBackground],
+            subtitleOpacity = settings[ProfileSettingDefinitions.SubtitleOpacity],
+            subtitleBold = settings[ProfileSettingDefinitions.SubtitleBold],
+            subtitlePosition = settings[ProfileSettingDefinitions.SubtitlePosition],
+            home = homeValues(settings, latest),
+            player = PlayerSettingsValues(
+                seekControls = settings[ProfileSettingDefinitions.SeekControls],
+                autoPlayNext = settings[ProfileSettingDefinitions.AutoPlayNext],
+                upNextCountdownSeconds = settings[ProfileSettingDefinitions.UpNextCountdownSeconds],
+                upNextTiming = settings[ProfileSettingDefinitions.UpNextTiming],
+                defaultSpeedPercent = settings[ProfileSettingDefinitions.DefaultSpeedPercent],
+                offeredSpeeds = ProfileSettings.offeredSpeeds(settings[ProfileSettingDefinitions.OfferedSpeeds]),
+                resumeRewindSeconds = settings[ProfileSettingDefinitions.ResumeRewindSeconds],
+                videoFit = settings[ProfileSettingDefinitions.VideoFit],
+                controlsHideSeconds = settings[ProfileSettingDefinitions.ControlsHideSeconds],
+                showTotalTime = settings[ProfileSettingDefinitions.ShowTotalTime],
+                scrubPreviews = settings[ProfileSettingDefinitions.ScrubPreviews],
+            ),
             profileName = connected?.account?.name.orEmpty(),
             serverName = server?.name.orEmpty(),
             serverAddresses = server?.addresses.orEmpty(),
-            languagePrefs = v[LANGUAGE_PREFS] as LanguagePrefs?,
-            languages = v[LANGUAGES].cast(),
-            languageStatus = v[LANGUAGE_STATUS] as LanguageStatus,
-            searches = v[SEARCHES].cast(),
-            seerrStatus = seerrStatus(v[SEERR] as SeerrState),
-            devToggles = v[DEV_TOGGLES].cast(),
+            languagePrefs = latest[LANGUAGE_PREFS] as LanguagePrefs?,
+            languages = latest[LANGUAGES].cast(),
+            languageStatus = latest[LANGUAGE_STATUS] as LanguageStatus,
+            searches = latest[SEARCHES].cast(),
+            seerrStatus = seerrStatus(latest[SEERR] as SeerrState),
+            devToggles = latest[DEV_TOGGLES].cast(),
         )
         return SettingsUiState(
             pages = settingsPages(values),
             hasProfile = values.hasProfile,
-            confirmSignOut = v[CONFIRM_SIGN_OUT] as Boolean,
-            confirmPurgeDownloads = v[CONFIRM_PURGE_DOWNLOADS] as Boolean,
+            confirmSignOut = latest[CONFIRM_SIGN_OUT] as Boolean,
+            confirmPurgeDownloads = latest[CONFIRM_PURGE_DOWNLOADS] as Boolean,
+            confirmResetAll = latest[CONFIRM_RESET_ALL] as Boolean,
+            homeRows = values.home.rows,
+            homeRowLook = values.home.row,
+            tabs = values.home.tabs,
+            itemSections = values.home.itemSections,
             serverId = connected?.server?.id.orEmpty(),
             kidsProfile = kids == true,
-            pinPrompt = v[PIN_PROMPT] as PinPrompt?,
+            pinPrompt = latest[PIN_PROMPT] as PinPrompt?,
             // Locked for a signed-in profile until its gate is known to be off or its PIN was entered; never by default unlocked.
-            locked = profile != null && v[UNLOCKED_FOR] != profile,
-            leave = v[LEAVE] as Boolean,
-            disconnected = v[CONNECTION] is ConnectionState.Disconnected,
-            requestNotificationPermission = v[REQUEST_PERMISSION] as Boolean,
-            closePage = v[CLOSE_PAGE] as SettingsPageId?,
+            locked = profile != null && latest[UNLOCKED_FOR] != profile,
+            leave = latest[LEAVE] as Boolean,
+            disconnected = latest[CONNECTION] is ConnectionState.Disconnected,
+            requestNotificationPermission = latest[REQUEST_PERMISSION] as Boolean,
+            closePage = latest[CLOSE_PAGE] as SettingsPageId?,
         )
     }
 
-    /** A developer flag's switch was flipped; [id] is its [ToggleItem.devFlagId]. */
-    fun onDevFlag(id: String, value: Boolean) {
-        devFlags?.set(id, value)
-    }
+    // The switches and choices that only save one profile setting; the rest are handled in [onToggle] and [onChoose].
+    private val profileToggles: Map<SettingKey, ProfileSetting<Boolean>> = mapOf(
+        SettingKey.ShowStats to ProfileSettingDefinitions.ShowPlaybackStats,
+        SettingKey.AutoSkip to ProfileSettingDefinitions.AutoSkipSegments,
+        SettingKey.PictureInPicture to ProfileSettingDefinitions.PictureInPicture,
+        SettingKey.SwipeGestures to ProfileSettingDefinitions.SwipeGestures,
+        SettingKey.ShowWatchedInRows to ProfileSettingDefinitions.ShowWatchedInRows,
+        SettingKey.SeerrInSearch to ProfileSettingDefinitions.SeerrInSearch,
+        SettingKey.ShowCommunityRating to ProfileSettingDefinitions.ShowCommunityRating,
+        SettingKey.ShowCriticRating to ProfileSettingDefinitions.ShowCriticRating,
+        SettingKey.ShowAgeRating to ProfileSettingDefinitions.ShowAgeRating,
+        SettingKey.CaptionsFollowSystem to ProfileSettingDefinitions.CaptionsFollowSystem,
+        SettingKey.AutoPlayNext to ProfileSettingDefinitions.AutoPlayNext,
+        SettingKey.ScrubPreviews to ProfileSettingDefinitions.ScrubPreviews,
+        SettingKey.SubtitleBold to ProfileSettingDefinitions.SubtitleBold,
+        SettingKey.AutoCleanWatched to ProfileSettingDefinitions.AutoCleanWatched,
+        SettingKey.DownloadNotifications to ProfileSettingDefinitions.DownloadNotifications,
+    )
+
+    private val pinToggles: Map<SettingKey, suspend ProfileSettings.(Boolean) -> Unit> = mapOf(
+        SettingKey.PinOpenProfile to ProfileSettings::setPinOpenProfile,
+        SettingKey.PinOpenSettings to ProfileSettings::setPinOpenSettings,
+        SettingKey.PinSwitchProfile to ProfileSettings::setPinSwitchProfile,
+    )
+
+    private val profileChoices: Map<SettingKey, ProfileSetting<Int>> = mapOf(
+        SettingKey.BingeThreshold to ProfileSettingDefinitions.BingeThreshold,
+        SettingKey.HomeGenreRows to ProfileSettingDefinitions.HomeGenreRows,
+        SettingKey.LibraryView to ProfileSettingDefinitions.LibraryView,
+        SettingKey.LibraryGrid to ProfileSettingDefinitions.LibraryGrid,
+        SettingKey.HomeHeroItems to ProfileSettingDefinitions.HomeHeroItems,
+        SettingKey.SkipBack to ProfileSettingDefinitions.SkipBackSeconds,
+        SettingKey.SkipForward to ProfileSettingDefinitions.SkipForwardSeconds,
+        SettingKey.BufferAhead to ProfileSettingDefinitions.BufferAheadSeconds,
+        SettingKey.DimWhenPaused to ProfileSettingDefinitions.DimWhenPausedMinutes,
+        SettingKey.Quality to ProfileSettingDefinitions.MaxStreamingBitrate,
+        SettingKey.SubtitleSize to ProfileSettingDefinitions.SubtitleSize,
+        SettingKey.SubtitleColor to ProfileSettingDefinitions.SubtitleTextColor,
+        SettingKey.SubtitleBackground to ProfileSettingDefinitions.SubtitleBackground,
+        SettingKey.NotificationScope to ProfileSettingDefinitions.NotificationScope,
+        SettingKey.NewTitlesCheck to ProfileSettingDefinitions.NewTitlesCheckHours,
+        SettingKey.SeekControls to ProfileSettingDefinitions.SeekControls,
+        SettingKey.UpNextCountdown to ProfileSettingDefinitions.UpNextCountdownSeconds,
+        SettingKey.UpNextTiming to ProfileSettingDefinitions.UpNextTiming,
+        SettingKey.DefaultSpeed to ProfileSettingDefinitions.DefaultSpeedPercent,
+        SettingKey.ResumeRewind to ProfileSettingDefinitions.ResumeRewindSeconds,
+        SettingKey.VideoFit to ProfileSettingDefinitions.VideoFit,
+        SettingKey.ControlsHide to ProfileSettingDefinitions.ControlsHideSeconds,
+        SettingKey.SubtitleOpacity to ProfileSettingDefinitions.SubtitleOpacity,
+        SettingKey.SubtitlePosition to ProfileSettingDefinitions.SubtitlePosition,
+        SettingKey.HeroSource to ProfileSettingDefinitions.HeroSource,
+        SettingKey.HeroHeight to ProfileSettingDefinitions.HeroHeight,
+        SettingKey.HeroPace to ProfileSettingDefinitions.HeroAdvanceSeconds,
+    )
 
     /** A [ToggleItem] was switched. Keys that are not toggles are ignored. */
     fun onToggle(key: SettingKey, value: Boolean) {
         viewModelScope.launch {
+            profileToggles[key]?.let { setting -> return@launch profileSettings.set(setting, value) }
+            pinToggles[key]?.let { save -> return@launch save(profileSettings, value) }
             when (key) {
                 SettingKey.AlwaysAsk -> preferences.setAlwaysAskWhoIsWatching(value)
-
-                SettingKey.ShowStats -> profileSettings.setShowPlaybackStats(value)
-
-                SettingKey.AutoSkip -> profileSettings.setAutoSkipSegments(value)
-
-                SettingKey.PictureInPicture -> profileSettings.setPictureInPicture(value)
-
-                SettingKey.SwipeGestures -> profileSettings.setSwipeGestures(value)
-
-                SettingKey.ShowWatchedInRows -> profileSettings.setShowWatchedInRows(value)
 
                 SettingKey.OfflineMode -> preferences.setOfflineMode(value)
 
@@ -301,8 +437,6 @@ class SettingsViewModel(
                     profileSettings.setDownloadOverMobile(value)
                     downloads.schedule()
                 }
-
-                SettingKey.CaptionsFollowSystem -> profileSettings.setCaptionsFollowSystem(value)
 
                 SettingKey.KidsProfile -> if (value) {
                     profileSettings.setKidsProfile(true)
@@ -319,18 +453,147 @@ class SettingsViewModel(
                     requestNotificationPermission.value = value
                 }
 
-                SettingKey.DownloadNotifications -> profileSettings.setDownloadNotifications(value)
+                SettingKey.KeepSearchHistory -> {
+                    profileSettings.set(ProfileSettingDefinitions.KeepSearchHistory, value)
+                    if (!value) searchHistory?.clear()
+                }
 
-                SettingKey.PinOpenProfile -> profileSettings.setPinOpenProfile(value)
+                SettingKey.RowTitles -> editLook { it.copy(titles = value) }
 
-                SettingKey.PinOpenSettings -> profileSettings.setPinOpenSettings(value)
+                SettingKey.RowProgress -> editLook { it.copy(progress = value) }
 
-                SettingKey.PinSwitchProfile -> profileSettings.setPinSwitchProfile(value)
+                SettingKey.RowWatched -> editLook { it.copy(watched = value) }
+
+                SettingKey.RowDownloaded -> editLook { it.copy(downloaded = value) }
+
+                SettingKey.RowRating -> editLook { it.copy(rating = value) }
 
                 SettingKey.RememberTracks -> saveLanguages({ it.copy(rememberTracks = value) }) { languagePreferences.setRememberTracks(value) }
 
                 else -> Unit
             }
+        }
+    }
+
+    /** A switch row was switched: one with a [ToggleItem.code] goes to [onToggleOption], the rest to [onToggle]. */
+    fun onSwitch(item: ToggleItem, value: Boolean) {
+        val code: String? = item.code
+
+        if (code != null) onToggleOption(item.key, code, value) else onToggle(item.key, value)
+    }
+
+    /** Turning off the default speed sets it back to 1x, so playback never starts at a speed the menu doesn't offer. */
+    fun onToggleOption(key: SettingKey, code: String, value: Boolean) {
+        if (key == SettingKey.GenreOption) return toggleGenre(code, value)
+        if (key == SettingKey.DevFlag) {
+            devFlags?.set(code, value)
+            return
+        }
+        val percent: Int = code.toIntOrNull()?.takeIf { key == SettingKey.SpeedOption } ?: return
+
+        viewModelScope.launch {
+            val offered: List<Int> = ProfileSettings.offeredSpeeds(profileSettings.observe(ProfileSettingDefinitions.OfferedSpeeds).first() ?: ProfileSettings.DEFAULT_OFFERED_SPEEDS)
+            val changed: List<Int> = if (value) offered + percent else offered - percent
+
+            profileSettings.set(ProfileSettingDefinitions.OfferedSpeeds, ProfileSettings.offeredSpeedsValue(changed))
+            if (!value && profileSettings.observe(ProfileSettingDefinitions.DefaultSpeedPercent).first() == percent) profileSettings.set(ProfileSettingDefinitions.DefaultSpeedPercent, ProfileSettings.DEFAULT_SPEED_PERCENT)
+        }
+    }
+
+    fun onMoveHomeRow(id: String, direction: MoveDirection): Unit = homeRows.move(id, direction, skip = if (uiState.value.homeRows.none { it.id in HomeLayout.SEERR_ROWS }) HomeLayout.SEERR_ROWS else emptySet())
+
+    fun onReorderHomeRows(ids: List<String>): Unit = homeRows.reorder(ids)
+
+    fun onShowHomeRow(id: String, shown: Boolean): Unit = homeRows.show(id, shown)
+
+    private fun homeValues(settings: ProfileValues, latest: List<Any?>): HomeSettingsValues {
+        val tabs: List<TabSetting> = TabLayout.parse(settings[ProfileSettingDefinitions.TabLayoutSetting])
+        val arranged: List<HomeRowSetting> = arrangedHomeRows(settings[ProfileSettingDefinitions.HomeRowLayout], latest[HOME_LIBRARIES].cast())
+        val rowEntries: List<HomeRowEntry> = homeRowEntries(
+            arranged,
+            latest[HOME_LIBRARIES].cast<List<MediaItem>>().associate { HomeLayout.latest(it.id) to it.title },
+            seerr = seerrStatus(latest[SEERR] as SeerrState) != null,
+        )
+
+        return HomeSettingsValues(
+            heroSource = settings[ProfileSettingDefinitions.HeroSource],
+            heroHeight = settings[ProfileSettingDefinitions.HeroHeight],
+            heroAdvanceSeconds = settings[ProfileSettingDefinitions.HeroAdvanceSeconds],
+            genreIds = ProfileSettings.homeGenreIds(settings[ProfileSettingDefinitions.HomeGenreIds]),
+            genres = latest[GENRES].cast(),
+            rows = rowEntries,
+            row = (latest[OPEN_ROW] as String?)?.let { id -> lookEntry(id, arranged, rowEntries) },
+            tabs = tabEntries(tabs),
+            itemSections = itemSectionEntries(ItemLayout.parse(settings[ProfileSettingDefinitions.ItemSections])),
+            ratings = ShownRatings(
+                community = settings[ProfileSettingDefinitions.ShowCommunityRating],
+                critic = settings[ProfileSettingDefinitions.ShowCriticRating],
+                age = settings[ProfileSettingDefinitions.ShowAgeRating],
+            ),
+            libraryView = settings[ProfileSettingDefinitions.LibraryView],
+            libraryGrid = settings[ProfileSettingDefinitions.LibraryGrid],
+            searchStart = SearchFilter.entries.firstOrNull { it.name == settings[ProfileSettingDefinitions.SearchStartFilter] } ?: SearchFilter.All,
+            keepSearchHistory = settings[ProfileSettingDefinitions.KeepSearchHistory],
+            seerrInSearch = settings[ProfileSettingDefinitions.SeerrInSearch],
+            startTab = TabLayout.start(tabs, settings[ProfileSettingDefinitions.StartTab], offline = false),
+        )
+    }
+
+    fun onMoveItemSection(id: String, direction: MoveDirection): Unit = itemSections.move(id, direction)
+
+    fun onReorderItemSections(ids: List<String>): Unit = itemSections.reorder(ids)
+
+    fun onShowItemSection(id: String, shown: Boolean): Unit = itemSections.show(id, shown)
+
+    fun onMoveTab(id: String, direction: MoveDirection): Unit = tabs.move(id, direction)
+
+    fun onReorderTabs(ids: List<String>): Unit = tabs.reorder(ids)
+
+    fun onShowTab(id: String, shown: Boolean): Unit = tabs.show(id, shown)
+
+    /** Home's row [id] was tapped on the Home rows page: its own page is about it from now. */
+    fun onOpenHomeRow(id: String) {
+        openRow.value = id
+    }
+
+    // A change to the look of the row whose page is open.
+    private fun editLook(change: (RowLook) -> RowLook) {
+        val id: String = openRow.value ?: return
+
+        editHomeRows { rows -> HomeLayout.setLook(rows, id, change(rows.firstOrNull { it.id == id }?.look ?: RowLook())) }
+    }
+
+    private fun lookEntry(id: String, arranged: List<HomeRowSetting>, entries: List<HomeRowEntry>): HomeRowLookEntry? {
+        val setting: HomeRowSetting = arranged.firstOrNull { it.id == id } ?: return null
+
+        return HomeRowLookEntry(id, entries.firstOrNull { it.id == id }?.title.orEmpty(), setting.look, rowLookOffer(id))
+    }
+
+    /** Gives Home's row [id] its own [name]; a blank one goes back to the row's own title. */
+    fun onRenameHomeRow(id: String, name: String): Unit = editHomeRows { HomeLayout.rename(it, id, name) }
+
+    private fun editHomeRows(change: (List<HomeRowSetting>) -> List<HomeRowSetting>): Unit = homeRows.edit(change)
+
+    private fun arrangedHomeRows(stored: String, libraries: List<MediaItem>): List<HomeRowSetting> = HomeLayout.arrange(HomeLayout.parse(stored), HomeLayout.defaultOrder(homeLibraryRows(libraries).map { HomeLayout.latest(it.id) }))
+
+    // A genre turned on goes to the end of the chosen ones, so the rows come in the order they were turned on.
+    private fun toggleGenre(id: String, on: Boolean) {
+        viewModelScope.launch {
+            val chosen: List<String> = ProfileSettings.homeGenreIds(profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).first().orEmpty())
+            val changed: List<String> = if (on) (chosen - id) + id else chosen - id
+
+            profileSettings.set(ProfileSettingDefinitions.HomeGenreIds, changed.joinToString(","))
+        }
+    }
+
+    // The server's genres for the Choose genres page, biggest first. A failure leaves the page saying they are being read; reopening
+    // Settings asks again.
+    private fun loadGenres() {
+        genreLoad = viewModelScope.launch {
+            launch { (library.libraries() as? ApiResult.Success)?.let { homeLibraries.value = it.value } }
+            val listed = library.genres()
+
+            if (listed is ApiResult.Success) genres.value = listed.value.sortedWith(compareByDescending<FilterOption> { it.count ?: 0 }.thenBy { it.name.lowercase() })
         }
     }
 
@@ -357,30 +620,11 @@ class SettingsViewModel(
     /** A [ChoiceItem] option was picked. Keys that are not choices are ignored; the setters ignore values off their lists. */
     fun onChoose(key: SettingKey, value: Int) {
         viewModelScope.launch {
+            profileChoices[key]?.let { setting -> return@launch profileSettings.set(setting, value) }
             when (key) {
-                SettingKey.BingeThreshold -> profileSettings.setBingeThreshold(value)
+                SettingKey.Theme -> ThemeIds.all.getOrNull(value)?.let { profileSettings.setThemeId(it) }
 
-                SettingKey.HomeGenreRows -> profileSettings.setHomeGenreRows(value)
-
-                SettingKey.HomeHeroItems -> profileSettings.setHomeHeroItems(value)
-
-                SettingKey.SkipBack -> profileSettings.setSkipBackSeconds(value)
-
-                SettingKey.SkipForward -> profileSettings.setSkipForwardSeconds(value)
-
-                SettingKey.BufferAhead -> profileSettings.setBufferAheadSeconds(value)
-
-                SettingKey.DimWhenPaused -> profileSettings.setDimWhenPausedMinutes(value)
-
-                SettingKey.Quality -> profileSettings.setMaxStreamingBitrate(value)
-
-                SettingKey.SubtitleSize -> profileSettings.setSubtitleSize(value)
-
-                SettingKey.SubtitleColor -> profileSettings.setSubtitleTextColor(value)
-
-                SettingKey.SubtitleBackground -> profileSettings.setSubtitleBackground(value)
-
-                SettingKey.NotificationScope -> profileSettings.setNotificationScope(value)
+                SettingKey.TimeDisplay -> profileSettings.set(ProfileSettingDefinitions.ShowTotalTime, value == TIME_TOTAL)
 
                 SettingKey.SubtitleMode -> {
                     val mode = SubtitleMode.entries.getOrNull(value) ?: return@launch
@@ -389,6 +633,12 @@ class SettingsViewModel(
 
                 // In gigabytes; 0 is no limit.
                 SettingKey.AppLanguage -> preferences.setAppLanguage(appLanguages.getOrNull(value - 1)?.tag)
+
+                SettingKey.SearchStartFilter -> SearchFilter.entries.getOrNull(value)?.let { profileSettings.set(ProfileSettingDefinitions.SearchStartFilter, it.name) }
+
+                SettingKey.StartTab -> AppTab.entries.getOrNull(value)?.let { profileSettings.setStartTab(it) }
+
+                SettingKey.RowArtwork, SettingKey.RowCardSize, SettingKey.RowCount, SettingKey.RowGrid -> chooseRowLook(key, value)
 
                 SettingKey.StorageLimit -> {
                     profileSettings.setStorageLimitMb(value * MB_PER_GB)
@@ -400,9 +650,29 @@ class SettingsViewModel(
         }
     }
 
+    private fun chooseRowLook(key: SettingKey, value: Int) {
+        when (key) {
+            SettingKey.RowArtwork -> RowArtwork.entries.getOrNull(value)?.let { artwork -> editLook { it.copy(artwork = artwork) } }
+            SettingKey.RowCardSize -> CardSize.entries.getOrNull(value)?.let { size -> editLook { it.copy(size = size) } }
+            SettingKey.RowCount -> if (value in RowLook.COUNT_CHOICES) editLook { it.copy(count = value) }
+            else -> GridDensity.entries.getOrNull(value)?.let { grid -> editLook { it.copy(grid = grid) } }
+        }
+    }
+
+    private val pageResets: Map<SettingKey, List<ProfileSetting<*>>> = mapOf(
+        SettingKey.ResetPlayer to ProfileSettingDefinitions.playerPage,
+        SettingKey.ResetTabs to ProfileSettingDefinitions.tabsPage,
+        SettingKey.ResetItemPage to ProfileSettingDefinitions.itemPage,
+        SettingKey.ResetFeatured to ProfileSettingDefinitions.featuredPage,
+        SettingKey.ResetLibrarySearch to ProfileSettingDefinitions.librarySearchPage,
+        SettingKey.ResetDownloads to ProfileSettingDefinitions.downloadsPage,
+        SettingKey.ResetNotifications to ProfileSettingDefinitions.notificationsPage,
+    )
+
     /** An [ActionItem] was tapped. Keys without an action yet are ignored. */
     fun onAction(key: SettingKey) {
         viewModelScope.launch {
+            pageResets[key]?.let { settings -> return@launch profileSettings.reset(settings) }
             when (key) {
                 SettingKey.ResetSubtitles -> profileSettings.resetSubtitleStyle()
 
@@ -412,6 +682,13 @@ class SettingsViewModel(
                 SettingKey.SignOut -> if (!kidsGuard.isKidsProfile()) confirmSignOut.value = true
 
                 SettingKey.PurgeDownloads -> confirmPurgeDownloads.value = true
+
+                SettingKey.ResetHomeRows -> profileSettings.resetHomeRowLayout()
+
+                SettingKey.ResetHomeRow -> editLook { RowLook() }
+
+                // A kids profile has no Reset all row; this keeps a stale tap from reaching it.
+                SettingKey.ResetAll -> if (!kidsGuard.isKidsProfile()) confirmResetAll.value = true
 
                 SettingKey.RemovePin -> guarded(PinReason.RemovePin, { it.hasPin }) { pins.removePin() }
 
@@ -542,6 +819,16 @@ class SettingsViewModel(
         confirmPurgeDownloads.value = false
     }
 
+    /** The user confirmed putting the profile's settings back to their defaults. */
+    fun onConfirmResetAll() {
+        confirmResetAll.value = false
+        applicationScope.launch { profileSettings.resetAll() }
+    }
+
+    fun onDismissResetAll() {
+        confirmResetAll.value = false
+    }
+
     /** A PIN was entered in the open PIN sheet. */
     override fun onSubmitPin(pin: String) = this.pin.submitPin(pin)
 
@@ -609,6 +896,12 @@ private const val CLOSE_PAGE = 16
 private const val CONFIRM_PURGE_DOWNLOADS = 17
 private const val SEERR = 18
 private const val APP_LANGUAGE = 19
-private const val DEV_TOGGLES = 21
+
+// [APP_LANGUAGE] + 1 is the app's language, read only to draw the pages again
+private const val CONFIRM_RESET_ALL = 21
+private const val GENRES = 22
+private const val HOME_LIBRARIES = 23
+private const val OPEN_ROW = 24
+private const val DEV_TOGGLES = 25
 
 private const val MB_PER_GB = 1_000L

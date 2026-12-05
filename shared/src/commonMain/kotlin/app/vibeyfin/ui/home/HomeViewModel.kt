@@ -9,18 +9,27 @@ import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.Download
 import app.vibeyfin.domain.DownloadRepository
+import app.vibeyfin.domain.DownloadState
 import app.vibeyfin.domain.DownloadTarget
 import app.vibeyfin.domain.FilterOption
 import app.vibeyfin.domain.FilterSet
 import app.vibeyfin.domain.HomeFilter
+import app.vibeyfin.domain.HomeLayout
+import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.LibraryRepository
+import app.vibeyfin.domain.OfflineMode
 import app.vibeyfin.domain.PageSort
 import app.vibeyfin.domain.PinLock
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.SearchHistory
+import app.vibeyfin.domain.SeerrConnection
+import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.WatchChanges
 import app.vibeyfin.domain.WatchRepository
 import app.vibeyfin.domain.WatchedFilter
+import app.vibeyfin.domain.allRowsHidden
 import app.vibeyfin.domain.model.FilteredPage
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
@@ -41,6 +50,7 @@ import app.vibeyfin.ui.item.seasonIndex
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,8 +59,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -59,6 +71,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlin.random.Random
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -98,6 +111,10 @@ data class HomeUiState(
      * showing (loading, failed or with items) are here.
      */
     val rows: List<MediaRow> = emptyList(),
+    /** Everything under the hero, in the profile's order with its hidden rows left out: what the screens draw, top to bottom. */
+    val layout: List<HomeBlock> = emptyList(),
+    /** The profile hid every Home row: under the hero, Home says where to show them again ([Strings.homeRowsHidden]). */
+    val rowsHidden: Boolean = false,
     /** Where in [rows] the genre rows begin (its size when there are none): Seerr's discover rows go just before them. */
     val firstGenreRow: Int = 0,
     /** The featured items above Continue watching, in the order they page; empty until they are picked, and when nothing qualifies. */
@@ -106,6 +123,10 @@ data class HomeUiState(
     val heroLoading: Boolean = false,
     /** How many items the profile's hero features, 0 when it is off. From 2 the grey card keeps room for the page dots. */
     val heroSlots: Int = 0,
+    /** How tall the hero is: [ProfileSettings.HERO_SHORT], [ProfileSettings.HERO_STANDARD] or [ProfileSettings.HERO_TALL]. */
+    val heroHeight: Int = ProfileSettings.HERO_STANDARD,
+    /** How long each page of the hero's carousel shows before it moves on; 0 never moves on by itself. */
+    val heroAdvanceMillis: Long = HERO_ADVANCE_MILLIS,
     /** Set when the hero's Play was tapped and the target is known; the screen opens it and calls `onHeroNavHandled`. */
     val heroNav: HeroNav? = null,
     /** A kids profile: the menu has no Sign out. */
@@ -120,6 +141,9 @@ data class HomeUiState(
     val removePrompt: RemovePrompt? = null,
 ) {
     val actionLabel: String get() = if (canUndo) Strings.undo else Strings.tryAgain
+
+    /** The titles downloaded in full, for the downloaded mark on a row's cards. */
+    val downloadedIds: Set<String> get() = downloads.filterValues { it.state == DownloadState.Done }.keys
 }
 
 /**
@@ -130,6 +154,9 @@ private data class HeroState(val items: List<MediaItem> = emptyList(), val loadi
     /** [items] with the one with [id] changed; the same when it is no longer featured. */
     fun withItem(id: String, change: (MediaItem) -> MediaItem) = copy(items = items.map { if (it.id == id) change(it) else it })
 }
+
+/** Home's rows in the profile's order; [seerr] is whether the Home rows editor lists Seerr's. */
+private data class ArrangedRows(val rows: List<HomeRowSetting>, val seerr: Boolean)
 
 /** The sheet and the page to open, which change together. */
 private data class CategoryUi(
@@ -151,17 +178,20 @@ sealed interface HeroNav {
     data class Details(val itemId: String) : HeroNav
 }
 
-// How many libraries get a "Recently added" row. Every genre gets a row: there is no cap on Home.
-private const val MAX_LATEST_ROWS = 6
-
 // How many recently added titles, and how many favourites, the hero is picked from.
 private const val HERO_CANDIDATES = 40
+private const val MILLIS_PER_SECOND = 1_000L
+
+private fun rowCounts(stored: String?): Map<String, Int> = HomeLayout.parse(stored.orEmpty()).associate { it.id to it.look.count }
+
+// Back online, Home is read again at once and then after each of these, until the server answers.
+private val BACK_ONLINE_WAITS: List<Duration> = listOf(1.seconds, 2.seconds, 4.seconds, 8.seconds)
 
 // How many genre rows load from the server at the same time; the rest wait their turn, top to bottom.
 private const val GENRE_ROWS_AT_ONCE = 4
 
 // The id of the My List row, the first of Home's rows.
-private const val MY_LIST_ID = "my-list"
+private const val MY_LIST_ID = HomeLayout.MY_LIST
 
 // The id of the row that stands in for the Recently added rows when the libraries couldn't be listed.
 private const val LIBRARIES_FAILED_ID = "latest:failed"
@@ -244,6 +274,10 @@ class HomeViewModel(
     pins: PinLock,
     auth: AuthRepository,
     private val downloads: DownloadRepository,
+    offline: OfflineMode,
+    /** How long to wait between tries at reading Home again once the app is back online; the server may not answer at once. */
+    private val backOnlineWaits: List<Duration> = BACK_ONLINE_WAITS,
+    seerr: SeerrConnection? = null,
 ) : ViewModel(),
     PinSheetControls,
     RemovalControls {
@@ -317,7 +351,14 @@ class HomeViewModel(
         }
     }
 
-    private val content = combine(screen, actionText, categories, rows, hero) { screen, message, categories, rows, hero ->
+    // The profile's arrangement of Home's rows over the rows there are: the libraries' rows come from the libraries as listed.
+    private val arranged: Flow<ArrangedRows> = combine(profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout), libraries, seerr?.state ?: flowOf(SeerrState.Hidden)) { stored, libs, seerrState ->
+        val libraryRows: List<String> = if (libs.error != null) listOf(LIBRARIES_FAILED_ID) else homeLibraryRows(libs.items).map { latestId(it) }
+
+        ArrangedRows(HomeLayout.arrange(HomeLayout.parse(stored.orEmpty()), HomeLayout.defaultOrder(libraryRows)), seerrState !is SeerrState.Hidden)
+    }
+
+    private val content = combine(screen, actionText, categories, combine(rows, arranged) { rows, arranged -> rows to arranged }, hero) { screen, message, categories, (rows, arranged), hero ->
         // A signed-in Home waits for the hero setting to be read, so everything appears in the same first frame.
         if (screen.userName != null && !hero.ready) return@combine HomeUiState()
         screen.copy(
@@ -329,18 +370,27 @@ class HomeViewModel(
             openList = categories.openList,
             heroNav = categories.heroNav,
             rows = rows,
+            layout = homeBlocks(arranged.rows, rows, screen.loadingLibraries),
+            rowsHidden = allRowsHidden(arranged.rows, arranged.seerr),
             firstGenreRow = rows.indexOfFirst { it.seeAll is SeeAll.Genre }.let { if (it < 0) rows.size else it },
         )
     }
 
+    // How the hero looks, from the profile: its height and how long each page shows.
+    private val heroLook: Flow<Pair<Int, Long>> = combine(profileSettings.observe(ProfileSettingDefinitions.HeroHeight), profileSettings.observe(ProfileSettingDefinitions.HeroAdvanceSeconds)) { height, seconds ->
+        (height ?: ProfileSettings.HERO_STANDARD) to (seconds ?: ProfileSettings.DEFAULT_HERO_ADVANCE_SECONDS) * MILLIS_PER_SECOND
+    }
+
     val uiState: StateFlow<HomeUiState> = combine(
         content,
-        profileSettings.kidsProfile,
+        combine(profileSettings.kidsProfile, heroLook) { kids, look -> kids to look },
         profile.pinPrompt,
         downloadParts(connection, downloads, downloadFlow, downloadFlow.canDownload),
         removedNotice,
-    ) { content, kids, prompt, parts, removed ->
+    ) { content, (kids, look), prompt, parts, removed ->
         content.copy(
+            heroHeight = look.first,
+            heroAdvanceMillis = look.second,
             kidsProfile = kids == true,
             pinPrompt = prompt,
             actionMessage = removed ?: content.actionMessage ?: parts.message,
@@ -391,6 +441,18 @@ class HomeViewModel(
                 if (connection.state.value is ConnectionState.Connected) loadGenreRows(quiet = true)
             }
         }
+        // Other genres were chosen in Settings while Home waits underneath.
+        viewModelScope.launch {
+            profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).filterNotNull().distinctUntilChanged().drop(1).collect {
+                if (connection.state.value is ConnectionState.Connected) loadGenreRows(quiet = true)
+            }
+        }
+        // The hero's source changed in Settings: it is picked again from there.
+        viewModelScope.launch {
+            profileSettings.observe(ProfileSettingDefinitions.HeroSource).filterNotNull().distinctUntilChanged().drop(1).collect {
+                if (connection.state.value is ConnectionState.Connected) loadHeroIfEnabled()
+            }
+        }
         // Watched titles were hidden or shown again in Settings while Home waits underneath.
         viewModelScope.launch {
             profileSettings.showWatchedInRows.filterNotNull().distinctUntilChanged().drop(1).collect {
@@ -409,6 +471,15 @@ class HomeViewModel(
                     loadHeroIfEnabled()
                 }
             }
+        }
+        // A row set to hold more or fewer titles is read again.
+        viewModelScope.launch {
+            profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout).map(::rowCounts).distinctUntilChanged().drop(1).collect { onRefresh() }
+        }
+        // Back online after being offline: everything is read again, and again until the server answers, since a network that has just
+        // come back often can't reach it yet.
+        viewModelScope.launch {
+            offline.isOffline.drop(1).distinctUntilChanged().filter { !it }.collectLatest { reloadUntilAnswered() }
         }
         // What was watched changed (a play session ended, something was marked): bring the row up to date.
         viewModelScope.launch {
@@ -584,19 +655,30 @@ class HomeViewModel(
         refresh = viewModelScope.launch {
             refreshing.value = true
             try {
-                // Continue watching is asked first; the rest follow at once.
-                coroutineScope {
-                    launch { loadContinue(first = false) }
-                    launch {
-                        loadLibraries(quiet = true)
-                        loadLatestRows(quiet = true)
-                    }
-                    launch { loadGenreRows(quiet = true) }
-                    launch { loadMyList(quiet = true) }
-                }
+                reload()
             } finally {
                 refreshing.value = false
             }
+        }
+    }
+
+    // Reads everything again, keeping what is on screen where a read fails; true when the server answered Continue watching.
+    private suspend fun reload(): Boolean = coroutineScope {
+        // Continue watching is asked first; the rest follow at once.
+        val answered = async { loadContinue(first = false) }
+        launch {
+            loadLibraries(quiet = true)
+            loadLatestRows(quiet = true)
+        }
+        launch { loadGenreRows(quiet = true) }
+        launch { loadMyList(quiet = true) }
+        answered.await()
+    }
+
+    private suspend fun reloadUntilAnswered() {
+        for (wait in backOnlineWaits) {
+            if (connection.state.value is ConnectionState.Connected && reload()) return
+            delay(wait)
         }
     }
 
@@ -617,15 +699,17 @@ class HomeViewModel(
 
     // [first] puts the skeleton up (a new session, or "Try again"); otherwise the cards on screen stay
     // until the answer replaces them, and a failure leaves them as they were.
-    private suspend fun loadContinue(first: Boolean) {
+    // True when the server answered.
+    private suspend fun loadContinue(first: Boolean): Boolean {
         if (first) continueRow.value = ContinueSource(loading = true)
-        val result = watch.continueWatching()
+        val result = watch.continueWatching(rowCount(HomeLayout.CONTINUE))
         continueLoadedAt = clock.now()
         continueAnswered.value = true
         when (result) {
             is ApiResult.Success -> continueRow.value = ContinueSource(items = result.value)
             is ApiResult.Failure -> if (first) continueRow.value = ContinueSource(error = result.error)
         }
+        return result is ApiResult.Success
     }
 
     private suspend fun loadLibraries(quiet: Boolean = false) {
@@ -644,20 +728,20 @@ class HomeViewModel(
             latestRows.value = listOf(RowSource(LIBRARIES_FAILED_ID, loading = false, error = error))
             return
         }
-        val videoLibraries = libraries.value.items.filter { it.holdsVideo }.take(MAX_LATEST_ROWS)
+        val videoLibraries = homeLibraryRows(libraries.value.items)
         latestRows.update { old ->
-            videoLibraries.map { lib ->
+            videoLibraries.map { videoLibrary ->
                 // A refresh keeps what is on screen until the answer comes.
-                old.firstOrNull { it.id == latestId(lib) }?.takeIf { quiet }
-                    ?: RowSource(latestId(lib), SeeAll.Library(lib))
+                old.firstOrNull { it.id == latestId(videoLibrary) }?.takeIf { quiet }
+                    ?: RowSource(latestId(videoLibrary), SeeAll.Library(videoLibrary))
             }
         }
-        coroutineScope { videoLibraries.forEach { lib -> launch { loadLatest(lib, quiet) } } }
+        coroutineScope { videoLibraries.forEach { videoLibrary -> launch { loadLatest(videoLibrary, quiet) } } }
     }
 
-    private suspend fun loadLatest(lib: MediaItem, quiet: Boolean) {
-        val result = library.latest(lib.id, hideWatched = profileSettings.hidesWatchedInRows())
-        latestRows.updateRow(latestId(lib)) { row ->
+    private suspend fun loadLatest(videoLibrary: MediaItem, quiet: Boolean) {
+        val result = library.latest(videoLibrary.id, limit = rowCount(latestId(videoLibrary)), hideWatched = profileSettings.hidesWatchedInRows())
+        latestRows.updateRow(latestId(videoLibrary)) { row ->
             when (result) {
                 is ApiResult.Success -> row.copy(items = result.value, loading = false, error = null)
                 is ApiResult.Failure -> failed(row, result.error, quiet)
@@ -669,13 +753,16 @@ class HomeViewModel(
     private suspend fun loadGenreRows(quiet: Boolean) {
         val listed = library.genres()
         if (listed is ApiResult.Success) genreOptions = listed.value
-        // The profile's setting: every genre, none, or the biggest few.
+        // The profile's setting: every genre, none, the biggest few, or the ones it chose in the order it chose them.
         val limit = profileSettings.homeGenreRows.first() ?: ProfileSettings.HOME_GENRES_ALL
-        val top = (listed as? ApiResult.Success)?.value.orEmpty()
+        val chosen: List<String> = ProfileSettings.homeGenreIds(profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).first().orEmpty())
+        val all: List<FilterOption> = (listed as? ApiResult.Success)?.value.orEmpty()
+        val top = all
             .sortedWith(compareByDescending<FilterOption> { it.count ?: 0 }.thenBy { it.name.lowercase() })
             .let { sorted ->
                 when {
                     limit == ProfileSettings.HOME_GENRES_NONE -> emptyList()
+                    limit == ProfileSettings.HOME_GENRES_CHOSEN -> chosen.mapNotNull { id -> all.firstOrNull { it.id == id } }
                     limit > 0 -> sorted.take(limit)
                     else -> sorted
                 }
@@ -694,7 +781,7 @@ class HomeViewModel(
     }
 
     private suspend fun loadGenreRow(filter: HomeFilter.Genre, quiet: Boolean) {
-        val result = library.filteredPage(filter, FilterSet(sort = PageSort.Rating, watched = WatchedFilter.Unwatched.takeIf { profileSettings.hidesWatchedInRows() }), limit = LibraryRepository.ROW_LIMIT)
+        val result = library.filteredPage(filter, FilterSet(sort = PageSort.Rating, watched = WatchedFilter.Unwatched.takeIf { profileSettings.hidesWatchedInRows() }), limit = rowCount(HomeLayout.GENRES))
         genreRows.updateRow(genreId(filter)) { row ->
             when (result) {
                 is ApiResult.Success -> row.copy(items = result.value.items, loading = false, error = null)
@@ -759,20 +846,32 @@ class HomeViewModel(
         loadHero(slots)
     }
 
-    // Picks up to [count] featured items from what was added lately and from My List. A failure shows no hero: it is optional.
+    // Picks up to [count] featured items from where the profile's hero picks from. A failure shows no hero: it is optional.
     private suspend fun loadHero(count: Int) {
-        val (added, favourites) = coroutineScope {
-            val added = async { library.filteredPage(HomeFilter.New, FilterSet(sort = PageSort.Added), limit = HERO_CANDIDATES, fields = "Genres") }
-            val favourites = async { library.filteredPage(HomeFilter.MyList, FilterSet(sort = PageSort.Added), limit = HERO_CANDIDATES, fields = "Genres") }
-            added.await() to favourites.await()
+        val source: Int = profileSettings.observe(ProfileSettingDefinitions.HeroSource).first() ?: ProfileSettings.HERO_FROM_NEW_AND_MY_LIST
+        val results: List<ApiResult<FilteredPage>> = coroutineScope {
+            heroQueries(source).map { (filter, set) -> async { library.filteredPage(filter, set, limit = HERO_CANDIDATES, fields = "Genres") } }.map { it.await() }
         }
-        val candidates = listOf(added, favourites).flatMap { (it as? ApiResult.Success)?.value?.items.orEmpty() }
+        val candidates = results.flatMap { result -> (result as? ApiResult.Success)?.value?.items.orEmpty() }
         hero.value = HeroState(items = pickHeroes(candidates, count, Random.Default), loading = false, ready = true, slots = count)
+    }
+
+    // The lists the hero picks from for [source] (one of ProfileSettings.HERO_SOURCE_CHOICES).
+    private fun heroQueries(source: Int): List<Pair<HomeFilter, FilterSet>> {
+        val added: Pair<HomeFilter, FilterSet> = HomeFilter.New to FilterSet(sort = PageSort.Added)
+        val myList: Pair<HomeFilter, FilterSet> = HomeFilter.MyList to FilterSet(sort = PageSort.Added)
+
+        return when (source) {
+            ProfileSettings.HERO_FROM_NEW -> listOf(added)
+            ProfileSettings.HERO_FROM_MY_LIST -> listOf(myList)
+            ProfileSettings.HERO_FROM_UNWATCHED -> listOf(HomeFilter.Library to FilterSet(sort = PageSort.Rating, watched = WatchedFilter.Unwatched))
+            else -> listOf(added, myList)
+        }
     }
 
     // What is on My List, newest additions first; the row is hidden while it is empty.
     private suspend fun loadMyList(quiet: Boolean) {
-        val result = library.filteredPage(HomeFilter.MyList, FilterSet(sort = PageSort.Added), limit = LibraryRepository.ROW_LIMIT)
+        val result = library.filteredPage(HomeFilter.MyList, FilterSet(sort = PageSort.Added), limit = rowCount(HomeLayout.MY_LIST))
         myListRow.update { row ->
             val base = row ?: RowSource(MY_LIST_ID, SeeAll.MyList)
             when (result) {
@@ -806,7 +905,10 @@ class HomeViewModel(
     // A refresh that fails leaves the row as it was; a first load or a retry shows why.
     private fun failed(row: RowSource, error: ApiError, quiet: Boolean): RowSource = if (quiet && row.items.isNotEmpty()) row.copy(loading = false) else row.copy(items = emptyList(), loading = false, error = error)
 
-    private fun latestId(lib: MediaItem) = "latest:${lib.id}"
+    private fun latestId(videoLibrary: MediaItem): String = HomeLayout.latest(videoLibrary.id)
+
+    // How many titles row [id] holds, as the profile set its look.
+    private suspend fun rowCount(id: String): Int = rowCounts(profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout).first())[id] ?: RowLook.DEFAULT_COUNT
 
     private fun genreId(filter: HomeFilter.Genre) = "genre:${filter.id}"
 

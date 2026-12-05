@@ -16,10 +16,11 @@ struct AddServerView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemGroupedBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             if let state = model.state {
-                List { sections(state) }
+                List { sections(state).themedRows() }
                     .listStyle(.insetGrouped)
+                    .themedList()
                     .scrollDismissesKeyboard(.interactively)
                     .frame(maxWidth: 720)
             }

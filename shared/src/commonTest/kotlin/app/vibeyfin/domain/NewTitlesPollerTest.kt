@@ -395,6 +395,21 @@ class NewTitlesPollerTest {
     }
 
     @Test
+    fun theDeviceChecksAsOftenAsTheMostFrequentNotifiedProfileAsks() = runTest {
+        assertEquals(null, dao.observeNewTitlesCheckHours().first())
+
+        app.signedIn()
+        app.profileSettings.setNotificationsEnabled(true)
+        assertEquals(4, dao.observeNewTitlesCheckHours().first { it == 4 })
+
+        app.profileSettings.set(ProfileSettingDefinitions.NewTitlesCheckHours, 2)
+        assertEquals(2, dao.observeNewTitlesCheckHours().first { it == 2 })
+
+        app.profileSettings.setNotificationsEnabled(false)
+        assertEquals(null, dao.observeNewTitlesCheckHours().first { it == null })
+    }
+
+    @Test
     fun `the count of profiles to poll follows the toggle and the session`() = runTest {
         app.signedIn()
         assertEquals(0, dao.observeNotifiableProfileCount().first())

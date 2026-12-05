@@ -191,8 +191,8 @@ struct HeaderMenuButton: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIButton {
         var configuration = UIButton.Configuration.filled()
-        configuration.baseBackgroundColor = .systemGray4
-        configuration.baseForegroundColor = .label
+        configuration.baseBackgroundColor = UIColor(Brand.surface3)
+        configuration.baseForegroundColor = UIColor(Brand.ink)
         configuration.cornerStyle = .capsule
         configuration.contentInsets = .zero
         let button = UIButton(configuration: configuration)
@@ -203,7 +203,8 @@ struct HeaderMenuButton: UIViewRepresentable {
     }
 
     func updateUIView(_ button: UIButton, context: Context) {
-        button.configuration?.baseBackgroundColor = background.map(UIColor.init) ?? .systemGray4
+        button.configuration?.baseBackgroundColor = UIColor(background ?? Brand.surface3)
+        button.configuration?.baseForegroundColor = UIColor(Brand.ink)
         if let systemImage {
             button.configuration?.image = UIImage(systemName: systemImage, withConfiguration: UIImage.SymbolConfiguration(textStyle: .body))
         } else {

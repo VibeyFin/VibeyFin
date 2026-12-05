@@ -44,7 +44,7 @@ struct WhoIsWatchingView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             if let state = model.state {
                 content(state)
                     .padding(.leading, book?.creaseMaxX ?? 0)
@@ -244,7 +244,7 @@ struct WhoIsWatchingView: View {
                     .font(.system(size: tileSize * 0.32, weight: .light))
                     .foregroundStyle(.secondary)
                     .frame(width: tileSize, height: tileSize)
-                    .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Color(.systemGray5)))
+                    .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Brand.surface2))
                 Text(label.titleCased())
                     .font(.headline)
                     .foregroundStyle(.secondary)
@@ -316,7 +316,7 @@ private struct ProfileTile: View {
                 if opening {
                     ZStack {
                         RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Brand.scrim)
-                        ProgressView().controlSize(.large).tint(Color.primary)
+                        ProgressView().controlSize(.large).tint(Brand.ink)
                     }
                     .frame(width: size, height: size)
                 }
@@ -340,7 +340,7 @@ struct Avatar: View {
 
     var body: some View {
         ZStack {
-            Rectangle().fill(isSkeleton ? Color(.tertiarySystemBackground) : tint)
+            Rectangle().fill(isSkeleton ? Brand.surface2 : tint)
             initial.skeletonHidden()
         }
         .frame(width: size, height: size)
@@ -520,7 +520,7 @@ private struct QuickConnectSheetView: View {
         }
         .frame(height: 80)
         .padding(.horizontal, Space.s2)
-        .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Color(.tertiarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Brand.surface2))
     }
 
     private var approved: some View {

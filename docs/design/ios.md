@@ -55,17 +55,18 @@ Glass is the **navigation and controls layer** floating above content — never 
 | Player transport | `gobackward.<n>`, play / pause, `goforward.<n>` on glass discs; Previous / Next episode in the top bar capsule (episodes only, dimmed on the first and last) |
 | Skip feedback | `SeekIndicator`: YouTube's double-tap seek look, the total and one thin chevron on the side the video moved ("+30   >"), a faint second chevron sliding in on each tap, only the scrubber kept |
 | Settings rows | inset grouped list, small-caps section headers, footers carrying the help text; `Toggle` `.tint(Spark)` (on = copper, as on Android); a choice is a `Picker` with `.pickerStyle(.menu)`, never a sub-page; a link is a `NavigationLink` row |
-| Quality setting | the one checklist: inline rows in its own section (title once, footer below), the chosen row an `spark-soft` pill with no tick |
+| Quality setting | the one checklist: inline rows in its own section (title once, footer below), the chosen row with a trailing `spark` checkmark, as in iOS's own Settings (Android keeps the `spark-soft` pill) |
+| Settings rows | native controls only: `Toggle` (only the switch toggles), `Picker(.menu)` for a choice, `NavigationLink` for a page; the root's rows carry a 29 pt icon tile and the profile card opens Profile; groups have no header titles, only the gap between them and their footers |
 | Settings on iPad | at regular width `NavigationSplitView`: the root as the sidebar (system selection following the tapped row), the page in the detail column capped at about 640 and centred; the back chevron is in the sidebar only. At compact width it is the phone's `NavigationStack` |
-| Skip intervals setting | a `Picker` with `.pickerStyle(.menu)` (Skip back 5 to 30 s, Skip forward 10 to 60 s), on the Skipping and autoplay page |
-| Buffer ahead setting | the same `Picker` row (Auto, 10 to 60 s, default 20 s), in its own group on Skipping and autoplay. Player: `AVPlayerItem.preferredForwardBufferDuration`; the scrubber's buffered segment is the end of the `loadedTimeRanges` range holding the current time |
+| Skip intervals setting | a `Picker` with `.pickerStyle(.menu)` (Skip back 5 to 30 s, Skip forward 10 to 60 s), on Player › Seeking |
+| Buffer ahead setting | the same `Picker` row (Auto, 10 to 60 s, default 20 s), on Player › Buffering. Player: `AVPlayerItem.preferredForwardBufferDuration`; the scrubber's buffered segment is the end of the `loadedTimeRanges` range holding the current time |
 | Player | Custom SwiftUI controls over `AVPlayerLayer` (Jellyfin trickplay and skip segments need it); PiP via `AVPictureInPictureController`; Now Playing via `MPNowPlayingInfoCenter`; while video AirPlay is active the item's artwork shows blurred behind the controls, the PiP button is hidden and a "Playing on <device>" pill shows (`player.md`) |
 | Loading | `ProgressView` in the player only. Skeletons are the real view fed `Placeholders`, wrapped in one modifier over `.redacted(reason: .placeholder)` (grey fill and shimmer, grey and still under Reduce Motion); a row's count comes from `PlaceholderCount.forRow` (the visible width plus one peeking tile, the real count when known) and a grid fills the screen height, large image shapes from `MediaAspect` |
 
 ## Go
 
 - Keep the interactive edge-swipe back working everywhere; rows start at the margin so they don't fight it.
-- Use semantic colors and Dynamic Type styles (`Color(.secondaryLabel)`, `.font(.footnote)`) — not hex values or fixed sizes.
+- Use the theme's colours (`Brand.bg`, `Brand.surface1`, `Brand.ink`; `.primary`, `.secondary` and `.tertiary` resolve to `ink`, `ink-muted` and `ink-subtle` from the root) and Dynamic Type styles (`.font(.footnote)`) — not hex values or fixed sizes. Grouped lists use `.themedList()` and `.themedRows()` (rows on `surface-2`, so groups stand out from the black page). Only the player and the system chrome keep Apple's semantic colours.
 - Haptics: `.sensoryFeedback` on long-press and on scrub snapping to a chapter.
 - Status-bar tap and tab re-tap scroll to top.
 - Background downloads with a background `URLSession`; exclude media from iCloud backup.

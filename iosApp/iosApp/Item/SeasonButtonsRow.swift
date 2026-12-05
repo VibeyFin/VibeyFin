@@ -23,10 +23,10 @@ struct SeasonButtonsRow<ID: Hashable>: View {
                         Button { onSelect(season.id) } label: {
                             Text(season.label)
                                 .font(.subheadline.weight(.medium))
-                                .foregroundStyle(selected ? Brand.onSparkSoft : Color.primary)
+                                .foregroundStyle(selected ? Brand.onSparkSoft : Brand.ink)
                                 .padding(.horizontal, Space.s4)
                                 .frame(height: 36)
-                                .background(Capsule().fill(selected ? Brand.sparkSoft : Color(.tertiarySystemBackground)))
+                                .background(Capsule().fill(selected ? Brand.sparkSoft : Brand.surface2))
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                         }

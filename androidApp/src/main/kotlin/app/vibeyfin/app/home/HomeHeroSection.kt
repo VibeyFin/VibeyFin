@@ -66,11 +66,12 @@ import app.vibeyfin.app.components.skeleton
 import app.vibeyfin.app.navigation.LocalTileLongPress
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.animationsEnabled
-import app.vibeyfin.domain.model.MediaAspect
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.ui.common.Placeholders
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.HERO_ADVANCE_MILLIS
+import app.vibeyfin.ui.home.heroAspectRatio
 import app.vibeyfin.ui.home.heroFacts
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
@@ -94,6 +95,7 @@ fun HomeHeroSection(
     onMyList: () -> Unit,
     description: String = Strings.featured(item.title),
     onLongPressed: () -> Unit = {},
+    heroHeight: Int = ProfileSettings.HERO_STANDARD,
 ) {
     val longPress = LocalTileLongPress.current
     val skeleton: Boolean = LocalSkeleton.current
@@ -126,7 +128,7 @@ fun HomeHeroSection(
         Artwork(
             url = item.backdropUrl,
             title = item.title,
-            aspectRatio = if (wide) MediaAspect.HERO_WIDE else MediaAspect.HERO,
+            aspectRatio = heroAspectRatio(wide, heroHeight),
             blurHash = item.backdropBlurHash,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -206,11 +208,14 @@ fun HomeHeroCarousel(
     onPlay: (String) -> Unit,
     onOpen: (String) -> Unit,
     onMyList: (String) -> Unit,
+    heroHeight: Int = ProfileSettings.HERO_STANDARD,
+    /** How long each page shows before it moves on; 0 never moves on by itself. */
+    advanceMillis: Long = HERO_ADVANCE_MILLIS,
 ) {
     if (items.size == 1) {
         val item = items.single()
 
-        HomeHeroSection(item, wide, { onPlay(item.id) }, onOpen, { onMyList(item.id) })
+        HomeHeroSection(item, wide, { onPlay(item.id) }, onOpen, { onMyList(item.id) }, heroHeight = heroHeight)
 
         return
     }
@@ -237,12 +242,12 @@ fun HomeHeroCarousel(
 
     // Keyed on the settled page, not the current one: the current page changes halfway through the move, and restarting here then
     // would cancel the move and leave the card half way. After the last item comes the first, as with a swipe.
-    LaunchedEffect(pager.settledPage, swiped, held, resumed) {
-        val advanceBlocked = !animations || screenReaderOn || swiped || held || !resumed
+    LaunchedEffect(pager.settledPage, swiped, held, resumed, advanceMillis) {
+        val advanceBlocked = advanceMillis <= 0L || !animations || screenReaderOn || swiped || held || !resumed
 
         if (advanceBlocked) return@LaunchedEffect
 
-        delay(HERO_ADVANCE_MILLIS)
+        delay(advanceMillis)
         pager.animateScrollToPage(pager.settledPage + 1)
     }
 
@@ -271,6 +276,7 @@ fun HomeHeroCarousel(
                 { onMyList(item.id) },
                 description = Strings.featuredPage(item.title, index + 1, items.size),
                 onLongPressed = { swiped = true },
+                heroHeight = heroHeight,
             )
         }
 
@@ -303,9 +309,9 @@ private val HERO_DOTS_HEIGHT = 24.dp
 
 /** The hero's place while it is being picked: the real card drawn from a placeholder, with the dots' row kept under it when there are [dots]. */
 @Composable
-fun HomeHeroPlaceholder(wide: Boolean, dots: Boolean = false) {
+fun HomeHeroPlaceholder(wide: Boolean, dots: Boolean = false, heroHeight: Int = ProfileSettings.HERO_STANDARD) {
     Column {
-        Skeleton { HomeHeroSection(Placeholders.item, wide, onPlay = {}, onOpen = {}, onMyList = {}) }
+        Skeleton { HomeHeroSection(Placeholders.item, wide, onPlay = {}, onOpen = {}, onMyList = {}, heroHeight = heroHeight) }
 
         if (dots) Spacer(Modifier.height(HERO_DOTS_HEIGHT))
     }

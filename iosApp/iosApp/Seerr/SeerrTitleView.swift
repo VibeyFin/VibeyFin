@@ -26,7 +26,7 @@ struct SeerrTitleView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             if let state = model.state, let title = state.title {
                 if wide {
                     wideLayout(state, title)
@@ -91,7 +91,7 @@ struct SeerrTitleView: View {
                             .frame(maxWidth: .infinity, minHeight: heroHeight, alignment: .bottom)
                         sections(state)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(.systemBackground))
+                            .background(Brand.bg)
                     }
                 }
             }
@@ -229,7 +229,7 @@ struct SeerrStatusLine: View {
         } icon: {
             SeerrStateSymbol(state: state)
         }
-        .foregroundStyle(state == .failed ? Color(.systemRed) : Color.primary)
+        .foregroundStyle(state == .failed ? Color(.systemRed) : Brand.ink)
     }
 }
 
@@ -242,7 +242,7 @@ struct SeerrStateTag: View {
     var body: some View {
         SeerrStateSymbol(state: state)
             .font(.caption.weight(.semibold))
-            .foregroundStyle(state == .failed ? Color(.systemRed) : Color.primary)
+            .foregroundStyle(state == .failed ? Color(.systemRed) : Brand.ink)
             .frame(width: 28, height: 28)
             .background(Color(.tertiarySystemFill), in: Circle())
             .accessibilityLabel(text)

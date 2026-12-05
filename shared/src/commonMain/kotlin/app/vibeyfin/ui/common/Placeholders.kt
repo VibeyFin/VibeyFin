@@ -54,6 +54,9 @@ object Placeholders {
 
     val posterTile: MediaItem = mediaItem(id = "placeholder-0", kind = ItemKind.Movie, aspectRatio = MediaAspect.POSTER)
 
+    /** A special feature (a trailer, behind the scenes): a wide clip, as the item page's Special features row shows it. */
+    val extraTile: MediaItem = posterTile.copy(posterAspectRatio = MediaAspect.WIDE)
+
     val episode: MediaItem = mediaItem(id = "placeholder-episode", kind = ItemKind.Episode, aspectRatio = MediaAspect.WIDE)
         .copy(seasonNumber = SEASON_NUMBER, episodeNumber = EPISODE_NUMBER, seriesName = LONG_TITLE, seriesId = SERIES_ID)
 
