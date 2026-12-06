@@ -3,7 +3,7 @@ package app.vibeyfin.domain
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** The parts of a title's page under its hero, in today's order. */
+/** The parts of a title's page under its hero, in the default order. */
 enum class ItemSection { Episodes, Cast, Extras, Collections, MoreLikeThis, TechnicalInfo }
 
 /** One section as the profile arranged it: shown, or [hidden]. */
@@ -18,11 +18,9 @@ data class ItemSectionSetting(val section: ItemSection, override val hidden: Boo
 object ItemLayout {
     private val json: Json = Json { ignoreUnknownKeys = true }
 
-    /** Every section, in the stored order; sections the stored text doesn't name follow in today's order. */
+    /** Every section, in the stored order; sections the stored text doesn't name follow in the default order. */
     fun parse(value: String): List<ItemSectionSetting> {
-        val saved: List<ItemSectionSetting> =
-            if (value.isBlank()) emptyList() else runCatching { json.decodeFromString<List<ItemSectionSetting>>(value) }.getOrDefault(emptyList())
-        val known: List<ItemSectionSetting> = saved.distinctBy { it.section }
+        val known: List<ItemSectionSetting> = json.decodeEntries<ItemSectionSetting>(value).distinctBy { it.section }
 
         return known + ItemSection.entries.filter { section -> known.none { it.section == section } }.map { ItemSectionSetting(it) }
     }

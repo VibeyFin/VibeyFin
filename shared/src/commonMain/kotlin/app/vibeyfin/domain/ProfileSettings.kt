@@ -257,6 +257,9 @@ class ProfileSettings(
     /** Does nothing when nobody is signed in. */
     suspend fun setItemSections(sections: List<ItemSectionSetting>): Unit = set(ProfileSettingDefinitions.ItemSections, ItemLayout.serialize(sections))
 
+    /** Whether [profile], signed in or not, wants a download it has watched removed. */
+    suspend fun removesWatchedDownloads(profile: ProfileRef): Boolean = dao.observeAutoCleanWatched(profile.serverId, profile.userId).first() == true
+
     /** Puts the profile's settings back to their defaults, all but [ProfileSettingDefinitions.keptOnReset]. Does nothing when nobody is signed in. */
     suspend fun resetAll(): Unit = reset(ProfileSettingDefinitions.all.filterNot { it in ProfileSettingDefinitions.keptOnReset })
 

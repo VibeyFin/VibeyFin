@@ -40,7 +40,7 @@ data class HomeSettingsValues(
     /** [ProfileSettings.LIBRARY_POSTERS] or [ProfileSettings.LIBRARY_LIST]. */
     val libraryView: Int = ProfileSettings.LIBRARY_POSTERS,
     /** A [GridDensity] ordinal. */
-    val libraryGrid: Int = GridDensity.Standard.ordinal,
+    val libraryGrid: Int = GridDensity.Standard.code,
     val searchStart: SearchFilter = SearchFilter.All,
     val keepSearchHistory: Boolean = true,
     val seerrInSearch: Boolean = true,
@@ -258,7 +258,7 @@ fun homeRowPage(v: SettingsValues): SettingsPage {
                 items = listOf(
                     ChoiceItem(SettingKey.RowCardSize, Strings.homeRowCardSize, value = look.size.ordinal, options = sizeOptions(), visible = shown),
                     ChoiceItem(SettingKey.RowCount, Strings.homeRowCount, value = look.count, options = countOptions(), visible = counted),
-                    ChoiceItem(SettingKey.RowGrid, Strings.homeRowGrid, value = look.grid.ordinal, options = gridOptions(), visible = everything),
+                    ChoiceItem(SettingKey.RowGrid, Strings.homeRowGrid, value = look.grid.code, options = gridOptions(), visible = everything),
                 ),
             ),
             SettingsSection(
@@ -304,7 +304,7 @@ private fun gridOptions(): List<SettingOption> = GridDensity.entries.map { grid 
         GridDensity.Large -> Strings.homeRowGridLarge
     }
 
-    SettingOption(grid.ordinal, label)
+    SettingOption(grid.code, label)
 }
 
 private fun countOptions(): List<SettingOption> = RowLook.COUNT_CHOICES.map { SettingOption(it, Formats.current.integer(it.toLong())) }

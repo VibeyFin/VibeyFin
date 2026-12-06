@@ -33,6 +33,7 @@ import app.vibeyfin.domain.offersPeople
 import app.vibeyfin.domain.offersTypeFilter
 import app.vibeyfin.domain.orderOn
 import app.vibeyfin.domain.sortOn
+import app.vibeyfin.domain.storedChoice
 import app.vibeyfin.i18n.Formats
 import app.vibeyfin.i18n.Texts
 import app.vibeyfin.ui.children.ChildrenUiState
@@ -204,7 +205,7 @@ class FilteredListViewModel(
         profileSettings.observe(ProfileSettingDefinitions.LibraryGrid),
         profileSettings.shownRatings(),
     ) { view, grid, ratings ->
-        ListLook(view == ProfileSettings.LIBRARY_LIST, (GridDensity.entries.getOrNull(grid ?: -1) ?: GridDensity.Standard).scale, ratings)
+        ListLook(view == ProfileSettings.LIBRARY_LIST, storedChoice(grid, GridDensity.Standard).scale, ratings)
     }
 
     val uiState: StateFlow<FilteredListUiState> = combine(listState, combine(filters, look, ::Pair), openSheet, connection.sessionEnded(), Texts.language) { list, (filters, look), open, exit, _ ->

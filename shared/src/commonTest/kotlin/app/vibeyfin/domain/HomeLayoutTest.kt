@@ -162,4 +162,13 @@ class HomeLayoutTest {
 
         assertEquals(listOf("gone", "a"), HomeLayout.keepingUnlisted(saved, listOf(HomeRowSetting("a"))).map { it.id })
     }
+
+    @Test
+    fun `a name this build doesn't know costs only what carries it`() {
+        val saved = "[{\"id\":\"continue\",\"hidden\":true},{\"id\":\"mylist\",\"name\":\"Mine\",\"look\":{\"size\":\"Huge\",\"count\":7}},{\"look\":3}]"
+
+        val rows = HomeLayout.parse(saved)
+
+        assertEquals(listOf(HomeRowSetting("continue", hidden = true), HomeRowSetting("mylist", name = "Mine")), rows)
+    }
 }

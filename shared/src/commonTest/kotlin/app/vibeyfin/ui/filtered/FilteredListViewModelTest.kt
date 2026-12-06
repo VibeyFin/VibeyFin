@@ -66,7 +66,7 @@ class FilteredListViewModelTest {
     fun thePageIsAListOrAGridOfTheProfilesSize() = runTest {
         app.signedIn().listOf(listOf("a"), 60)
         app.profileSettings.set(ProfileSettingDefinitions.LibraryView, ProfileSettings.LIBRARY_LIST)
-        app.profileSettings.set(ProfileSettingDefinitions.LibraryGrid, GridDensity.Compact.ordinal)
+        app.profileSettings.set(ProfileSettingDefinitions.LibraryGrid, GridDensity.Compact.code)
 
         val state = viewModel(HomeFilter.Library).uiState.first { it.listView }
 

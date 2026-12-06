@@ -332,14 +332,15 @@ object ProfileSettingDefinitions {
     )
 
     val LibraryGrid = ProfileSetting(
-        default = GridDensity.Standard.ordinal,
-        accepts = { it in GridDensity.entries.indices },
+        default = GridDensity.Standard.code,
+        accepts = { it in storedCodes<GridDensity>() },
         read = { dao, a -> dao.observeLibraryGrid(a.serverId, a.userId) },
         write = { dao, a, v -> dao.setLibraryGrid(a.serverId, a.userId, v) },
     )
 
     val SearchStartFilter = ProfileSetting(
         default = "All",
+        accepts = { it in SEARCH_START_FILTERS },
         read = { dao, a -> dao.observeSearchStartFilter(a.serverId, a.userId) },
         write = { dao, a, v -> dao.setSearchStartFilter(a.serverId, a.userId, v) },
     )
@@ -420,3 +421,6 @@ object ProfileSettingDefinitions {
         KeepSearchHistory, SeerrInSearch, NewTitlesCheckHours, ItemSections, ShowCommunityRating, ShowCriticRating, ShowAgeRating,
     )
 }
+
+// The Search filters a search can start on: the picker leaves out Seerr's, which only applies once there are results
+private val SEARCH_START_FILTERS: Set<String> = setOf("All", "Movies", "Shows", "Episodes", "People", "Collections")

@@ -23,7 +23,7 @@ class LocalPlaybackReporter(
     private val sync: OfflineSync,
     private val scheduler: ProgressSyncScheduler,
     private val changes: WatchChanges,
-    private val watchedDownloads: WatchedDownloads? = null,
+    private val watchedDownloads: WatchedDownloads,
     private val interval: Duration = PROGRESS_INTERVAL,
 ) : PlayReporter {
     private sealed interface Event {
@@ -144,10 +144,9 @@ class LocalPlaybackReporter(
     }
 
     private fun removeIfAsked(record: PendingProgress) {
-        val cleaner = watchedDownloads ?: return
         scope.launch {
             try {
-                cleaner.watched(record.profile, record.itemId)
+                watchedDownloads.watched(record.profile, record.itemId)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

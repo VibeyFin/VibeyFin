@@ -657,7 +657,7 @@ class SettingsViewModel(
             SettingKey.RowArtwork -> RowArtwork.entries.getOrNull(value)?.let { artwork -> editLook { it.copy(artwork = artwork) } }
             SettingKey.RowCardSize -> CardSize.entries.getOrNull(value)?.let { size -> editLook { it.copy(size = size) } }
             SettingKey.RowCount -> if (value in RowLook.COUNT_CHOICES) editLook { it.copy(count = value) }
-            else -> GridDensity.entries.getOrNull(value)?.let { grid -> editLook { it.copy(grid = grid) } }
+            else -> GridDensity.entries.firstOrNull { it.code == value }?.let { grid -> editLook { it.copy(grid = grid) } }
         }
     }
 

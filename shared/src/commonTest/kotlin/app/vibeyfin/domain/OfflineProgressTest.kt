@@ -8,14 +8,14 @@ import app.vibeyfin.data.db.DownloadItemEntity
 import app.vibeyfin.domain.model.ProfileRef
 import app.vibeyfin.testing.TestApp
 import app.vibeyfin.testing.count
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 
 /** What the profile watched without a connection, kept in `pending_reports`, and the downloads tables beside it. */
 class OfflineProgressTest {
@@ -184,5 +184,17 @@ class OfflineProgressTest {
         assertEquals(true, app.profileSettings.downloadOverMobile.first())
         assertEquals(true, app.profileSettings.autoCleanWatched.first())
         assertEquals(20_000L, app.profileSettings.storageLimitMb.first())
+    }
+
+    @Test
+    fun aWatchedDownloadFollowsItsOwnProfilesSetting() = runTest {
+        savedAlex()
+        app.database.accountDao().setAutoCleanWatched("srv-1", "u1", true)
+        app.downloads.upsert(download("e1", DOWNLOAD_DONE))
+        app.accounts.saveSession("srv-1", "u2", "Sam", null, "token-2")
+
+        WatchedDownloads(app.profileSettings, app.downloadRepository).watched(ProfileRef("srv-1", "u1"), "e1")
+
+        assertEquals(0, app.database.count("downloads"))
     }
 }

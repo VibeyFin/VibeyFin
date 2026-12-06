@@ -18,10 +18,9 @@ data class TabSetting(val tab: AppTab, override val hidden: Boolean = false) : A
 object TabLayout {
     private val json: Json = Json { ignoreUnknownKeys = true }
 
-    /** Every tab, in the stored order; tabs the stored text doesn't name follow in today's order, and Home is never hidden. */
+    /** Every tab, in the stored order; tabs the stored text doesn't name follow in the default order, and Home is never hidden. */
     fun parse(value: String): List<TabSetting> {
-        val saved: List<TabSetting> = if (value.isBlank()) emptyList() else runCatching { json.decodeFromString<List<TabSetting>>(value) }.getOrDefault(emptyList())
-        val known: List<TabSetting> = saved.distinctBy { it.tab }
+        val known: List<TabSetting> = json.decodeEntries<TabSetting>(value).distinctBy { it.tab }
         val missing: List<TabSetting> = AppTab.entries.filter { tab -> known.none { it.tab == tab } }.map { TabSetting(it) }
 
         return (known + missing).map { if (it.tab == AppTab.Home) it.withHidden(false) else it }

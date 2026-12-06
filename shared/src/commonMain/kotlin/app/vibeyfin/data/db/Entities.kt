@@ -272,7 +272,7 @@ class AccountSettingsEntity(
     /** How the Library tab and category pages list titles: 0 posters, 1 a list. */
     @ColumnInfo(defaultValue = "0")
     val libraryView: Int = 0,
-    /** How many posters fit across those pages, a `GridDensity` ordinal. */
+    /** How many posters fit across those pages, a `GridDensity` code. */
     @ColumnInfo(defaultValue = "1")
     val libraryGrid: Int = 1,
     /** The Search filter a new search starts on, by `SearchFilter` name. */

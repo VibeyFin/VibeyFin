@@ -20,7 +20,7 @@ enum class CardSize { Small, Medium, Large }
 
 /** How many posters fit across the row's See all page. */
 @Serializable
-enum class GridDensity { Compact, Standard, Large }
+enum class GridDensity(override val code: Int) : StoredChoice { Compact(0), Standard(1), Large(2) }
 
 @Serializable
 data class RowLook(
@@ -64,13 +64,19 @@ object HomeLayout {
 
     fun latest(libraryId: String): String = "latest:$libraryId"
 
-    /** Today's order around the libraries' rows: [CONTINUE], [REQUESTS], [MY_LIST], the libraries, [DISCOVER_ROWS], [GENRES]. */
+    /** The default order around the libraries' rows: [CONTINUE], [REQUESTS], [MY_LIST], the libraries, [DISCOVER_ROWS], [GENRES]. */
     fun defaultOrder(libraryRowIds: List<String>): List<String> = listOf(CONTINUE, REQUESTS, MY_LIST) + libraryRowIds + DISCOVER_ROWS + GENRES
 
-    private val json: Json = Json { ignoreUnknownKeys = true }
+    // A look value this build doesn't know takes its default instead of costing the row
+    private val json: Json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
 
     /** The rows stored as [value]; empty when nothing is stored or it can't be read. */
-    fun parse(value: String): List<HomeRowSetting> = if (value.isBlank()) emptyList() else runCatching { json.decodeFromString<List<HomeRowSetting>>(value) }.getOrDefault(emptyList())
+    fun parse(value: String): List<HomeRowSetting> = json.decodeEntries<HomeRowSetting>(value).map { row ->
+        if (row.look.count in RowLook.COUNT_CHOICES) row else row.copy(look = row.look.copy(count = RowLook.DEFAULT_COUNT))
+    }
 
     fun serialize(rows: List<HomeRowSetting>): String = json.encodeToString(rows)
 
