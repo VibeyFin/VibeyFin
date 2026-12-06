@@ -4,6 +4,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import app.vibeyfin.domain.HomeFilter
 import app.vibeyfin.ui.home.SeeAll
+import app.vibeyfin.ui.item.ShownRatings
 import kotlinx.serialization.Serializable
 
 /** Type-safe navigation destinations. One `@Serializable` object or class per screen. */
@@ -130,3 +131,5 @@ internal fun SeeAll.toRoute(gridScale: Float): Any = when (this) {
 
 /** A list page draws its titles as rows instead of a grid of posters, as the profile chose in Settings › Library and search. */
 val LocalListView: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+
+val LocalListRatings: ProvidableCompositionLocal<ShownRatings> = compositionLocalOf { ShownRatings() }

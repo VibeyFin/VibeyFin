@@ -5,6 +5,7 @@ import Shared
 /// appeared.
 struct ArtworkList: View {
     let items: [MediaItem]
+    let ratings: ShownRatings
     let onOpen: (MediaItem) -> Void
     var onNearEnd: () -> Void = {}
     /// Ask for the next page when one of this many last items scrolls into view.
@@ -13,7 +14,7 @@ struct ArtworkList: View {
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Space.s3) {
             ForEach(items, id: \.id) { item in
-                Button { onOpen(item) } label: { ArtworkListRow(item: item) }
+                Button { onOpen(item) } label: { ArtworkListRow(item: item, ratings: ratings) }
                     .tileButton(item)
                     .onAppear {
                         if items.suffix(loadAhead).contains(where: { $0.id == item.id }) { onNearEnd() }
@@ -26,6 +27,7 @@ struct ArtworkList: View {
 /// One title as a row.
 struct ArtworkListRow: View {
     let item: MediaItem
+    let ratings: ShownRatings
 
     var body: some View {
         HStack(spacing: Space.s3) {
@@ -39,7 +41,7 @@ struct ArtworkListRow: View {
                     .foregroundStyle(.primary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                let facts = item.factsLine()
+                let facts = item.factsLine(ratings: ratings)
                 if !facts.isEmpty {
                     Text(facts).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }

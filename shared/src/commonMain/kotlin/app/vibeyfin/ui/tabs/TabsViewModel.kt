@@ -36,7 +36,7 @@ class TabsViewModel(profileSettings: ProfileSettings, offline: OfflineMode) : Vi
     private val bar: StateFlow<TabsUiState> = combine(profileSettings.observe(ProfileSettingDefinitions.TabLayoutSetting), profileSettings.observe(ProfileSettingDefinitions.StartTab), offline.isOffline) { stored, start, isOffline ->
         val tabs: List<TabSetting> = TabLayout.parse(stored.orEmpty())
 
-        TabsUiState(TabLayout.shown(tabs, isOffline), TabLayout.start(tabs, start, isOffline), ready = stored != null)
+        TabsUiState(TabLayout.shown(tabs, isOffline), TabLayout.start(tabs, start, isOffline), ready = stored != null && start != null)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TabsUiState())
 
     private val moves: MutableStateFlow<TabMoves> = MutableStateFlow(TabMoves())
@@ -50,7 +50,12 @@ class TabsViewModel(profileSettings: ProfileSettings, offline: OfflineMode) : Vi
         .stateIn(viewModelScope, SharingStarted.Eagerly, TabsUiState())
 
     init {
-        viewModelScope.launch { bar.collect { checkCurrentTab() } }
+        viewModelScope.launch {
+            bar.collect { state ->
+                if (!state.ready) dropSwitches()
+                checkCurrentTab()
+            }
+        }
         viewModelScope.launch {
             offline.isOffline.drop(1).collect { isOffline -> switch(if (isOffline) OfflineSwitch.GoOffline else OfflineSwitch.BackOnline) }
         }
@@ -86,18 +91,29 @@ class TabsViewModel(profileSettings: ProfileSettings, offline: OfflineMode) : Vi
         moves.update { it.copy(offlineSwitch = null) }
     }
 
+    // With nobody signed in there is no page of a profile to open or read again
+    private fun dropSwitches() {
+        waitingSwitch = null
+        moves.update { it.copy(offlineSwitch = null) }
+    }
+
     private fun switch(change: OfflineSwitch) {
+        if (!bar.value.ready) return
         if (playerShown) waitingSwitch = change else moves.update { it.copy(offlineSwitch = change) }
     }
 
     private fun checkCurrentTab() {
         val state: TabsUiState = bar.value
         val tab: AppTab = currentTab ?: return
+        // The start tab is offered once, when the tabs are first read: a user already elsewhere stays there
+        val opening: Boolean = startPending && state.ready
         val goTo: AppTab? = when {
             tab !in state.tabs -> AppTab.Home
-            startPending && state.ready && tab == AppTab.Home -> state.start.also { startPending = false }.takeIf { it != AppTab.Home }
+            opening && tab == AppTab.Home -> state.start.takeIf { it != AppTab.Home }
             else -> null
         }
+
+        if (opening) startPending = false
 
         if (goTo != null) moves.update { it.copy(goTo = goTo) }
     }

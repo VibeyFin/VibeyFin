@@ -16,11 +16,13 @@ fun placeholderItemPage(loading: ItemUiState?): ItemUiState {
     val item: MediaItem = Placeholders.item.copy(resumePositionMs = 0)
     val posterRow: ItemSection? = sections.firstOrNull { it in POSTER_ROWS }
     val loadingRow: MediaRow = Placeholders.mediaRow(0).copy(loading = true)
+    val ratings: ShownRatings = loading?.ratings ?: ShownRatings()
 
     return ItemUiState(
         sections = sections,
         item = item,
-        facts = item.facts(),
+        ratings = ratings,
+        facts = item.facts(ratings),
         loading = false,
         extras = loadingRow.takeIf { posterRow == ItemSection.Extras },
         collections = loadingRow.takeIf { posterRow == ItemSection.Collections },

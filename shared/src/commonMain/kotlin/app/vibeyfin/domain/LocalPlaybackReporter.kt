@@ -37,7 +37,7 @@ class LocalPlaybackReporter(
 
         data class Seeked(val ms: Long) : Event
 
-        data class Stop(val ms: Long) : Event
+        data class Stop(val ms: Long, val failed: Boolean) : Event
 
         data object Tick : Event
     }
@@ -72,7 +72,7 @@ class LocalPlaybackReporter(
 
     override fun seeked(positionMs: Long) = send(Event.Seeked(positionMs))
 
-    override fun stop(positionMs: Long, failed: Boolean) = send(Event.Stop(positionMs))
+    override fun stop(positionMs: Long, failed: Boolean) = send(Event.Stop(positionMs, failed))
 
     override fun close() {
         events.close()
@@ -121,7 +121,8 @@ class LocalPlaybackReporter(
                     val record: PendingProgress? = save()
 
                     finish()
-                    if (record?.played == true) removeIfAsked(record)
+                    // A file that failed hasn't been watched to its end, however far it got
+                    if (!event.failed && record?.played == true) removeIfAsked(record)
                 }
             }
 

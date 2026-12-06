@@ -20,6 +20,7 @@ import app.vibeyfin.app.components.OptionRow
 import app.vibeyfin.app.components.PickerSearch
 import app.vibeyfin.app.components.PickerSheet
 import app.vibeyfin.app.navigation.LocalGridScale
+import app.vibeyfin.app.navigation.LocalListRatings
 import app.vibeyfin.app.navigation.LocalListView
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.domain.HomeFilter
@@ -57,6 +58,7 @@ fun FilteredListRoute(
 
     CompositionLocalProvider(
         LocalListView provides state.listView,
+        LocalListRatings provides state.ratings,
         LocalGridScale provides if (rowGridScale != 1f) rowGridScale else state.gridScale,
     ) {
         ChildrenScreen(

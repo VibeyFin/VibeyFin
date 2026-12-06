@@ -1,21 +1,23 @@
 package app.vibeyfin.domain
 
 import app.vibeyfin.data.db.NotifiedItemEntity
+import app.vibeyfin.domain.model.Account
 import app.vibeyfin.domain.model.ProfileRef
 import app.vibeyfin.testing.Reply
 import app.vibeyfin.testing.TestApp
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class ProfileSettingsTest {
     private val app = TestApp()
@@ -347,5 +349,18 @@ class ProfileSettingsTest {
         assertTrue(sam.isNotEmpty())
         assertTrue(sam.none { it[ProfileSettingDefinitions.SkipBackSeconds] == 15 })
         assertEquals(15, app.database.accountDao().observeSkipBackSeconds("srv-1", "u1").first())
+    }
+
+    @Test
+    fun `a new profile has every setting at its default, which is one it accepts`() = runTest {
+        app.signedIn()
+        val account = assertNotNull(app.connection.state.value.accountOrNull())
+
+        ProfileSettingDefinitions.all.forEachIndexed { index, setting -> assertStartsAtDefault(setting, account, index) }
+    }
+
+    private suspend fun <T : Any> assertStartsAtDefault(setting: ProfileSetting<T>, account: Account, index: Int) {
+        assertTrue(setting.accepts(setting.default), "setting $index doesn't accept its default ${setting.default}")
+        assertEquals(setting.default, app.profileSettings.observe(setting).first(), "setting $index")
     }
 }

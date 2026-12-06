@@ -156,8 +156,8 @@ class SettingsViewModel(
     // Each change to Home's rows starts from the whole arrangement, so a row the profile never touched keeps its place.
     private val homeRows: ArrangedSetting<String, HomeRowSetting> = ArrangedSetting(
         viewModelScope,
-        read = { arrangedHomeRows(profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout).first().orEmpty(), homeLibraries.value) },
-        write = profileSettings::setHomeRowLayout,
+        read = { arrangedHomeRows(storedHomeRows(), homeLibraries.value) },
+        write = { rows -> profileSettings.setHomeRowLayout(HomeLayout.keepingUnlisted(HomeLayout.parse(storedHomeRows()), rows)) },
         keyOf = { it },
     )
     private val tabs: ArrangedSetting<AppTab, TabSetting> = ArrangedSetting(
@@ -574,6 +574,8 @@ class SettingsViewModel(
 
     private fun editHomeRows(change: (List<HomeRowSetting>) -> List<HomeRowSetting>): Unit = homeRows.edit(change)
 
+    private suspend fun storedHomeRows(): String = profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout).first().orEmpty()
+
     private fun arrangedHomeRows(stored: String, libraries: List<MediaItem>): List<HomeRowSetting> = HomeLayout.arrange(HomeLayout.parse(stored), HomeLayout.defaultOrder(homeLibraryRows(libraries).map { HomeLayout.latest(it.id) }))
 
     // A genre turned on goes to the end of the chosen ones, so the rows come in the order they were turned on.
@@ -669,10 +671,16 @@ class SettingsViewModel(
         SettingKey.ResetNotifications to ProfileSettingDefinitions.notificationsPage,
     )
 
+    private suspend fun reset(key: SettingKey, settings: List<ProfileSetting<*>>) {
+        profileSettings.reset(settings)
+        // A download that waits is looked at again under the settings it now has
+        if (key == SettingKey.ResetDownloads) downloads.schedule()
+    }
+
     /** An [ActionItem] was tapped. Keys without an action yet are ignored. */
     fun onAction(key: SettingKey) {
         viewModelScope.launch {
-            pageResets[key]?.let { settings -> return@launch profileSettings.reset(settings) }
+            pageResets[key]?.let { settings -> return@launch reset(key, settings) }
             when (key) {
                 SettingKey.ResetSubtitles -> profileSettings.resetSubtitleStyle()
 
@@ -822,7 +830,10 @@ class SettingsViewModel(
     /** The user confirmed putting the profile's settings back to their defaults. */
     fun onConfirmResetAll() {
         confirmResetAll.value = false
-        applicationScope.launch { profileSettings.resetAll() }
+        applicationScope.launch {
+            profileSettings.resetAll()
+            downloads.schedule()
+        }
     }
 
     fun onDismissResetAll() {

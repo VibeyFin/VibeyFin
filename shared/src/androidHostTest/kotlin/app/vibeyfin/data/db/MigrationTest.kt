@@ -88,6 +88,20 @@ class MigrationTest {
                 ),
                 "settings defaults, from v$version",
             )
+            assertEquals(
+                1,
+                database.count(
+                    "account_settings",
+                    "userId = 'u1' AND defaultSpeedPercent = 100 AND offeredSpeeds = '50,75,100,125,150,200' AND seekControls = 0 AND autoPlayNext = 1 " +
+                        "AND upNextCountdownSeconds = 10 AND upNextTiming = 0 AND resumeRewindSeconds = 5 AND controlsHideSeconds = 3 AND showTotalTime = 0 " +
+                        "AND videoFit = 0 AND scrubPreviews = 1 AND subtitleOpacity = 100 AND subtitleBold = 0 AND subtitlePosition = 0 " +
+                        "AND heroSource = 0 AND heroHeight = 1 AND heroAdvanceSeconds = 8 AND homeGenreIds = '' AND homeRowLayout = '' " +
+                        "AND tabLayout = '' AND startTab = 'Home' AND newTitlesCheckHours = 4 AND itemSections = '' AND showCommunityRating = 1 " +
+                        "AND showCriticRating = 0 AND showAgeRating = 1 AND libraryView = 0 AND libraryGrid = 1 AND searchStartFilter = 'All' " +
+                        "AND keepSearchHistory = 1 AND seerrInSearch = 1",
+                ),
+                "settings a profile from before customisation takes, from v$version",
+            )
             if (version >= 3) {
                 assertEquals(1, database.count("pending_reports", "itemId = 'm1' AND positionTicks = 1200"), "pending report, from v$version")
                 // The offline columns take their defaults on a report that existed before them.

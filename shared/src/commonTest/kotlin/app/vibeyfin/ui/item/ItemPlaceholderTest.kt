@@ -1,6 +1,7 @@
 package app.vibeyfin.ui.item
 
 import app.vibeyfin.domain.ItemSection
+import app.vibeyfin.ui.common.Placeholders
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -35,5 +36,15 @@ class ItemPlaceholderTest {
     @Test
     fun `before the page has a state the placeholder shows every section`() {
         assertEquals(ItemSection.entries, placeholderItemPage(null).sections)
+    }
+
+    @Test
+    fun `the placeholder shows only the ratings the profile shows`() {
+        val hidden = ShownRatings(community = false, critic = false, age = false)
+
+        val page: ItemUiState = placeholderItemPage(ItemUiState(ratings = hidden))
+
+        assertEquals(Placeholders.item.facts(hidden), page.facts)
+        assertEquals(hidden, page.ratings)
     }
 }

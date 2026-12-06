@@ -109,6 +109,8 @@ sealed interface SimilarTile {
 data class ItemUiState(
     /** The sections under the hero, in the profile's order with its hidden ones left out; each draws only when it has something. */
     val sections: List<ItemSection> = ItemSection.entries,
+    /** The ratings the profile shows, which [facts] and the placeholder page leave the others out of. */
+    val ratings: ShownRatings = ShownRatings(),
     val item: MediaItem? = null,
     /** The short facts under the title: "S1 E3", year, age rating, runtime or seasons, rating. */
     val facts: List<String> = emptyList(),
@@ -278,6 +280,7 @@ private data class ItemFailures(
 
 private fun ItemUiState.localized(failures: ItemFailures, ratings: ShownRatings): ItemUiState = copy(
     facts = item?.facts(ratings).orEmpty(),
+    ratings = ratings,
     message = failures.load?.let(LoadMessages::forError),
     actionMessage = failures.action?.message(),
     playout = failures.plan?.toPlayoutTags(),
@@ -327,9 +330,7 @@ class ItemViewModel(
 
     private val downloadParts = downloadParts(connection, downloads, downloadFlow, canDownload)
 
-    private val shownRatings: Flow<ShownRatings> = combine(profileSettings.observe(ProfileSettingDefinitions.ShowCommunityRating), profileSettings.observe(ProfileSettingDefinitions.ShowCriticRating), profileSettings.observe(ProfileSettingDefinitions.ShowAgeRating)) { community, critic, age ->
-        ShownRatings(community = community != false, critic = critic == true, age = age != false)
-    }
+    private val shownRatings: Flow<ShownRatings> = profileSettings.shownRatings()
 
     private val sections: Flow<List<ItemSection>> = profileSettings.observe(ProfileSettingDefinitions.ItemSections).map { ItemLayout.parse(it.orEmpty()).shownKeys() }
 

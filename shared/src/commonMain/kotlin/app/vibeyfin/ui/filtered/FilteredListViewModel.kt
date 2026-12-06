@@ -41,6 +41,8 @@ import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.common.sessionEnded
 import app.vibeyfin.ui.home.scale
 import app.vibeyfin.ui.home.title
+import app.vibeyfin.ui.item.ShownRatings
+import app.vibeyfin.ui.item.shownRatings
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -124,7 +126,11 @@ data class FilteredListUiState(
     val listView: Boolean = false,
     /** How much wider than usual the grid's smallest poster is, from the profile's grid size. */
     val gridScale: Float = 1f,
+    /** The ratings a row of the list shows. */
+    val ratings: ShownRatings = ShownRatings(),
 )
+
+private data class ListLook(val listView: Boolean, val gridScale: Float, val ratings: ShownRatings)
 
 /** The sheet that is open: what it shows, its loading state, and whether a pick goes back to the Filters list. */
 private data class OpenSheet(
@@ -192,13 +198,17 @@ class FilteredListViewModel(
         content.copy(message = failure?.let { LoadMessages.forError(it) }, emptyText = listEmptyText(filters))
     }
 
-    // How the profile lists these pages: as rows or posters, and the posters' size
-    private val look: Flow<Pair<Boolean, Float>> = combine(profileSettings.observe(ProfileSettingDefinitions.LibraryView), profileSettings.observe(ProfileSettingDefinitions.LibraryGrid)) { view, grid ->
-        (view == ProfileSettings.LIBRARY_LIST) to (GridDensity.entries.getOrNull(grid ?: -1) ?: GridDensity.Standard).scale
+    // How the profile lists these pages: as rows or posters, the posters' size and the ratings a row shows
+    private val look: Flow<ListLook> = combine(
+        profileSettings.observe(ProfileSettingDefinitions.LibraryView),
+        profileSettings.observe(ProfileSettingDefinitions.LibraryGrid),
+        profileSettings.shownRatings(),
+    ) { view, grid, ratings ->
+        ListLook(view == ProfileSettings.LIBRARY_LIST, (GridDensity.entries.getOrNull(grid ?: -1) ?: GridDensity.Standard).scale, ratings)
     }
 
     val uiState: StateFlow<FilteredListUiState> = combine(listState, combine(filters, look, ::Pair), openSheet, connection.sessionEnded(), Texts.language) { list, (filters, look), open, exit, _ ->
-        FilteredListUiState(list.copy(exit = exit), chipsFor(filters), open?.let { sheetFor(it, filters) }, listView = look.first, gridScale = look.second)
+        FilteredListUiState(list.copy(exit = exit), chipsFor(filters), open?.let { sheetFor(it, filters) }, look.listView, look.gridScale, look.ratings)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FilteredListUiState(chips = chipsFor(filters.value)))
 
     init {

@@ -1,6 +1,7 @@
 package app.vibeyfin.domain
 
 import app.vibeyfin.data.db.AccountDao
+import app.vibeyfin.data.db.NEW_PROFILE_HOME_GENRE_ROWS
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -20,7 +21,7 @@ object ProfileSettingDefinitions {
     )
 
     val HomeGenreRows = ProfileSetting(
-        default = ProfileSettings.HOME_GENRES_ALL,
+        default = NEW_PROFILE_HOME_GENRE_ROWS,
         accepts = { it in ProfileSettings.HOME_GENRE_CHOICES },
         read = { dao, a -> dao.observeHomeGenreRows(a.serverId, a.userId) },
         write = { dao, a, v -> dao.setHomeGenreRows(a.serverId, a.userId, v) },

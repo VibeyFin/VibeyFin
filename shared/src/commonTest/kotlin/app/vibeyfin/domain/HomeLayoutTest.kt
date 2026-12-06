@@ -147,4 +147,19 @@ class HomeLayoutTest {
         assertNull(HomeLayout.rename(rows, HomeLayout.MY_LIST, "  ").single().name)
         assertEquals("Faves", HomeLayout.rename(rows, HomeLayout.MY_LIST, " Faves ").single().name)
     }
+
+    @Test
+    fun `rows an edit leaves out stay after the row they were saved after`() {
+        val saved = listOf("a", "gone", "also-gone", "b").map { HomeRowSetting(it) }
+        val edited = listOf("b", "a").map { HomeRowSetting(it) }
+
+        assertEquals(listOf("b", "a", "gone", "also-gone"), HomeLayout.keepingUnlisted(saved, edited).map { it.id })
+    }
+
+    @Test
+    fun `a row left out that was saved first stays first`() {
+        val saved = listOf("gone", "a").map { HomeRowSetting(it) }
+
+        assertEquals(listOf("gone", "a"), HomeLayout.keepingUnlisted(saved, listOf(HomeRowSetting("a"))).map { it.id })
+    }
 }

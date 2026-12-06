@@ -1,13 +1,17 @@
 package app.vibeyfin.ui.item
 
 import app.vibeyfin.domain.DynamicRange
+import app.vibeyfin.domain.ProfileSettingDefinitions
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.StreamTrack
 import app.vibeyfin.domain.VideoFormat
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.ui.common.Strings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
-/** Which ratings a title shows, as the profile chose; today's are the age rating and the community rating. */
+/** Which ratings a title shows, as the profile chose. */
 data class ShownRatings(val community: Boolean = true, val critic: Boolean = true, val age: Boolean = true)
 
 /** The short facts under a title, in reading order: "S1 E3", year, age rating, runtime, rating, critics' score. */
@@ -22,7 +26,16 @@ internal fun MediaItem.facts(ratings: ShownRatings = ShownRatings()): List<Strin
 )
 
 /** The facts on one line, for a title listed as a row: "2024 · PG-13 · 1h 52m · ★ 7.4". */
-fun MediaItem.factsLine(): String = facts().joinToString(" \u00B7 ")
+fun MediaItem.factsLine(ratings: ShownRatings): String = Strings.factsLine(facts(ratings))
+
+// A profile from before the critics' score existed keeps it off until it asks for it, so unread is off too
+internal fun ProfileSettings.shownRatings(): Flow<ShownRatings> = combine(
+    observe(ProfileSettingDefinitions.ShowCommunityRating),
+    observe(ProfileSettingDefinitions.ShowCriticRating),
+    observe(ProfileSettingDefinitions.ShowAgeRating),
+) { community, critic, age ->
+    ShownRatings(community = community != false, critic = critic == true, age = age != false)
+}
 
 /**
  * One line of the technical info: what it is, and what the file says. [reason] says why row [reasonRow] of [value] is a transcode.

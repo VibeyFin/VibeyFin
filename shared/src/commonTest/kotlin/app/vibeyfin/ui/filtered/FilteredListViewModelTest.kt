@@ -15,15 +15,8 @@ import app.vibeyfin.testing.itemsJson
 import app.vibeyfin.ui.children.ChildrenUiState
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.scale
+import app.vibeyfin.ui.item.ShownRatings
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -32,6 +25,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 
 /** The page a category button or dropdown entry opens. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -941,5 +942,16 @@ class FilteredListViewModelTest {
         assertNull(state.list.total)
         assertEquals(60, state.list.items.size)
         assertTrue(state.list.hasMore)
+    }
+
+    @Test
+    fun theRowsOfAListShowTheRatingsTheProfileShows() = runTest {
+        app.signedIn().listOf(listOf("a"), 60)
+        app.profileSettings.set(ProfileSettingDefinitions.ShowAgeRating, false)
+        app.profileSettings.set(ProfileSettingDefinitions.ShowCriticRating, false)
+
+        val state = viewModel(HomeFilter.Library).uiState.first { !it.ratings.age }
+
+        assertEquals(ShownRatings(community = true, critic = false, age = false), state.ratings)
     }
 }

@@ -102,7 +102,7 @@ struct FilteredListView: View {
                 .foregroundStyle(.secondary)
         } else {
             if model.state.listView {
-                ArtworkList(items: state.items, onOpen: onOpen, onNearEnd: { if state.hasMore { model.loadMore() } })
+                ArtworkList(items: state.items, ratings: model.state.ratings, onOpen: onOpen, onNearEnd: { if state.hasMore { model.loadMore() } })
             } else {
                 ArtworkGrid(
                     items: state.items,

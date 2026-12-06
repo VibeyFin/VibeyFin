@@ -2,6 +2,8 @@ package app.vibeyfin.ui.settings
 
 import androidx.lifecycle.viewModelScope
 import androidx.room3.Room
+import app.vibeyfin.data.db.DOWNLOAD_QUEUED
+import app.vibeyfin.data.db.DownloadEntity
 import app.vibeyfin.data.db.VibeyFinDatabase
 import app.vibeyfin.data.db.buildVibeyFinDatabase
 import app.vibeyfin.dev.DevFlagRegistry
@@ -11,6 +13,7 @@ import app.vibeyfin.domain.AppTab
 import app.vibeyfin.domain.ConnectionState
 import app.vibeyfin.domain.DevicePreferences
 import app.vibeyfin.domain.HomeLayout
+import app.vibeyfin.domain.HomeRowSetting
 import app.vibeyfin.domain.ItemSection
 import app.vibeyfin.domain.MoveDirection
 import app.vibeyfin.domain.PinLock
@@ -44,6 +47,17 @@ import app.vibeyfin.ui.common.PinReason
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.search.SearchFilter
 import io.ktor.http.HttpStatusCode
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,6 +68,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -65,16 +80,6 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -979,12 +984,60 @@ class SettingsViewModelTest {
         assertEquals("g-drama", app.profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).first { it == "g-drama" })
     }
 
+    @Test
+    fun `resetting downloads or everything has a waiting download looked at again`() = runTest {
+        app.signedIn()
+        app.downloads.upsert(
+            DownloadEntity(
+                serverId = "srv-1", userId = "u1", itemId = "e1", kind = "Episode", seriesId = "s1", seasonId = "se1",
+                state = DOWNLOAD_QUEUED, bytesDone = 0, bytesTotal = 1_000, mediaSourceId = "ms-e1", container = "mkv", etag = null,
+                filePath = null, error = null, addedAt = 10, updatedAt = 10, completedAt = null,
+            ),
+        )
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile && !it.locked }
+
+        viewModel.onAction(SettingKey.ResetDownloads)
+        awaitScheduled(1)
+
+        viewModel.onAction(SettingKey.ResetAll)
+        viewModel.uiState.first { it.confirmResetAll }
+        viewModel.onConfirmResetAll()
+        awaitScheduled(2)
+    }
+
+    private suspend fun awaitScheduled(count: Int) = withContext(Dispatchers.Default) {
+        withTimeout(5.seconds) {
+            while (app.scheduler.requests.size < count) delay(10)
+        }
+    }
+
     private suspend fun homeRowsServer() {
         val server = app.signedIn()
         server.on("GET", "/UserViews", Reply.json(itemsJson(itemJson("lib-m", "Movies", type = "CollectionFolder", isFolder = true, collectionType = "movies"))))
     }
 
     private suspend fun SettingsViewModel.homeRowEntries(until: (List<HomeRowEntry>) -> Boolean): List<HomeRowEntry> = uiState.first { it.hasProfile && until(it.homeRows) }.homeRows
+
+    @Test
+    fun `an edit made while the libraries cannot be read keeps their saved rows`() = runTest {
+        val server = app.signedIn()
+        server.on("GET", "/UserViews", Reply.status(HttpStatusCode.ServiceUnavailable))
+        val movies = HomeRowSetting(HomeLayout.latest("lib-m"), hidden = true, name = "Films")
+        app.profileSettings.setHomeRowLayout(listOf(HomeRowSetting(HomeLayout.CONTINUE), movies, HomeRowSetting(HomeLayout.GENRES)))
+        val viewModel = viewModel()
+        viewModel.homeRowEntries { it.isNotEmpty() }
+
+        viewModel.onShowHomeRow(HomeLayout.CONTINUE, false)
+
+        val saved = savedRows { rows -> rows.any { it.id == HomeLayout.CONTINUE && it.hidden } }
+        assertEquals(movies, saved.firstOrNull { it.id == movies.id })
+        assertEquals(saved.indexOfFirst { it.id == HomeLayout.CONTINUE } + 1, saved.indexOfFirst { it.id == movies.id })
+    }
+
+    private suspend fun savedRows(until: (List<HomeRowSetting>) -> Boolean): List<HomeRowSetting> = app.profileSettings.observe(ProfileSettingDefinitions.HomeRowLayout)
+        .map { HomeLayout.parse(it.orEmpty()) }
+        .first(until)
 
     @Test
     fun `home rows lists every row in todays order under its title`() = runTest {

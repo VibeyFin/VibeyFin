@@ -101,4 +101,43 @@ class TabsViewModelTest {
         viewModel.onPlayerShown(false)
         assertEquals(OfflineSwitch.BackOnline, viewModel.uiState.value.offlineSwitch)
     }
+
+    @Test
+    fun goingOfflineWithNobodySignedInMovesNothing() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val viewModel: TabsViewModel = viewModels.track(TabsViewModel(app.profileSettings, app.offline))
+
+        app.offline.setManual(true)
+
+        viewModel.uiState.first { AppTab.Library !in it.tabs }
+        assertNull(viewModel.uiState.value.offlineSwitch)
+    }
+
+    @Test
+    fun aSwitchThatWaitedForThePlayerIsDroppedWhenTheProfileLeaves() = runTest {
+        val viewModel: TabsViewModel = ready()
+        viewModel.onPlayerShown(true)
+        app.offline.setManual(true)
+        viewModel.uiState.first { AppTab.Library !in it.tabs }
+
+        app.connection.switchProfile()
+        viewModel.uiState.first { !it.ready }
+        viewModel.onPlayerShown(false)
+
+        assertNull(viewModel.uiState.value.offlineSwitch)
+    }
+
+    @Test
+    fun aUserWhoLeftHomeBeforeTheTabsWereReadIsNotMovedToTheStartTabLater() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val viewModel: TabsViewModel = viewModels.track(TabsViewModel(app.profileSettings, app.offline))
+        viewModel.onTabShown(AppTab.Search)
+        app.signedIn()
+        app.profileSettings.setStartTab(AppTab.Downloads)
+        viewModel.uiState.first { it.ready && it.start == AppTab.Downloads }
+
+        viewModel.onTabShown(AppTab.Home)
+
+        assertNull(viewModel.uiState.value.goTo)
+    }
 }

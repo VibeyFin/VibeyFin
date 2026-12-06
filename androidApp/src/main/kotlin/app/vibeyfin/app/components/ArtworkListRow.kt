@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.vibeyfin.app.navigation.LocalListRatings
 import app.vibeyfin.app.navigation.LocalTileLongPress
 import app.vibeyfin.app.navigation.SharedPick
 import app.vibeyfin.app.navigation.sharedPoster
@@ -60,7 +61,7 @@ fun ArtworkListRow(item: MediaItem, onClick: () -> Unit, modifier: Modifier = Mo
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s1)) {
             Text(item.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            item.factsLine().takeIf { it.isNotEmpty() }?.let {
+            item.factsLine(LocalListRatings.current).takeIf { it.isNotEmpty() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

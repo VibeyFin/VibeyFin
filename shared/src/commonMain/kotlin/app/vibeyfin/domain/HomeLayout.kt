@@ -89,6 +89,22 @@ object HomeLayout {
         return arranged
     }
 
+    /** [edited] with the rows of [saved] it leaves out (their library isn't listed right now) kept, each after the row saved before it. */
+    fun keepingUnlisted(saved: List<HomeRowSetting>, edited: List<HomeRowSetting>): List<HomeRowSetting> {
+        val before: List<HomeRowSetting> = saved.flatMap(::splitOldDiscover).distinctBy { it.id }
+        val kept: MutableList<HomeRowSetting> = edited.toMutableList()
+
+        before.forEachIndexed { index, row ->
+            if (kept.none { it.id == row.id }) {
+                val previous: Int = before.take(index).reversed().firstNotNullOfOrNull { earlier -> kept.indexOfFirst { it.id == earlier.id }.takeIf { it >= 0 } } ?: -1
+
+                kept.add(previous + 1, row)
+            }
+        }
+
+        return kept
+    }
+
     private fun splitOldDiscover(row: HomeRowSetting): List<HomeRowSetting> = if (row.id == OLD_DISCOVER) DISCOVER_ROWS.map { HomeRowSetting(it, hidden = row.hidden) } else listOf(row)
 
     /** [rows] with [id] renamed to [name], trimmed; a blank one goes back to the row's default title. */
