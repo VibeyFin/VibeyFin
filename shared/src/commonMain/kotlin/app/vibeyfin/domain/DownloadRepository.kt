@@ -273,8 +273,8 @@ class DownloadRepository(
     /** Deletes the download, its file and its saved copy, and the show and season too when nothing of them is left. */
     suspend fun remove(profile: ProfileRef, itemId: String) {
         val row = dao.find(profile.serverId, profile.userId, itemId)
-        dao.remove(profile.serverId, profile.userId, itemId)
         files.delete(folder(profile, itemId))
+        dao.remove(profile.serverId, profile.userId, itemId)
         if (row != null) {
             row.seasonId?.takeIf { dao.countInSeason(profile.serverId, profile.userId, it) == 0 }?.let { dropParent(profile, it) }
             row.seriesId?.takeIf { dao.countInSeries(profile.serverId, profile.userId, it) == 0 }?.let { dropParent(profile, it) }

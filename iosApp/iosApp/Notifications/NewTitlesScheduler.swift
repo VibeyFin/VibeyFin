@@ -28,12 +28,19 @@ enum NewTitlesScheduler {
                 cancel()
                 return
             }
-            let latest = Date(timeIntervalSinceNow: interval(hours.intValue))
             BGTaskScheduler.shared.getPendingTaskRequests { requests in
                 let pending = requests.first(where: { $0.identifier == taskIdentifier })
-                if pending == nil || (pending?.earliestBeginDate ?? .distantFuture) > latest { schedule(hours: hours.intValue) }
+                if needsSubmit(pendingStart: pending?.earliestBeginDate, pending: pending != nil, hours: hours.intValue, now: Date()) {
+                    schedule(hours: hours.intValue)
+                }
             }
         }
+    }
+
+    /// Whether a run must be submitted: none is pending, or the pending one may start later than the profiles ask.
+    static func needsSubmit(pendingStart: Date?, pending: Bool, hours: Int, now: Date) -> Bool {
+        guard pending else { return true }
+        return (pendingStart ?? .distantFuture) > now.addingTimeInterval(interval(hours))
     }
 
     /// The earliest the next run may start, from the profiles' choice. iOS decides when it really runs, often later.
@@ -76,14 +83,16 @@ enum NewTitlesScheduler {
                 return
             }
             // The next run is asked for first, so a run that iOS cuts short still has one after it.
-            model.checkHours { hours in schedule(hours: max(hours.intValue, 1)) }
-            // If the user has since turned notifications off for the app in system settings, the posts fail silently and these
-            // titles stay marked as notified. Accepted: at most once, as the poller's contract says.
-            model.poll { results in
-                for profile in results {
-                    post(profile, named: profiles > 1)
+            model.checkHours { hours in
+                if hours.intValue > 0 { schedule(hours: hours.intValue) }
+                // If the user has since turned notifications off for the app in system settings, the posts fail silently and these
+                // titles stay marked as notified. Accepted: at most once, as the poller's contract says.
+                model.poll { results in
+                    for profile in results {
+                        post(profile, named: profiles > 1)
+                    }
+                    finish(true)
                 }
-                finish(true)
             }
         }
     }

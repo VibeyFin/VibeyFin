@@ -410,6 +410,26 @@ class NewTitlesPollerTest {
     }
 
     @Test
+    fun `a profile that can't be notified doesn't set the pace`() = runTest {
+        app.signedIn()
+        enable()
+        app.profileSettings.set(ProfileSettingDefinitions.NewTitlesCheckHours, 24)
+        app.accounts.saveSession("srv-1", "u2", "Sam", null, "token-2")
+        enable(userId = "u2")
+        dao.setProfileCheckHours("srv-1", "u2", 2)
+        assertEquals(2, dao.observeNewTitlesCheckHours().first { it == 2 })
+
+        dao.setKidsProfile("srv-1", "u2", true)
+        assertEquals(24, dao.observeNewTitlesCheckHours().first { it == 24 })
+
+        dao.setKidsProfile("srv-1", "u2", false)
+        assertEquals(2, dao.observeNewTitlesCheckHours().first { it == 2 })
+
+        app.accounts.expire("srv-1", "u2")
+        assertEquals(24, dao.observeNewTitlesCheckHours().first { it == 24 })
+    }
+
+    @Test
     fun `the count of profiles to poll follows the toggle and the session`() = runTest {
         app.signedIn()
         assertEquals(0, dao.observeNotifiableProfileCount().first())
