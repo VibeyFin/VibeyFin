@@ -89,6 +89,7 @@ enum class SettingKey {
     HeroPace,
     ChooseGenres,
     GenreOption,
+    GenresRetry,
     HomeRows,
     HomeRowsEditor,
     ResetHomeRows,

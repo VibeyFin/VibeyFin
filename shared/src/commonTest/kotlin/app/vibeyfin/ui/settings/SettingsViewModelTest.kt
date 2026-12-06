@@ -27,10 +27,12 @@ import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.ServerRepository
 import app.vibeyfin.domain.SubtitleMode
 import app.vibeyfin.domain.SubtitlePosition
+import app.vibeyfin.domain.TabLayout
 import app.vibeyfin.domain.ThemeIds
 import app.vibeyfin.domain.UpNextTiming
 import app.vibeyfin.domain.VideoFit
 import app.vibeyfin.domain.hashPin
+import app.vibeyfin.domain.shownKeys
 import app.vibeyfin.i18n.AppLanguage
 import app.vibeyfin.i18n.AppLocale
 import app.vibeyfin.testing.FakeDeviceInfo
@@ -1010,6 +1012,64 @@ class SettingsViewModelTest {
         withTimeout(5.seconds) {
             while (app.scheduler.requests.size < count) delay(10)
         }
+    }
+
+    @Test
+    fun `genres that can't be read say why and are read again on Try again`() = runTest {
+        val server = app.signedIn()
+        server.on("GET", "/Genres", Reply.status(HttpStatusCode.ServiceUnavailable))
+        val viewModel = viewModel()
+        val failed = viewModel.uiState.first { state -> state.pages.getValue(SettingsPageId.HomeGenres).keys().contains(SettingKey.GenresRetry) }
+        assertEquals(Strings.tryAgain, (failed.pages.getValue(SettingsPageId.HomeGenres).item(SettingKey.GenresRetry) as ActionItem).title)
+
+        server.on("GET", "/Genres", Reply.json(itemsJson(itemJson("g-drama", "Drama", type = "Genre"))))
+        viewModel.onAction(SettingKey.GenresRetry)
+
+        val read = viewModel.uiState.first { state -> state.pages.getValue(SettingsPageId.HomeGenres).keys().contains(SettingKey.GenreOption) }
+        assertFalse(read.pages.getValue(SettingsPageId.HomeGenres).keys().contains(SettingKey.GenresRetry))
+    }
+
+    @Test
+    fun `libraries that couldn't be read are read again when Home rows opens`() = runTest {
+        val server = app.signedIn()
+        server.on("GET", "/UserViews", Reply.status(HttpStatusCode.ServiceUnavailable))
+        val viewModel = viewModel()
+        viewModel.homeRowEntries { it.size == 3 }
+
+        server.on("GET", "/UserViews", Reply.json(itemsJson(itemJson("lib-m", "Movies", type = "CollectionFolder", isFolder = true, collectionType = "movies"))))
+        viewModel.onPageOpened(SettingsPageId.HomeRows)
+
+        viewModel.homeRowEntries { it.size == 4 }
+    }
+
+    @Test
+    fun `two edits made before the first is saved both stay`() = runTest {
+        val slow = slowDatabase()
+        slow.saveProfile("u1", "Alex")
+        app.signedIn()
+        val viewModel = viewModel(profileSettings = ProfileSettings(slow.database.accountDao(), app.connection))
+        slow.settle()
+
+        viewModel.onShowTab(AppTab.Search.name, false)
+        viewModel.onShowTab(AppTab.Library.name, false)
+        slow.settle()
+
+        var saved = ""
+        slow.now { saved = ProfileSettings(slow.database.accountDao(), app.connection).observe(ProfileSettingDefinitions.TabLayoutSetting).first().orEmpty() }
+        assertEquals(listOf(AppTab.Home, AppTab.Downloads), TabLayout.parse(saved).shownKeys())
+    }
+
+    @Test
+    fun `search never starts on the filter its picker leaves out`() = runTest {
+        app.signedIn()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.hasProfile }
+
+        viewModel.onChoose(SettingKey.SearchStartFilter, SearchFilter.NotInLibrary.ordinal)
+
+        // A write that rightly never comes can only be waited out.
+        withContext(Dispatchers.Default) { delay(300) }
+        assertEquals(SearchFilter.All.name, app.profileSettings.observe(ProfileSettingDefinitions.SearchStartFilter).first())
     }
 
     private suspend fun homeRowsServer() {

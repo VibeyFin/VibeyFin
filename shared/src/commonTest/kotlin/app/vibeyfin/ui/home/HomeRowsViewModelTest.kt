@@ -19,14 +19,6 @@ import app.vibeyfin.testing.itemsJson
 import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.home.HomeUiState
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -37,6 +29,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 
 /** Home's rows between Continue watching and My media: Recently added per library, then a few genres. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -241,12 +241,7 @@ class HomeRowsViewModelTest {
     @Test
     fun comingBackOnlineKeepsTryingUntilTheServerAnswers() = runTest {
         val server = server()
-        val viewModel = viewModels.track(
-            HomeViewModel(
-                app.connection, app.library, app.watch, app.watchChanges, app.clock, app.profileSettings, app.searchHistory, app.pins, app.auth,
-                app.downloadRepository, app.offline, backOnlineWaits = List(4) { Duration.ZERO },
-            ),
-        )
+        val viewModel = retrying(List(4) { Duration.ZERO })
         viewModel.rowsLoaded(7)
         app.offline.setManual(true)
         var calls = 0
@@ -258,6 +253,47 @@ class HomeRowsViewModelTest {
 
         assertEquals(listOf("Resumed"), viewModel.uiState.first { it.continueRow.cards.isNotEmpty() }.continueRow.cards.map { it.title })
         assertEquals(3, calls)
+    }
+
+    private fun retrying(waits: List<Duration>): HomeViewModel = viewModels.track(
+        HomeViewModel(
+            app.connection, app.library, app.watch, app.watchChanges, app.clock, app.profileSettings, app.searchHistory, app.pins, app.auth,
+            app.downloadRepository, app.offline, backOnlineWaits = waits,
+        ),
+    )
+
+    @Test
+    fun comingBackOnlineTriesOnceMoreAfterTheLastWait() = runTest {
+        val server = server()
+        val viewModel = retrying(listOf(Duration.ZERO))
+        viewModel.rowsLoaded(7)
+        app.offline.setManual(true)
+        var resumeReads = 0
+        var nextUpReads = 0
+        server.on("GET", "/UserItems/Resume") {
+            if (++resumeReads == 1) Reply.status(HttpStatusCode.BadRequest) else Reply.json(itemsJson(itemJson("r1", "Resumed", positionTicks = 600_000_000, runtimeTicks = 6_000_000_000)))
+        }
+        server.on("GET", "/Shows/NextUp") { if (++nextUpReads == 1) Reply.status(HttpStatusCode.BadRequest) else Reply.json(itemsJson()) }
+
+        app.offline.setManual(false)
+
+        viewModel.uiState.first { state -> state.continueRow.cards.any { it.id == "r1" } }
+        assertEquals(2, resumeReads)
+    }
+
+    @Test
+    fun comingBackOnlineKeepsTryingWhileAnyRowFails() = runTest {
+        val server = server()
+        val viewModel = retrying(List(2) { Duration.ZERO })
+        viewModel.rowsLoaded(7)
+        app.offline.setManual(true)
+        var genreReads = 0
+        server.on("GET", "/Genres") { if (++genreReads == 1) Reply.status(HttpStatusCode.BadRequest) else Reply.json(itemsJson()) }
+
+        app.offline.setManual(false)
+
+        viewModel.uiState.first { state -> state.rows.none { it.id.startsWith("genre:") } }
+        assertEquals(2, genreReads)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package app.vibeyfin.ui.settings
 
+import app.vibeyfin.data.api.ApiError
 import app.vibeyfin.domain.AppTab
 import app.vibeyfin.domain.CardSize
 import app.vibeyfin.domain.FilterOption
@@ -14,6 +15,7 @@ import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.RowLookOffer
 import app.vibeyfin.domain.TabSetting
 import app.vibeyfin.i18n.Formats
+import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.CardMarks
 import app.vibeyfin.ui.home.WIDE_CARD_SCALE
@@ -32,6 +34,8 @@ data class HomeSettingsValues(
     val genreIds: List<String> = emptyList(),
     /** The server's genres, biggest first; null while they are read. */
     val genres: List<FilterOption>? = null,
+    /** Why the genres couldn't be read; null while they are read or once they are. */
+    val genresError: ApiError? = null,
     val rows: List<HomeRowEntry> = emptyList(),
     /** The row whose own page is open; null before one is. */
     val row: HomeRowLookEntry? = null,
@@ -213,9 +217,15 @@ fun homeGenresPage(v: SettingsValues): SettingsPage {
     val genres: List<FilterOption>? = v.home.genres
     val items: List<SettingItem> = genres?.map { genre ->
         ToggleItem(SettingKey.GenreOption, genre.name, checked = genre.id in v.home.genreIds, code = genre.id, visible = v.hasProfile)
-    } ?: listOf(InfoItem(SettingKey.GenreOption, Strings.chooseGenresLoading, value = "", visible = v.hasProfile))
+    } ?: genresUnavailable(v)
 
     return SettingsPage(SettingsPageId.HomeGenres, Strings.chooseGenresTitle, listOf(SettingsSection(title = null, footer = Strings.chooseGenresFooter, items = items)))
+}
+
+private fun genresUnavailable(v: SettingsValues): List<SettingItem> {
+    val error: ApiError = v.home.genresError ?: return listOf(InfoItem(SettingKey.GenreOption, Strings.chooseGenresLoading, value = "", visible = v.hasProfile))
+
+    return listOf(ActionItem(SettingKey.GenresRetry, Strings.tryAgain, LoadMessages.forError(error), visible = v.hasProfile))
 }
 
 private fun heroItemOptions(): List<SettingOption> = ProfileSettings.HOME_HERO_CHOICES.map { value ->

@@ -48,7 +48,9 @@ import app.vibeyfin.ui.downloads.RemovePrompt
 import app.vibeyfin.ui.downloads.downloadParts
 import app.vibeyfin.ui.item.seasonIndex
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -67,7 +69,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -308,6 +312,7 @@ class HomeViewModel(
 
     // Picked once per session (a new profile or address picks again).
     private val hero = MutableStateFlow(HeroState())
+    private val heroLoads: Mutex = Mutex()
 
     // The featured items whose My List write is in flight; a second tap on one waits for it.
     private val heroWriting = mutableSetOf<String>()
@@ -662,25 +667,35 @@ class HomeViewModel(
         }
     }
 
-    // Reads everything again, keeping what is on screen where a read fails; true when the server answered Continue watching.
+    // Reads everything again, keeping what is on screen where a read fails; true when the server answered every part.
     private suspend fun reload(): Boolean = coroutineScope {
         // Continue watching is asked first; the rest follow at once.
-        val answered = async { loadContinue(first = false) }
-        launch {
-            loadLibraries(quiet = true)
-            loadLatestRows(quiet = true)
-        }
-        launch { loadGenreRows(quiet = true) }
-        launch { loadMyList(quiet = true) }
-        answered.await()
+        val answers: List<Deferred<Boolean>> = listOf(
+            async { loadContinue(first = false) },
+            async {
+                val librariesAnswered: Boolean = loadLibraries(quiet = true)
+                val latestAnswered: Boolean = loadLatestRows(quiet = true)
+
+                librariesAnswered && latestAnswered
+            },
+            async { loadGenreRows(quiet = true) },
+            async { loadMyList(quiet = true) },
+            async { hero.value.items.isNotEmpty() || loadHeroIfEnabled() },
+        )
+
+        answers.awaitAll().all { it }
     }
 
+    // One more try after the last wait, so the waits are spaces between tries.
     private suspend fun reloadUntilAnswered() {
         for (wait in backOnlineWaits) {
-            if (connection.state.value is ConnectionState.Connected && reload()) return
+            if (reloadWhenConnected()) return
             delay(wait)
         }
+        reloadWhenConnected()
     }
+
+    private suspend fun reloadWhenConnected(): Boolean = connection.state.value is ConnectionState.Connected && reload()
 
     /**
      * The app came back to the foreground, where the user may have watched something on another
@@ -712,21 +727,24 @@ class HomeViewModel(
         return result is ApiResult.Success
     }
 
-    private suspend fun loadLibraries(quiet: Boolean = false) {
+    private suspend fun loadLibraries(quiet: Boolean = false): Boolean {
         val before = libraries.value
         if (!quiet || before.items.isEmpty()) libraries.value = Libraries(loading = true)
-        libraries.value = when (val result = library.libraries()) {
+        val result = library.libraries()
+        libraries.value = when (result) {
             is ApiResult.Success -> Libraries(items = result.value)
             is ApiResult.Failure -> if (quiet && before.items.isNotEmpty()) before else Libraries(error = result.error)
         }
+
+        return result is ApiResult.Success
     }
 
     // One "Recently added" row per library that holds video; the rows keep their order while each loads on its own.
-    private suspend fun loadLatestRows(quiet: Boolean) {
+    private suspend fun loadLatestRows(quiet: Boolean): Boolean {
         // Without the libraries there is nothing to ask for: one row says why, where their rows would be, and tries again.
         libraries.value.error?.let { error ->
             latestRows.value = listOf(RowSource(LIBRARIES_FAILED_ID, loading = false, error = error))
-            return
+            return false
         }
         val videoLibraries = homeLibraryRows(libraries.value.items)
         latestRows.update { old ->
@@ -736,10 +754,11 @@ class HomeViewModel(
                     ?: RowSource(latestId(videoLibrary), SeeAll.Library(videoLibrary))
             }
         }
-        coroutineScope { videoLibraries.forEach { videoLibrary -> launch { loadLatest(videoLibrary, quiet) } } }
+
+        return coroutineScope { videoLibraries.map { videoLibrary -> async { loadLatest(videoLibrary, quiet) } }.awaitAll().all { it } }
     }
 
-    private suspend fun loadLatest(videoLibrary: MediaItem, quiet: Boolean) {
+    private suspend fun loadLatest(videoLibrary: MediaItem, quiet: Boolean): Boolean {
         val result = library.latest(videoLibrary.id, limit = rowCount(latestId(videoLibrary)), hideWatched = profileSettings.hidesWatchedInRows())
         latestRows.updateRow(latestId(videoLibrary)) { row ->
             when (result) {
@@ -747,10 +766,12 @@ class HomeViewModel(
                 is ApiResult.Failure -> failed(row, result.error, quiet)
             }
         }
+
+        return result is ApiResult.Success
     }
 
-    // Every genre, biggest first, a row each; they are optional, so a failure to list them shows nothing.
-    private suspend fun loadGenreRows(quiet: Boolean) {
+    // Every genre, biggest first, a row each; they are optional, so a failure to list them shows nothing. True when every read answered.
+    private suspend fun loadGenreRows(quiet: Boolean): Boolean {
         val listed = library.genres()
         if (listed is ApiResult.Success) genreOptions = listed.value
         // The profile's setting: every genre, none, the biggest few, or the ones it chose in the order it chose them.
@@ -767,7 +788,7 @@ class HomeViewModel(
                     else -> sorted
                 }
             }
-        if (listed is ApiResult.Failure && quiet) return
+        if (listed is ApiResult.Failure && quiet) return false
         val filters = top.map { HomeFilter.Genre(it.id, it.name) }
         genreRows.update { old ->
             filters.map { filter ->
@@ -777,10 +798,12 @@ class HomeViewModel(
         }
         // Every genre has a row, so only a few ask the server at a time, in the order they are shown.
         val turns = Semaphore(GENRE_ROWS_AT_ONCE)
-        coroutineScope { filters.forEach { filter -> launch { turns.withPermit { loadGenreRow(filter, quiet) } } } }
+        val rowsAnswered: List<Boolean> = coroutineScope { filters.map { filter -> async { turns.withPermit { loadGenreRow(filter, quiet) } } }.awaitAll() }
+
+        return listed is ApiResult.Success && rowsAnswered.all { it }
     }
 
-    private suspend fun loadGenreRow(filter: HomeFilter.Genre, quiet: Boolean) {
+    private suspend fun loadGenreRow(filter: HomeFilter.Genre, quiet: Boolean): Boolean {
         val result = library.filteredPage(filter, FilterSet(sort = PageSort.Rating, watched = WatchedFilter.Unwatched.takeIf { profileSettings.hidesWatchedInRows() }), limit = rowCount(HomeLayout.GENRES))
         genreRows.updateRow(genreId(filter)) { row ->
             when (result) {
@@ -788,6 +811,8 @@ class HomeViewModel(
                 is ApiResult.Failure -> failed(row, result.error, quiet)
             }
         }
+
+        return result is ApiResult.Success
     }
 
     /**
@@ -836,24 +861,33 @@ class HomeViewModel(
     }
 
     // Picks the hero when the profile has it on; a grey card stands in until it is known, and goes if nothing qualifies.
-    private suspend fun loadHeroIfEnabled() {
+    private suspend fun loadHeroIfEnabled(): Boolean = heroLoads.withLock {
         val slots = profileSettings.homeHeroItems.first() ?: ProfileSettings.DEFAULT_HOME_HERO_ITEMS
         if (slots == 0) {
             hero.value = HeroState(ready = true)
-            return
+            return@withLock true
         }
         hero.update { it.copy(loading = it.items.isEmpty(), slots = slots) }
+
         loadHero(slots)
     }
 
-    // Picks up to [count] featured items from where the profile's hero picks from. A failure shows no hero: it is optional.
-    private suspend fun loadHero(count: Int) {
+    // Picks up to [count] featured items from where the profile's hero picks from. It is optional: a list that fails is left out,
+    // and when none answers the hero on screen stays. True when every list answered.
+    private suspend fun loadHero(count: Int): Boolean {
         val source: Int = profileSettings.observe(ProfileSettingDefinitions.HeroSource).first() ?: ProfileSettings.HERO_FROM_NEW_AND_MY_LIST
         val results: List<ApiResult<FilteredPage>> = coroutineScope {
-            heroQueries(source).map { (filter, set) -> async { library.filteredPage(filter, set, limit = HERO_CANDIDATES, fields = "Genres") } }.map { it.await() }
+            heroQueries(source).map { (filter, set) -> async { library.filteredPage(filter, set, limit = HERO_CANDIDATES, fields = "Genres") } }.awaitAll()
         }
-        val candidates = results.flatMap { result -> (result as? ApiResult.Success)?.value?.items.orEmpty() }
-        hero.value = HeroState(items = pickHeroes(candidates, count, Random.Default), loading = false, ready = true, slots = count)
+        val answered: List<FilteredPage> = results.mapNotNull { (it as? ApiResult.Success)?.value }
+
+        if (answered.isEmpty()) {
+            hero.update { it.copy(loading = false, ready = true, slots = count) }
+        } else {
+            hero.value = HeroState(items = pickHeroes(answered.flatMap { it.items }, count, Random.Default), loading = false, ready = true, slots = count)
+        }
+
+        return answered.size == results.size
     }
 
     // The lists the hero picks from for [source] (one of ProfileSettings.HERO_SOURCE_CHOICES).
@@ -870,7 +904,7 @@ class HomeViewModel(
     }
 
     // What is on My List, newest additions first; the row is hidden while it is empty.
-    private suspend fun loadMyList(quiet: Boolean) {
+    private suspend fun loadMyList(quiet: Boolean): Boolean {
         val result = library.filteredPage(HomeFilter.MyList, FilterSet(sort = PageSort.Added), limit = rowCount(HomeLayout.MY_LIST))
         myListRow.update { row ->
             val base = row ?: RowSource(MY_LIST_ID, SeeAll.MyList)
@@ -880,6 +914,8 @@ class HomeViewModel(
             }
         }
         if (result is ApiResult.Success) syncHeroFavourites(result.value)
+
+        return result is ApiResult.Success
     }
 
     // Brings the featured items' hearts in line with My List, which may have changed elsewhere (a poster's menu, a long press on

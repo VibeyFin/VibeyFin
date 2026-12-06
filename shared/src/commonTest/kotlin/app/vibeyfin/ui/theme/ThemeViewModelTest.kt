@@ -71,6 +71,22 @@ class ThemeViewModelTest {
     }
 
     @Test
+    fun `a theme still applies when it can't be remembered for the next launch`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val full: DevicePreferences = object : DevicePreferences by app.preferences {
+            override suspend fun setLaunchThemeId(id: String): Unit = throw IllegalStateException("disk full")
+        }
+        val viewModel: ThemeViewModel = ThemeViewModel(app.profileSettings, full)
+        val subscription: Job = backgroundScope.launchCollecting(viewModel)
+
+        app.signedIn()
+        app.profileSettings.setThemeId("midnight")
+
+        assertEquals("midnight", viewModel.themeId.first { it == "midnight" })
+        subscription.cancel()
+    }
+
+    @Test
     fun `the next launch opens in the last profile's theme before anyone signs in`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         app.preferences.setLaunchThemeId("forest")

@@ -2,6 +2,7 @@ package app.vibeyfin.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.vibeyfin.data.api.ApiError
 import app.vibeyfin.data.api.ApiResult
 import app.vibeyfin.dev.DevFlagToggle
 import app.vibeyfin.dev.DevFlags
@@ -72,6 +73,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class SettingsUiState(
     /** The Settings tree, one page per id; draw a page's [SettingsPage.visibleOnly]. */
@@ -147,6 +150,8 @@ class SettingsViewModel(
     private val confirmPurgeDownloads = MutableStateFlow(false)
     private val confirmResetAll = MutableStateFlow(false)
     private val genres = MutableStateFlow<List<FilterOption>?>(null)
+    private val genresError = MutableStateFlow<ApiError?>(null)
+    private val genreSaving: Mutex = Mutex()
     private val homeLibraries = MutableStateFlow<List<MediaItem>>(emptyList())
     private val openRow = MutableStateFlow<String?>(null)
     private var genreLoad: Job? = null
@@ -207,6 +212,7 @@ class SettingsViewModel(
                     searches.value = emptyMap()
                     genreLoad?.cancel()
                     genres.value = null
+                    genresError.value = null
                     homeLibraries.value = emptyList()
                     if (account != null) loadLanguages()
                     if (account != null) loadGenres()
@@ -263,6 +269,7 @@ class SettingsViewModel(
         live(genres),
         live(homeLibraries),
         live(openRow),
+        live(genresError),
         (devFlags?.toggleChanges ?: flowOf(emptyList<DevFlagToggle>())) to (devFlags?.toggles() ?: emptyList<DevFlagToggle>()),
     )
 
@@ -521,6 +528,7 @@ class SettingsViewModel(
             heroAdvanceSeconds = settings[ProfileSettingDefinitions.HeroAdvanceSeconds],
             genreIds = ProfileSettings.homeGenreIds(settings[ProfileSettingDefinitions.HomeGenreIds]),
             genres = latest[GENRES].cast(),
+            genresError = latest[GENRES_ERROR] as ApiError?,
             rows = rowEntries,
             row = (latest[OPEN_ROW] as String?)?.let { id -> lookEntry(id, arranged, rowEntries) },
             tabs = tabEntries(tabs),
@@ -581,22 +589,30 @@ class SettingsViewModel(
     // A genre turned on goes to the end of the chosen ones, so the rows come in the order they were turned on.
     private fun toggleGenre(id: String, on: Boolean) {
         viewModelScope.launch {
-            val chosen: List<String> = ProfileSettings.homeGenreIds(profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).first().orEmpty())
-            val changed: List<String> = if (on) (chosen - id) + id else chosen - id
+            genreSaving.withLock {
+                val chosen: List<String> = ProfileSettings.homeGenreIds(profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).first().orEmpty())
+                val changed: List<String> = if (on) (chosen - id) + id else chosen - id
 
-            profileSettings.set(ProfileSettingDefinitions.HomeGenreIds, changed.joinToString(","))
+                profileSettings.set(ProfileSettingDefinitions.HomeGenreIds, changed.joinToString(","))
+            }
         }
     }
 
-    // The server's genres for the Choose genres page, biggest first. A failure leaves the page saying they are being read; reopening
-    // Settings asks again.
+    // The server's genres for the Choose genres page, biggest first. A failure is shown on the page, which offers Try again.
     private fun loadGenres() {
+        genresError.value = null
         genreLoad = viewModelScope.launch {
-            launch { (library.libraries() as? ApiResult.Success)?.let { homeLibraries.value = it.value } }
-            val listed = library.genres()
+            launch { loadLibraries() }
 
-            if (listed is ApiResult.Success) genres.value = listed.value.sortedWith(compareByDescending<FilterOption> { it.count ?: 0 }.thenBy { it.name.lowercase() })
+            when (val listed = library.genres()) {
+                is ApiResult.Success -> genres.value = listed.value.sortedWith(compareByDescending<FilterOption> { it.count ?: 0 }.thenBy { it.name.lowercase() })
+                is ApiResult.Failure -> genresError.value = listed.error
+            }
         }
+    }
+
+    private suspend fun loadLibraries() {
+        (library.libraries() as? ApiResult.Success)?.let { homeLibraries.value = it.value }
     }
 
     /** A language was picked from [key]'s list by its [code]; "" is no preference. Other keys are ignored. */
@@ -684,6 +700,8 @@ class SettingsViewModel(
             when (key) {
                 SettingKey.ResetSubtitles -> profileSettings.resetSubtitleStyle()
 
+                SettingKey.GenresRetry -> loadGenres()
+
                 SettingKey.SwitchProfile -> guarded(PinReason.SwitchProfile, { it.switchProfile }) { connection.switchProfile() }
 
                 // A kids profile has no Sign out row; this keeps a stale tap from reaching it.
@@ -717,6 +735,8 @@ class SettingsViewModel(
     fun onPageOpened(page: SettingsPageId) {
         // The languages were read with the profile; opening their page is the retry after a failed read.
         if (page == SettingsPageId.AudioSubtitles && languageStatus.value is LanguageStatus.LoadFailed) loadLanguages()
+        if (page == SettingsPageId.HomeGenres && genresError.value != null) loadGenres()
+        if (page == SettingsPageId.HomeRows && homeLibraries.value.isEmpty()) viewModelScope.launch { loadLibraries() }
         // A language list opens with its whole list, not the search left from last time.
         if (page == SettingsPageId.AudioLanguage || page == SettingsPageId.SubtitleLanguage) searches.value = searches.value - page
         if (page != SettingsPageId.KidsAndPin) return
@@ -913,6 +933,7 @@ private const val CONFIRM_RESET_ALL = 21
 private const val GENRES = 22
 private const val HOME_LIBRARIES = 23
 private const val OPEN_ROW = 24
-private const val DEV_TOGGLES = 25
+private const val GENRES_ERROR = 25
+private const val DEV_TOGGLES = 26
 
 private const val MB_PER_GB = 1_000L

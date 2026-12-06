@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.vibeyfin.domain.DevicePreferences
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.ThemeIds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,10 +27,21 @@ class ThemeViewModel(
     private val launchThemeId: String = known(runBlocking { withTimeoutOrNull(startupReadTimeout) { preferences.launchThemeId.first() } })
 
     val themeId: StateFlow<String> = combine(
-        profileSettings.themeId.onEach { id: String? -> if (id != null) preferences.setLaunchThemeId(id) },
+        profileSettings.themeId.onEach { id: String? -> if (id != null) remember(id) },
         preferences.launchThemeId,
     ) { profileThemeId: String?, rememberedThemeId: String? -> known(profileThemeId ?: rememberedThemeId) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), launchThemeId)
+
+    // Only a head start for the next launch: failing to keep it must not stop the theme from applying.
+    private suspend fun remember(id: String) {
+        try {
+            preferences.setLaunchThemeId(id)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return
+        }
+    }
 
     private fun known(id: String?): String = id?.takeIf { it in ThemeIds.all } ?: ThemeIds.DEFAULT
 
