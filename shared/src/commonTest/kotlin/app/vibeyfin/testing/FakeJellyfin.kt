@@ -5,7 +5,6 @@ import app.vibeyfin.data.api.JellyfinApi
 import app.vibeyfin.data.api.JellyfinApiFactory
 import app.vibeyfin.data.api.JellyfinHttpClient
 import app.vibeyfin.data.api.RetryPolicy
-import app.vibeyfin.data.api.ServerReachability
 import app.vibeyfin.data.api.UnauthorizedEvents
 import app.vibeyfin.data.seerr.SeerrApiFactory
 import app.vibeyfin.data.seerr.SeerrHttpClient
@@ -164,7 +163,6 @@ class FakeServer(val address: String) {
  */
 class FakeJellyfin(
     retries: RetryPolicy = RetryPolicy(attempts = 3, backoff = Duration.ZERO),
-    reachability: ServerReachability? = null,
 ) {
     val requests = mutableListOf<RecordedRequest>()
     val unauthorized = UnauthorizedEvents()
@@ -229,7 +227,7 @@ class FakeJellyfin(
     )
 
     // Bodies decode in the test's own context, so virtual time covers them
-    val apiFactory = JellyfinApiFactory(http, unauthorized, retries, reachability, decodeOn = EmptyCoroutineContext)
+    val apiFactory = JellyfinApiFactory(http, unauthorized, retries, decodeOn = EmptyCoroutineContext)
 
     /** Seerr's client on the same pretend network: a Seerr is just another [server] address. */
     val seerrFactory = SeerrApiFactory(SeerrHttpClient.create(engine = engine), retries, decodeOn = EmptyCoroutineContext)

@@ -1,7 +1,6 @@
 package app.vibeyfin.testing
 
 import app.vibeyfin.data.api.ClientInfoProvider
-import app.vibeyfin.data.api.ServerReachability
 import app.vibeyfin.data.db.VibeyFinDatabase
 import app.vibeyfin.data.prefs.DataStoreDevicePreferences
 import app.vibeyfin.domain.AccountRepository
@@ -55,8 +54,7 @@ class TestApp {
     val database: VibeyFinDatabase = inMemoryDatabase()
     val clock = FakeClock()
     val vault = FakeTokenVault()
-    val reachability = ServerReachability()
-    val jellyfin = FakeJellyfin(reachability = reachability)
+    val jellyfin = FakeJellyfin()
 
     val servers = ServerRepository(database.serverDao(), database.accountDao(), vault, clock)
     val accounts = AccountRepository(database.accountDao(), vault, clock)

@@ -28,7 +28,7 @@ internal fun MediaItem.facts(ratings: ShownRatings = ShownRatings()): List<Strin
 /** The facts on one line, for a title listed as a row: "2024 · PG-13 · 1h 52m · ★ 7.4". */
 fun MediaItem.factsLine(ratings: ShownRatings): String = Strings.factsLine(facts(ratings))
 
-// A profile from before the critics' score existed keeps it off until it asks for it, so unread is off too
+// Unset critics' score is off (profiles from before it existed), unlike the other two ratings, which are on
 internal fun ProfileSettings.shownRatings(): Flow<ShownRatings> = combine(
     observe(ProfileSettingDefinitions.ShowCommunityRating),
     observe(ProfileSettingDefinitions.ShowCriticRating),

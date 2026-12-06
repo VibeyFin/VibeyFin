@@ -33,7 +33,7 @@ Glass is the **navigation and controls layer** floating above content — never 
 
 - System-rendered, no code: tab bar, sidebar, navigation and toolbars, sheets, menus, context menus, alerts, the search field.
 - Custom glass where the controls float over media: player buttons (`.buttonStyle(.glass)`, `.glassEffect(in: .circle)`) grouped in a `GlassEffectContainer`; the Continue watching play disc.
-- **Player controls are white, never copper.** Symbols are `.primary` on `.glass`, grouped in one `GlassEffectContainer`; the top-right controls share one glass capsule, not separate floating buttons. Copper is only the scrubber's progress; the buffered part is white at 40% (`overlay-strong`).
+- **Player controls are white, never the state colour.** Symbols are `.primary` on `.glass`, grouped in one `GlassEffectContainer`; the top-right controls share one glass capsule, not separate floating buttons. The state colour is only the scrubber's progress; the buffered part is white at 40% (`overlay-strong`).
 - **Never** glass on posters, rows, the hero card or text blocks. **Never** tint glass with copper — the prominent Play button is the filled `.borderedProminent` capsule.
 - Content scrolls edge to edge under the bars; let the safe area inset the scroll content instead of adding manual padding.
 - Reduce Transparency and Increase Contrast restyle glass automatically — test with both on; our own `scrim`s don't change.

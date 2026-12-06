@@ -47,8 +47,9 @@ import app.vibeyfin.ui.downloads.RemovalControls
 import app.vibeyfin.ui.downloads.RemovePrompt
 import app.vibeyfin.ui.downloads.downloadParts
 import app.vibeyfin.ui.item.seasonIndex
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -440,32 +441,13 @@ class HomeViewModel(
                     }
                 }
         }
-        // The setting changed (from Settings, while Home waits underneath): the genre rows are listed again, keeping the ones still shown.
-        viewModelScope.launch {
-            profileSettings.homeGenreRows.filterNotNull().distinctUntilChanged().drop(1).collect {
-                if (connection.state.value is ConnectionState.Connected) loadGenreRows(quiet = true)
-            }
-        }
-        // Other genres were chosen in Settings while Home waits underneath.
-        viewModelScope.launch {
-            profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds).filterNotNull().distinctUntilChanged().drop(1).collect {
-                if (connection.state.value is ConnectionState.Connected) loadGenreRows(quiet = true)
-            }
-        }
-        // The hero's source changed in Settings: it is picked again from there.
-        viewModelScope.launch {
-            profileSettings.observe(ProfileSettingDefinitions.HeroSource).filterNotNull().distinctUntilChanged().drop(1).collect {
-                if (connection.state.value is ConnectionState.Connected) loadHeroIfEnabled()
-            }
-        }
-        // Watched titles were hidden or shown again in Settings while Home waits underneath.
-        viewModelScope.launch {
-            profileSettings.showWatchedInRows.filterNotNull().distinctUntilChanged().drop(1).collect {
-                if (connection.state.value is ConnectionState.Connected) {
-                    launch { loadLatestRows(quiet = true) }
-                    launch { loadGenreRows(quiet = true) }
-                }
-            }
+        // Settings changed while Home waits underneath: what they feed is read again, keeping what is shown where a read fails.
+        reloadWhenChanged(profileSettings.homeGenreRows) { loadGenreRows(quiet = true) }
+        reloadWhenChanged(profileSettings.observe(ProfileSettingDefinitions.HomeGenreIds)) { loadGenreRows(quiet = true) }
+        reloadWhenChanged(profileSettings.observe(ProfileSettingDefinitions.HeroSource)) { loadHeroIfEnabled() }
+        reloadWhenChanged(profileSettings.showWatchedInRows) {
+            launch { loadLatestRows(quiet = true) }
+            launch { loadGenreRows(quiet = true) }
         }
         // The hero's number changed in Settings: it is picked again for the new number, or goes when switched off.
         viewModelScope.launch {
@@ -684,6 +666,14 @@ class HomeViewModel(
         )
 
         answers.awaitAll().all { it }
+    }
+
+    private fun <T : Any> reloadWhenChanged(setting: Flow<T?>, reload: suspend CoroutineScope.() -> Unit) {
+        viewModelScope.launch {
+            setting.filterNotNull().distinctUntilChanged().drop(1).collect {
+                if (connection.state.value is ConnectionState.Connected) reload()
+            }
+        }
     }
 
     // One more try after the last wait, so the waits are spaces between tries.

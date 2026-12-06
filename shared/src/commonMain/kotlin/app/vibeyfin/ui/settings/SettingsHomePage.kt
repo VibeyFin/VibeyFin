@@ -26,7 +26,7 @@ import app.vibeyfin.ui.seerr.SeerrListKind
 import app.vibeyfin.ui.seerr.homeRowId
 import app.vibeyfin.ui.seerr.title
 
-/** Home's settings beyond the row counts, as stored; each has today's Home as its default. */
+/** Home's settings beyond the row counts, as stored; each defaults to the standard Home. */
 data class HomeSettingsValues(
     val heroSource: Int = ProfileSettings.HERO_FROM_NEW_AND_MY_LIST,
     val heroHeight: Int = ProfileSettings.HERO_STANDARD,
@@ -43,7 +43,7 @@ data class HomeSettingsValues(
     val startTab: AppTab = AppTab.Home,
     /** [ProfileSettings.LIBRARY_POSTERS] or [ProfileSettings.LIBRARY_LIST]. */
     val libraryView: Int = ProfileSettings.LIBRARY_POSTERS,
-    /** A [GridDensity] ordinal. */
+    /** A [GridDensity] code. */
     val libraryGrid: Int = GridDensity.Standard.code,
     val searchStart: SearchFilter = SearchFilter.All,
     val keepSearchHistory: Boolean = true,
@@ -215,17 +215,18 @@ fun featuredPage(v: SettingsValues): SettingsPage {
 /** One switch per genre the server lists, biggest first; a genre's code is its id. */
 fun homeGenresPage(v: SettingsValues): SettingsPage {
     val genres: List<FilterOption>? = v.home.genres
+    val error: ApiError? = v.home.genresError
     val items: List<SettingItem> = genres?.map { genre ->
         ToggleItem(SettingKey.GenreOption, genre.name, checked = genre.id in v.home.genreIds, code = genre.id, visible = v.hasProfile)
-    } ?: genresUnavailable(v)
+    } ?: listOf(
+        if (error == null) {
+            InfoItem(SettingKey.GenreOption, Strings.chooseGenresLoading, value = "", visible = v.hasProfile)
+        } else {
+            ActionItem(SettingKey.GenresRetry, Strings.tryAgain, LoadMessages.forError(error), visible = v.hasProfile)
+        },
+    )
 
     return SettingsPage(SettingsPageId.HomeGenres, Strings.chooseGenresTitle, listOf(SettingsSection(title = null, footer = Strings.chooseGenresFooter, items = items)))
-}
-
-private fun genresUnavailable(v: SettingsValues): List<SettingItem> {
-    val error: ApiError = v.home.genresError ?: return listOf(InfoItem(SettingKey.GenreOption, Strings.chooseGenresLoading, value = "", visible = v.hasProfile))
-
-    return listOf(ActionItem(SettingKey.GenresRetry, Strings.tryAgain, LoadMessages.forError(error), visible = v.hasProfile))
 }
 
 private fun heroItemOptions(): List<SettingOption> = ProfileSettings.HOME_HERO_CHOICES.map { value ->

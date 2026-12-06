@@ -104,7 +104,7 @@ class SeerrApi(
         setBody(body)
     }
 
-    // Seerr's session is a cookie, sent by hand. Nothing hears of a 401 or of reachability: a Seerr 401 can't lock a Jellyfin profile.
+    // Seerr's session is a cookie, sent by hand. Nothing hears of a 401: a Seerr 401 can't lock a Jellyfin profile.
     private val call = ApiCall(http, retries, prepare = { session?.let { header(HttpHeaders.Cookie, "$SESSION_COOKIE=$it") } }, decodeOn = decodeOn)
 
     /**

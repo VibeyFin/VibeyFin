@@ -245,7 +245,7 @@ class ProfileSettings(
     /** Does nothing when nobody is signed in. */
     suspend fun setHomeRowLayout(rows: List<HomeRowSetting>): Unit = set(ProfileSettingDefinitions.HomeRowLayout, HomeLayout.serialize(rows))
 
-    /** Puts Home's rows back in today's order, all shown, with their own titles. Does nothing when nobody is signed in. */
+    /** Puts Home's rows back in the default order, all shown, with their own titles. Does nothing when nobody is signed in. */
     suspend fun resetHomeRowLayout(): Unit = set(ProfileSettingDefinitions.HomeRowLayout, "")
 
     /** Does nothing when nobody is signed in. */
@@ -322,7 +322,7 @@ class ProfileSettings(
         /** Subtitle text opacity, in percent. */
         val SUBTITLE_OPACITY_CHOICES = listOf(100, 75, 50)
 
-        /** The hero picks from what was added lately and from My List, as before it could be chosen. */
+        /** The hero picks from what was added lately and from My List. */
         const val HERO_FROM_NEW_AND_MY_LIST = 0
 
         const val HERO_FROM_NEW = 1

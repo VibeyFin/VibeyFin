@@ -36,6 +36,7 @@ class TabsViewModel(profileSettings: ProfileSettings, offline: OfflineMode) : Vi
     private val bar: StateFlow<TabsUiState> = combine(profileSettings.observe(ProfileSettingDefinitions.TabLayoutSetting), profileSettings.observe(ProfileSettingDefinitions.StartTab), offline.isOffline) { stored, start, isOffline ->
         val tabs: List<TabSetting> = TabLayout.parse(stored.orEmpty())
 
+        // Null is no profile signed in, not an empty setting
         TabsUiState(TabLayout.shown(tabs, isOffline), TabLayout.start(tabs, start, isOffline), ready = stored != null && start != null)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TabsUiState())
 

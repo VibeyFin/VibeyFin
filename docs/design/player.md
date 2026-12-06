@@ -6,7 +6,7 @@ The player on both platforms. Behaviour rules are in `guardrails.md` (Playback);
 
 The engine under the controls is chosen per title and does not change the layout; see `docs/ios-playback.md`.
 
-Apple's scheme: **white on Liquid Glass, never copper.** Copper is only the scrubber's progress. iOS 26 uses `.buttonStyle(.glass)` / `.glassEffect()` in one `GlassEffectContainer`; before iOS 26 the same controls sit on a `scrim` disc. Symbols are `.primary`.
+Apple's scheme: **white on Liquid Glass, never the state colour.** The state colour (`spark`) is only the scrubber's progress. iOS 26 uses `.buttonStyle(.glass)` / `.glassEffect()` in one `GlassEffectContainer`; before iOS 26 the same controls sit on a `scrim` disc. Symbols are `.primary`.
 
 - **Top bar**, one baseline, 44pt cells, top-aligned:
   - Leading: a round glass `xmark`.

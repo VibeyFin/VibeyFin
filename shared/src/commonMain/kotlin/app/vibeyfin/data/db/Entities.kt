@@ -245,10 +245,10 @@ class AccountSettingsEntity(
     val heroAdvanceSeconds: Int = 8,
     @ColumnInfo(defaultValue = "")
     val homeGenreIds: String = "",
-    /** Home's rows as the profile arranged them, as JSON (`HomeLayout`); empty is today's order with every row shown. */
+    /** Home's rows as the profile arranged them, as JSON (`HomeLayout`); empty is the default order with every row shown. */
     @ColumnInfo(defaultValue = "")
     val homeRowLayout: String = "",
-    /** The tabs as the profile arranged them, as JSON (`TabLayout`); empty is today's tabs in today's order. */
+    /** The tabs as the profile arranged them, as JSON (`TabLayout`); empty is the default tabs in their default order. */
     @ColumnInfo(defaultValue = "")
     val tabLayout: String = "",
     /** The tab the app opens on, by `AppTab` name. */
@@ -257,7 +257,7 @@ class AccountSettingsEntity(
     /** How often, in hours, the device looks for new titles for this profile; the most frequent profile sets the pace. */
     @ColumnInfo(defaultValue = "4")
     val newTitlesCheckHours: Int = 4,
-    /** The sections of a title's page as the profile arranged them, as JSON (`ItemLayout`); empty is today's. */
+    /** The sections of a title's page as the profile arranged them, as JSON (`ItemLayout`); empty is the default sections and order. */
     @ColumnInfo(defaultValue = "")
     val itemSections: String = "",
     /** Whether a title shows its community rating. */

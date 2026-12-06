@@ -3,7 +3,6 @@ package app.vibeyfin.di
 import app.vibeyfin.data.api.ClientInfoProvider
 import app.vibeyfin.data.api.JellyfinApiFactory
 import app.vibeyfin.data.api.JellyfinHttpClient
-import app.vibeyfin.data.api.ServerReachability
 import app.vibeyfin.data.api.Timeouts
 import app.vibeyfin.data.api.UnauthorizedEvents
 import app.vibeyfin.data.platform.DeviceInfo
@@ -53,7 +52,6 @@ fun apiModule() = module {
     }
 
     single { UnauthorizedEvents() }
-    single { ServerReachability() }
     single {
         JellyfinApiFactory(
             JellyfinHttpClient.create(
@@ -62,7 +60,6 @@ fun apiModule() = module {
                 gate = get<SkeletonGate>().takeIf { get<DeviceInfo>().debugBuild },
             ),
             unauthorized = get(),
-            reachability = get(),
         )
     }
     single { ServerConnector(get(), get()) }

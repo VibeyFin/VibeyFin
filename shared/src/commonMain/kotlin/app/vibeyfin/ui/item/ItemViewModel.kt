@@ -109,10 +109,10 @@ sealed interface SimilarTile {
 data class ItemUiState(
     /** The sections under the hero, in the profile's order with its hidden ones left out; each draws only when it has something. */
     val sections: List<ItemSection> = ItemSection.entries,
-    /** The ratings the profile shows, which [facts] and the placeholder page leave the others out of. */
+    /** The ratings the profile shows; [facts] and the placeholder page omit the rest. */
     val ratings: ShownRatings = ShownRatings(),
     val item: MediaItem? = null,
-    /** The short facts under the title: "S1 E3", year, age rating, runtime or seasons, rating. */
+    /** The short facts under the title: "S1 E3", year, age rating, runtime or seasons, and the ratings the profile shows. */
     val facts: List<String> = emptyList(),
     val loading: Boolean = true,
     /** Why the item didn't load, with what to try. */

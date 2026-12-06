@@ -8,14 +8,14 @@ import app.vibeyfin.data.db.DownloadItemEntity
 import app.vibeyfin.domain.model.ProfileRef
 import app.vibeyfin.testing.TestApp
 import app.vibeyfin.testing.count
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 
 /** What the profile watched without a connection, kept in `pending_reports`, and the downloads tables beside it. */
 class OfflineProgressTest {

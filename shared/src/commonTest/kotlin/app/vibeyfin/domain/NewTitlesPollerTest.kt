@@ -18,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -430,17 +431,17 @@ class NewTitlesPollerTest {
     }
 
     @Test
-    fun `the count of profiles to poll follows the toggle and the session`() = runTest {
+    fun `no profile asks for a pace until one is notified and signed in`() = runTest {
         app.signedIn()
-        assertEquals(0, dao.observeNotifiableProfileCount().first())
+        assertEquals(null, dao.observeNewTitlesCheckHours().first())
         enable()
         app.accounts.saveSession("srv-1", "u2", "Sam", null, "token-2")
         enable(userId = "u2")
-        assertEquals(2, dao.observeNotifiableProfileCount().first())
+        assertNotNull(dao.observeNewTitlesCheckHours().first())
 
         app.accounts.expire("srv-1", "u2")
         dao.setNotificationsEnabled("srv-1", "u1", false)
 
-        assertEquals(0, dao.observeNotifiableProfileCount().first())
+        assertEquals(null, dao.observeNewTitlesCheckHours().first())
     }
 }

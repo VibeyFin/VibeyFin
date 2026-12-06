@@ -65,10 +65,10 @@ The page a button or the sheet opens.
 An optional card between the category buttons and Continue watching: one title, or a carousel of up to five, picked once per app session.
 
 - **Which:** picked at random from recently added and My List, only titles with both a `Backdrop` and a `Logo` image, and never one the
-  user has watched, never one twice; as many as "Featured titles on Home" says (Off, 1 to 5; 1 by default). Fewer qualify: only those.
+  user has watched, never one twice; as many as "Featured titles on Home" says (Off, 1 to 5; 3 for a new profile, 1 for one from before the setting). Fewer qualify: only those.
   Nothing qualifies, or the setting is Off: no hero, no gap.
 - **Carousel (2 or more):** the cards page sideways, full width, no peek. Page dots sit centred under the card, outside the artwork
-  (iOS `UIPageControl`, Android a row of dots, current `ink`, others `ink-subtle`). Every 8 seconds it moves to the next item, and after
+  (iOS `UIPageControl`, Android a row of dots, current `ink`, others `ink-subtle`). Every few seconds (the profile's Featured pace, 8 by default) it moves to the next item, and after
   the last comes the first; swipes go round the same way. A swipe, a tap on the dots or a long press stops it until Home is left, and coming back to Home starts it again. Android also pauses it while a
   finger rests on the card; iOS does not, so a drag that starts on the card still scrolls the page. It never moves under Reduce Motion / Remove animations or with
   VoiceOver / TalkBack on. Each page reads "Featured, 2 of 3: <title>, opens its page".

@@ -19,8 +19,6 @@ class SettingsModel : PinSheetModel {
 
     fun observe(onChange: (SettingsUiState) -> Unit) = host.observe(host.viewModel.uiState, onChange)
 
-    fun onToggle(key: SettingKey, value: Boolean) = host.viewModel.onToggle(key, value)
-
     fun onSwitch(item: ToggleItem, value: Boolean): Unit = host.viewModel.onSwitch(item, value)
 
     fun onMoveHomeRow(id: String, direction: MoveDirection): Unit = host.viewModel.onMoveHomeRow(id, direction)

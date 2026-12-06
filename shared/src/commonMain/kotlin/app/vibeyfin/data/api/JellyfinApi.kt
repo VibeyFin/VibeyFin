@@ -31,11 +31,10 @@ class JellyfinApi(
     internal val token: String? = null,
     private val unauthorized: UnauthorizedEvents? = null,
     private val retries: RetryPolicy = RetryPolicy.Default,
-    private val reachability: ServerReachability? = null,
     private val decodeOn: CoroutineContext = Dispatchers.Default,
 ) {
     /** The same server, signed in with [token]. */
-    fun withToken(token: String?) = JellyfinApi(http, baseUrl, token, unauthorized, retries, reachability, decodeOn)
+    fun withToken(token: String?) = JellyfinApi(http, baseUrl, token, unauthorized, retries, decodeOn)
 
     suspend fun publicSystemInfo(): ApiResult<PublicSystemInfoDto> = get("/System/Info/Public")
 
@@ -114,16 +113,12 @@ class JellyfinApi(
         retries,
         prepare = { token?.let { attributes.put(TokenAttribute, it) } },
         onAnswer = ::answered,
-        onNoAnswer = { if (token != null) reachability?.failed() },
         decodeOn = decodeOn,
     )
 
-    // Something answered: the server is there, whatever it said. And the one place a rejected token is noticed: a 401 on a call that
-    // carried one.
+    // The one place a rejected token is noticed: a 401 on a call that carried one.
     private fun answered(status: Int) {
-        if (token == null) return
-        reachability?.answered()
-        if (status == 401) unauthorized?.report(token, baseUrl)
+        if (token != null && status == 401) unauthorized?.report(token, baseUrl)
     }
 
     /**
@@ -158,7 +153,6 @@ class JellyfinApi(
     } catch (e: SinkFailure) {
         throw e
     } catch (_: Exception) {
-        if (token != null) reachability?.failed()
         ApiResult.Failure(ApiError.Network)
     }
 }
@@ -168,8 +162,7 @@ class JellyfinApiFactory(
     private val http: HttpClient,
     private val unauthorized: UnauthorizedEvents? = null,
     private val retries: RetryPolicy = RetryPolicy.Default,
-    private val reachability: ServerReachability? = null,
     private val decodeOn: CoroutineContext = Dispatchers.Default,
 ) {
-    fun create(baseUrl: String, token: String? = null) = JellyfinApi(http, baseUrl, token, unauthorized, retries, reachability, decodeOn)
+    fun create(baseUrl: String, token: String? = null) = JellyfinApi(http, baseUrl, token, unauthorized, retries, decodeOn)
 }

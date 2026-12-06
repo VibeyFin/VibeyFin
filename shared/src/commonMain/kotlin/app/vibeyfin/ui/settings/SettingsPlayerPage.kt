@@ -6,7 +6,7 @@ import app.vibeyfin.domain.UpNextTiming
 import app.vibeyfin.domain.VideoFit
 import app.vibeyfin.ui.common.Strings
 
-/** The profile's player settings shown on the Player page, as stored; each has today's behaviour as its default. */
+/** The profile's player settings shown on the Player page, as stored; each defaults to the standard behaviour. */
 data class PlayerSettingsValues(
     val seekControls: Int = SeekControls.ButtonsAndDoubleTap.code,
     val autoPlayNext: Boolean = true,

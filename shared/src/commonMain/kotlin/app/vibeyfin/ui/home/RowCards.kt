@@ -55,7 +55,7 @@ val CardSize.scale: Float
         CardSize.Large -> LARGE_SCALE
     }
 
-/** The smallest width of a See all grid's poster as a share of today's, so fewer or more fit across. */
+/** The smallest width of a See all grid's poster as a share of the standard width, so fewer or more fit across. */
 val GridDensity.scale: Float
     get() = when (this) {
         GridDensity.Compact -> COMPACT_GRID_SCALE
