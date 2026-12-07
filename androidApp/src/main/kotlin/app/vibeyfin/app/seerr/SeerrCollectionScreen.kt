@@ -2,18 +2,14 @@ package app.vibeyfin.app.seerr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemScope
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -25,25 +21,30 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.vibeyfin.R
 import app.vibeyfin.app.children.CollectionHeader
-import app.vibeyfin.app.children.posterMinWidth
+import app.vibeyfin.app.children.collectionTileWidth
 import app.vibeyfin.app.components.ActionSnackbar
 import app.vibeyfin.app.components.FloatingBackButton
 import app.vibeyfin.app.components.LoadError
+import app.vibeyfin.app.components.SectionTitle
 import app.vibeyfin.app.components.Skeleton
+import app.vibeyfin.app.components.SkeletonRow
+import app.vibeyfin.app.components.TileRow
 import app.vibeyfin.app.components.bleed
-import app.vibeyfin.app.components.placeholderGridCount
-import app.vibeyfin.app.components.placeholderTiles
+import app.vibeyfin.app.components.fullWidth
+import app.vibeyfin.app.components.headerScroll
 import app.vibeyfin.app.navigation.LocalBottomBarPadding
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.isTabletWidth
 import app.vibeyfin.app.theme.screenMargin
-import app.vibeyfin.domain.model.MediaAspect
 import app.vibeyfin.domain.model.SeerrTitle
 import app.vibeyfin.ui.common.Placeholders
+import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.seerr.SeerrCollectionUiState
 import app.vibeyfin.ui.seerr.SeerrCollectionViewModel
 import app.vibeyfin.ui.seerr.SeerrNotice
@@ -51,10 +52,7 @@ import app.vibeyfin.ui.seerr.SeerrNoticeAction
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/**
- * A collection's Seerr page, as the library's collection page: its header under the status bar, then its movies in a poster grid with
- * their Seerr state, and one button that asks for the missing ones. [name] and [imageHint] put the header up before the collection is read.
- */
+/** A collection's Seerr page, drawn as the library's: its header, one button for the missing movies, then a row of them with their Seerr state. */
 @Composable
 fun SeerrCollectionRoute(
     collectionId: Int,
@@ -117,17 +115,15 @@ private fun SeerrCollectionGrid(
 ) {
     val margin = screenMargin()
     val gridState = rememberLazyGridState()
-    val tileMinWidth: Dp = posterMinWidth(isRoot = false, wide = isTabletWidth())
-    val skeletonTiles: Int = placeholderGridCount(tileMinWidth, MediaAspect.POSTER, margin)
+    val tileWidth: Dp = collectionTileWidth(isTabletWidth())
 
     LazyVerticalGrid(
         state = gridState,
-        columns = GridCells.Adaptive(tileMinWidth),
+        columns = GridCells.Fixed(1),
         userScrollEnabled = !state.loading,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = margin, end = margin, bottom = LocalBottomBarPadding.current + VibeyFinTokens.Space.s5),
+        contentPadding = PaddingValues(start = margin, end = margin, bottom = LocalBottomBarPadding.current),
         verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s4),
-        horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
     ) {
         fullWidth("collection") {
             Box(Modifier.bleed(margin)) {
@@ -147,7 +143,11 @@ private fun SeerrCollectionGrid(
         when {
             state.loading -> {
                 fullWidth("primary-skeleton") { Skeleton { SeerrPrimaryButton(Placeholders.seerrPrimary, sending = false, quietIcon = R.drawable.ic_seerr_available, onClick = {}) } }
-                placeholderTiles(skeletonTiles, "skeleton") { SeerrPosterTile(Placeholders.seerrTitle, Modifier.fillMaxWidth()) }
+                fullWidth("parts-skeleton") {
+                    PartsRow(Strings.collectionMovies) {
+                        SkeletonRow(tileWidth, margin, Modifier.bleed(margin)) { SeerrPosterTile(Placeholders.seerrTitle, Modifier.width(tileWidth)) }
+                    }
+                }
             }
 
             state.message != null -> fullWidth("error") { LoadError(state.message.orEmpty(), onRetry) }
@@ -156,8 +156,10 @@ private fun SeerrCollectionGrid(
                 state.primary?.let { primary ->
                     fullWidth("primary") { SeerrPrimaryButton(primary, sending = state.sending && state.picker == null, quietIcon = R.drawable.ic_seerr_available, onClick = onRequestMissing) }
                 }
-                items(state.parts, key = { it.tmdbId }, contentType = { "seerr-poster" }) { part ->
-                    SeerrTile(part, onOpen, Modifier.fillMaxWidth().animateItem())
+                fullWidth("parts") {
+                    PartsRow(state.partsTitle) {
+                        TileRow(state.parts, key = { it.tmdbId }, margin = margin) { part, tileModifier -> SeerrTile(part, onOpen, tileModifier.width(tileWidth)) }
+                    }
                 }
             }
         }
@@ -166,9 +168,10 @@ private fun SeerrCollectionGrid(
     }
 }
 
-private fun LazyGridScope.fullWidth(key: String, content: @Composable LazyGridItemScope.() -> Unit) {
-    item(key = key, span = { GridItemSpan(maxLineSpan) }, content = content)
+@Composable
+private fun PartsRow(title: String, tiles: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
+        SectionTitle(title, maxLines = 1, modifier = Modifier.semantics { heading() })
+        tiles()
+    }
 }
-
-// How far the header has scrolled, for its pinned picture: only while it is the first item in view
-private fun LazyGridState.headerScroll(): () -> Int = { if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset else 0 }

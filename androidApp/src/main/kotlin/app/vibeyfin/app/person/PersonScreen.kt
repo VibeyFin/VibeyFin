@@ -17,11 +17,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -56,6 +56,7 @@ import app.vibeyfin.app.components.POSTER_CAPTION_LINES
 import app.vibeyfin.app.components.SectionTitle
 import app.vibeyfin.app.components.Skeleton
 import app.vibeyfin.app.components.Text
+import app.vibeyfin.app.components.fullWidth
 import app.vibeyfin.app.components.placeholderGridCount
 import app.vibeyfin.app.components.placeholderTiles
 import app.vibeyfin.app.components.skeleton
@@ -152,17 +153,8 @@ private fun PersonColumn(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRe
 private fun PersonGrid(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRetry: () -> Unit) {
     val margin = screenMargin()
     val skeletonTileCount: Int = placeholderGridCount(POSTER_WIDE, MediaAspect.POSTER, margin)
-    val bottomSpace = LocalBottomBarPadding.current + VibeyFinTokens.Space.s5
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(POSTER_WIDE),
-        modifier = Modifier.fillMaxSize().pageInsetsPadding(),
-        contentPadding = PaddingValues(start = margin, end = margin, bottom = bottomSpace),
-        verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s4),
-        horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
-    ) {
-        fullWidth("back-space") { Spacer(Modifier.height(BackButtonSpace)) }
-
+    ProfilePageGrid(POSTER_WIDE) {
         when {
             state.loading -> fullWidth("skeleton") { Skeleton { PersonHeader(PersonPlaceholder, margin, wide = true) } }
 
@@ -180,14 +172,39 @@ private fun PersonGrid(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRetr
     }
 }
 
-private fun LazyGridScope.fullWidth(key: String, content: @Composable LazyGridItemScope.() -> Unit) {
-    item(key = key, span = { GridItemSpan(maxLineSpan) }, content = content)
+/** A profile's page as a grid, a person's or a studio's: room for the back button, then [content] in tiles of at least [tileMinWidth]. */
+@Composable
+fun ProfilePageGrid(
+    tileMinWidth: Dp,
+    gridState: LazyGridState = rememberLazyGridState(),
+    userScrollEnabled: Boolean = true,
+    content: LazyGridScope.() -> Unit,
+) {
+    val margin = screenMargin()
+
+    LazyVerticalGrid(
+        state = gridState,
+        columns = GridCells.Adaptive(tileMinWidth),
+        userScrollEnabled = userScrollEnabled,
+        modifier = Modifier.fillMaxSize().pageInsetsPadding(),
+        contentPadding = PaddingValues(start = margin, end = margin, bottom = LocalBottomBarPadding.current + VibeyFinTokens.Space.s5),
+        verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s4),
+        horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
+    ) {
+        fullWidth("back-space") { Spacer(Modifier.height(BackButtonSpace)) }
+        content()
+    }
+}
+
+/** A section's heading in a profile page's grid, over its tiles. */
+fun LazyGridScope.profileSectionTitle(key: String, title: String) {
+    fullWidth(key) { SectionTitle(title, maxLines = 1, modifier = Modifier.padding(top = VibeyFinTokens.Space.s3).semantics { heading() }) }
 }
 
 private fun LazyGridScope.filmography(row: MediaRow, skeletonTileCount: Int, onOpen: (MediaItem) -> Unit, onRetry: () -> Unit) {
     if (!row.isVisible) return
 
-    fullWidth("${row.id}-title") { SectionTitle(row.title, maxLines = 1, modifier = Modifier.padding(top = VibeyFinTokens.Space.s3).semantics { heading() }) }
+    profileSectionTitle("${row.id}-title", row.title)
 
     when {
         row.loading -> placeholderTiles(skeletonTileCount, "${row.id}-skeleton") { index ->
