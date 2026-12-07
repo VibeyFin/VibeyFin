@@ -77,10 +77,13 @@ class SeerrCompanyViewModelTest {
         assertNull(first.about)
         assertEquals(Strings.collectionMovies, first.titlesTitle)
         assertEquals(listOf("Movie 1", "Movie 2"), first.titles.map { it.title })
+        assertTrue(first.hasMore)
 
         viewModel.onLoadMore()
 
-        assertEquals(listOf(1, 2, 3), viewModel.await { it.titles.size == 3 }.titles.map { it.tmdbId })
+        val last = viewModel.await { it.titles.size == 3 }
+        assertEquals(listOf(1, 2, 3), last.titles.map { it.tmdbId })
+        assertFalse(last.hasMore)
         viewModel.onLoadMore()
         assertEquals(2, app.jellyfin.requestsTo("GET", "/api/v1/discover/movies/studio/12").size)
     }

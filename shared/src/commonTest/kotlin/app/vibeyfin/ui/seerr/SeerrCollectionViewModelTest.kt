@@ -82,6 +82,7 @@ class SeerrCollectionViewModelTest {
         assertEquals(listOf("Fellowship", "Towers", "Return", "Hobbit"), state.parts.map { it.title })
         assertEquals(listOf(RequestState.Available, RequestState.Requested, RequestState.NotRequested, RequestState.Declined), state.parts.map { it.state })
         assertEquals(listOf(Strings.collectionMovieCount(4), Strings.seerrCollectionInLibrary(1)), state.facts)
+        assertEquals(Strings.collectionMovies, state.partsTitle)
         assertEquals(SeerrPrimary(Strings.seerrRequestMissingMovies(2), enabled = true), state.primary)
     }
 

@@ -32,6 +32,8 @@ data class SeerrCompanyUiState(
     /** "Movies" over a studio's grid, "Shows" over a network's. */
     val titlesTitle: String = "",
     val titles: List<SeerrTitle> = emptyList(),
+    /** Seerr has more pages: the grid asks for the next as its end comes into view. */
+    val hasMore: Boolean = false,
     val loadingMore: Boolean = false,
     /** A later page didn't come: what is shown stays, and the end of the grid offers Try again for that page alone. */
     val loadMoreFailed: Boolean = false,
@@ -82,6 +84,7 @@ class SeerrCompanyViewModel(
                         state.copy(
                             loading = false,
                             loadingMore = false,
+                            hasMore = cursor.hasMore,
                             titles = (state.titles + result.value.titles.titles).distinctBy { it.type to it.tmdbId },
                         )
                     }

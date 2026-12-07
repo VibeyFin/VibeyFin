@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** A collection's Seerr page: the library collection page's header and grid, with each movie's Seerr state and one request for the missing ones. */
+/** A collection's Seerr page: the library collection page's header and rows, with each movie's Seerr state and one request for the missing ones. */
 data class SeerrCollectionUiState(
     /** The collection is being read: the page shows its skeleton. */
     val loading: Boolean = true,
@@ -36,6 +36,8 @@ data class SeerrCollectionUiState(
     val backdropUrl: String? = null,
     /** "3 movies · 1 in your library". */
     val facts: List<String> = emptyList(),
+    /** The heading over its movies, as the library collection page heads its groups. */
+    val partsTitle: String = "",
     /** Its movies, oldest first. */
     val parts: List<SeerrTitle> = emptyList(),
     /** "Request 2 missing movies"; quiet once nothing is left to ask for, or when the profile may not request. */
@@ -180,6 +182,7 @@ class SeerrCollectionViewModel(
             posterUrl = shown.posterUrl,
             backdropUrl = shown.backdropUrl,
             facts = listOfNotNull(Strings.collectionMovieCount(shown.parts.size), inLibrary.takeIf { it > 0 }?.let(Strings::seerrCollectionInLibrary)),
+            partsTitle = Strings.collectionMovies,
             parts = shown.parts,
             primary = primary(),
             picker = picker?.let { picker(it.is4k) },
