@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +68,6 @@ import app.vibeyfin.app.theme.pageInsetsPadding
 import app.vibeyfin.app.theme.screenMargin
 import app.vibeyfin.domain.model.MediaAspect
 import app.vibeyfin.domain.model.MediaItem
-import app.vibeyfin.domain.model.Person
 import app.vibeyfin.ui.common.Placeholders
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.HomeExit
@@ -83,6 +83,7 @@ private val POSTER_WIDE: Dp = 168.dp
 private val PORTRAIT_SIZE: Dp = 160.dp
 private const val BIOGRAPHY_LINES = 4
 private const val BIOGRAPHY_FOLDS_FROM = 180
+private val LOGO_INSET: Dp = 28.dp
 
 @Composable
 fun PersonRoute(
@@ -163,12 +164,12 @@ private fun PersonGrid(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRetr
         fullWidth("back-space") { Spacer(Modifier.height(BackButtonSpace)) }
 
         when {
-            state.loading -> fullWidth("skeleton") { Skeleton { PersonHeaderWide(PersonPlaceholder) } }
+            state.loading -> fullWidth("skeleton") { Skeleton { PersonHeader(PersonPlaceholder, margin, wide = true) } }
 
             state.message != null -> fullWidth("error") { LoadError(state.message!!, onRetry) }
 
             state.person != null -> {
-                fullWidth("header") { PersonHeaderWide(state) }
+                fullWidth("header") { PersonHeader(state, margin, wide = true) }
                 filmography(state.movies, skeletonTileCount, onOpen, onRetry)
                 filmography(state.shows, skeletonTileCount, onOpen, onRetry)
                 state.appearancesMessage?.let { message -> fullWidth("appearances-error") { LoadError(message, onRetry) } }
@@ -206,52 +207,75 @@ private fun NoAppearances() {
     Text(Strings.noAppearances, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/** What the top of a person's or a studio's page shows. A [logo] is drawn whole inside the circle; a portrait fills it. */
+@Immutable
+data class ProfileHeaderContent(
+    val name: String,
+    val imageUrl: String?,
+    val facts: List<String>,
+    val about: String?,
+    /** Said in place of [about] when there is none; null to leave the space out. */
+    val aboutMissing: String?,
+    val logo: Boolean = false,
+)
+
+/** The top of a person's page, and of a studio's: the round picture, the name, the facts and the text about them. Centred on a phone, beside the picture on a tablet. */
 @Composable
-private fun PersonHeader(state: PersonUiState, margin: Dp) {
-    val person = state.person ?: return
+fun ProfileHeader(content: ProfileHeaderContent, wide: Boolean, margin: Dp) {
+    if (wide) {
+        Row(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5)) {
+            Portrait(content)
+            Box(Modifier.weight(1f).padding(top = VibeyFinTokens.Space.s2)) { ProfileDetails(content, centered = false) }
+        }
+        return
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = margin),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2),
     ) {
-        Portrait(person)
+        Portrait(content)
         Spacer(Modifier.height(VibeyFinTokens.Space.s2))
-        PersonDetails(state, person, centered = true)
+        ProfileDetails(content, centered = true)
     }
 }
 
 @Composable
-private fun PersonHeaderWide(state: PersonUiState) {
+private fun PersonHeader(state: PersonUiState, margin: Dp, wide: Boolean = false) {
     val person = state.person ?: return
 
-    Row(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5)) {
-        Portrait(person)
-        Box(Modifier.weight(1f).padding(top = VibeyFinTokens.Space.s2)) { PersonDetails(state, person, centered = false) }
-    }
+    ProfileHeader(ProfileHeaderContent(person.name, person.imageUrl, state.facts, person.overview, Strings.noBiography), wide, margin)
 }
 
 @Composable
-private fun Portrait(person: Person) {
+private fun Portrait(content: ProfileHeaderContent) {
     Box(Modifier.size(PORTRAIT_SIZE).skeleton(CircleShape).clip(CircleShape).background(VibeyFinTokens.Colors.surface2), contentAlignment = Alignment.Center) {
-        Text(
-            Strings.initials(person.name),
-            style = BrandDisplay.copy(fontSize = 44.sp),
-            color = VibeyFinTokens.Colors.inkMuted,
-            // The portrait is named by the picture and the heading; the initials would be read as a stray word
-            modifier = Modifier.clearAndSetSemantics { },
-        )
+        if (!content.logo || content.imageUrl == null) {
+            Text(
+                Strings.initials(content.name),
+                style = BrandDisplay.copy(fontSize = 44.sp),
+                color = VibeyFinTokens.Colors.inkMuted,
+                // The portrait is named by the picture and the heading; the initials would be read as a stray word
+                modifier = Modifier.clearAndSetSemantics { },
+            )
+        }
 
-        if (person.imageUrl != null) {
-            AsyncImage(model = person.imageUrl, contentDescription = person.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (content.imageUrl != null) {
+            AsyncImage(
+                model = content.imageUrl,
+                contentDescription = content.name,
+                contentScale = if (content.logo) ContentScale.Fit else ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().then(if (content.logo) Modifier.padding(LOGO_INSET) else Modifier),
+            )
         }
     }
 }
 
 @Composable
-private fun PersonDetails(state: PersonUiState, person: Person, centered: Boolean) {
+private fun ProfileDetails(content: ProfileHeaderContent, centered: Boolean) {
     val textAlign = if (centered) TextAlign.Center else TextAlign.Start
-    val biography = person.overview
+    val about = content.about
     // Saveable: on a tablet the header is a grid item, which forgets plain state when it scrolls out of view
     var expanded by rememberSaveable { mutableStateOf(false) }
 
@@ -261,7 +285,7 @@ private fun PersonDetails(state: PersonUiState, person: Person, centered: Boolea
         verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2),
     ) {
         Text(
-            person.name,
+            content.name,
             style = BrandDisplay.copy(fontSize = 32.sp, lineHeight = 36.sp),
             color = VibeyFinTokens.Colors.ink,
             textAlign = textAlign,
@@ -270,24 +294,26 @@ private fun PersonDetails(state: PersonUiState, person: Person, centered: Boolea
             modifier = Modifier.semantics { heading() },
         )
 
-        if (state.facts.isNotEmpty()) {
-            Text(Strings.factsLine(state.facts), style = MaterialTheme.typography.titleSmall, color = VibeyFinTokens.Colors.inkMuted, textAlign = textAlign)
+        if (content.facts.isNotEmpty()) {
+            Text(Strings.factsLine(content.facts), style = MaterialTheme.typography.titleSmall, color = VibeyFinTokens.Colors.inkMuted, textAlign = textAlign)
         }
 
-        Text(
-            text = biography ?: Strings.noBiography,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (biography != null) VibeyFinTokens.Colors.ink else VibeyFinTokens.Colors.inkMuted,
-            textAlign = textAlign,
-            maxLines = if (expanded) Int.MAX_VALUE else BIOGRAPHY_LINES,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .padding(top = VibeyFinTokens.Space.s2)
-                .clickable(enabled = biography != null && !LocalSkeleton.current, role = Role.Button, onClickLabel = if (expanded) Strings.less else Strings.more) { expanded = !expanded }
-                .animateContentSize(),
-        )
+        if (about != null || content.aboutMissing != null) {
+            Text(
+                text = about ?: content.aboutMissing.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (about != null) VibeyFinTokens.Colors.ink else VibeyFinTokens.Colors.inkMuted,
+                textAlign = textAlign,
+                maxLines = if (expanded) Int.MAX_VALUE else BIOGRAPHY_LINES,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(top = VibeyFinTokens.Space.s2)
+                    .clickable(enabled = about != null && !LocalSkeleton.current, role = Role.Button, onClickLabel = if (expanded) Strings.less else Strings.more) { expanded = !expanded }
+                    .animateContentSize(),
+            )
+        }
 
-        if (biography != null && biography.length > BIOGRAPHY_FOLDS_FROM) {
+        if (about != null && about.length > BIOGRAPHY_FOLDS_FROM) {
             Text(
                 text = if (expanded) Strings.less else Strings.more,
                 style = MaterialTheme.typography.labelLarge,

@@ -81,6 +81,8 @@ import app.vibeyfin.app.player.PlayerRoute
 import app.vibeyfin.app.player.rememberPlayerTurns
 import app.vibeyfin.app.search.SearchRoute
 import app.vibeyfin.app.seerr.MyRequestsRoute
+import app.vibeyfin.app.seerr.SeerrCollectionRoute
+import app.vibeyfin.app.seerr.SeerrCompanyRoute
 import app.vibeyfin.app.seerr.SeerrListRoute
 import app.vibeyfin.app.seerr.SeerrMenuSheet
 import app.vibeyfin.app.seerr.SeerrTitleRoute
@@ -105,6 +107,7 @@ import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.domain.model.ProfileRef
 import app.vibeyfin.domain.model.SearchKind
+import app.vibeyfin.domain.model.SeerrCompanyKind
 import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrTitle
 import app.vibeyfin.ui.banner.AppBannerViewModel
@@ -394,7 +397,22 @@ private fun NavGraphBuilder.details(navController: NavHostController, leave: (Ho
             // The library has it: its own page takes this one's place
             onOpenItem = { itemId -> navController.navigate(Item(itemId)) { popUpTo<SeerrPage> { inclusive = true } } },
             onOpenSeerr = navController::openSeerr,
+            onOpenCollection = { navController.navigate(SeerrCollectionPage(it.id, it.name, it.backdropUrl ?: it.posterUrl)) },
+            onOpenCompany = { navController.navigate(SeerrCompanyPage(it.id, it.kind.name)) },
         )
+    }
+
+    sharedComposable<SeerrCollectionPage> { entry ->
+        val route = entry.toRoute<SeerrCollectionPage>()
+
+        SeerrCollectionRoute(route.collectionId, route.name, route.imageHint, onBack = { navController.popBackStack() }, onOpen = navController::openSeerr)
+    }
+
+    sharedComposable<SeerrCompanyPage> { entry ->
+        val route = entry.toRoute<SeerrCompanyPage>()
+        val kind = SeerrCompanyKind.entries.firstOrNull { it.name == route.kind } ?: SeerrCompanyKind.Studio
+
+        SeerrCompanyRoute(kind, route.companyId, onBack = { navController.popBackStack() }, onOpen = navController::openSeerr)
     }
 
     sharedComposable<SeerrList> { entry ->

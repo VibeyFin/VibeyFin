@@ -50,6 +50,21 @@ private const val WIDE_FROM_DP = 600
  */
 @Composable
 fun CollectionHeader(title: String, collection: MediaItem?, facts: List<String>, margin: Dp, imageHint: String? = null, scrolled: () -> Int = { 0 }) {
+    CollectionHeader(
+        title = title,
+        loaded = collection != null,
+        overview = collection?.overview,
+        picture = collection?.let { it.backdropUrl ?: it.posterUrl } ?: imageHint,
+        blurHash = collection?.let { if (it.backdropUrl != null) it.backdropBlurHash else it.posterBlurHash },
+        facts = facts,
+        margin = margin,
+        scrolled = scrolled,
+    )
+}
+
+/** The same header for a collection that isn't the library's (a Seerr one): its [picture], and the text once it is [loaded]. */
+@Composable
+fun CollectionHeader(title: String, loaded: Boolean, overview: String?, picture: String?, blurHash: String?, facts: List<String>, margin: Dp, scrolled: () -> Int = { 0 }) {
     var expanded by remember { mutableStateOf(false) }
     var overflows by remember { mutableStateOf(false) }
     val wide = LocalConfiguration.current.screenWidthDp >= WIDE_FROM_DP
@@ -57,11 +72,11 @@ fun CollectionHeader(title: String, collection: MediaItem?, facts: List<String>,
 
     Box(Modifier.fillMaxWidth().clipToBounds()) {
         Box(Modifier.fillMaxWidth().graphicsLayer { translationY = scrolled().toFloat() }) {
-            CollectionBackdrop(title, collection, imageHint, aspect, wide, scrolled)
+            CollectionBackdrop(title, picture, blurHash, aspect, wide, scrolled)
         }
 
         // The title, facts and overview come in together once the collection is read, so the title never jumps as the rest arrives
-        val textAlpha by animateFloatAsState(if (collection != null) 1f else 0f, tween(250), label = "header text")
+        val textAlpha by animateFloatAsState(if (loaded) 1f else 0f, tween(250), label = "header text")
 
         Column(
             modifier = Modifier
@@ -91,7 +106,7 @@ fun CollectionHeader(title: String, collection: MediaItem?, facts: List<String>,
                 )
             }
 
-            collection?.overview?.let {
+            overview?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
@@ -118,17 +133,9 @@ fun CollectionHeader(title: String, collection: MediaItem?, facts: List<String>,
 
 // The picture with its scrims: the collection's own once it is read, until then the one from the tile or result that was opened
 @Composable
-private fun BoxScope.CollectionBackdrop(title: String, collection: MediaItem?, imageHint: String?, aspect: Float, wide: Boolean, scrolled: () -> Int) {
-    val picture = collection?.let { it.backdropUrl ?: it.posterUrl } ?: imageHint
-
+private fun BoxScope.CollectionBackdrop(title: String, picture: String?, blurHash: String?, aspect: Float, wide: Boolean, scrolled: () -> Int) {
     if (picture != null) {
-        Artwork(
-            url = picture,
-            title = title,
-            aspectRatio = aspect,
-            blurHash = collection?.let { if (it.backdropUrl != null) it.backdropBlurHash else it.posterBlurHash },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Artwork(url = picture, title = title, aspectRatio = aspect, blurHash = blurHash, modifier = Modifier.fillMaxWidth())
     } else {
         Box(Modifier.fillMaxWidth().aspectRatio(aspect).background(VibeyFinTokens.Colors.surface2))
     }
