@@ -14,6 +14,9 @@ struct SeerrSeasonPickerView: View {
                 VStack(alignment: .leading, spacing: Space.s1) {
                     Text(picker.title.titleCased()).font(.headline).accessibilityAddTraits(.isHeader)
                     Text(picker.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                    if let note = picker.note {
+                        Text(note).font(.footnote).foregroundStyle(.secondary).padding(.top, Space.s1)
+                    }
                 }
                 .padding(.horizontal, Space.s5)
                 .padding(.top, Space.s5)

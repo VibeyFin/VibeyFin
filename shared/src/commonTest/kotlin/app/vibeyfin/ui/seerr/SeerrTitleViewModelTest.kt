@@ -402,6 +402,107 @@ class SeerrTitleViewModelTest {
     }
 
     @Test
+    fun tappingAnEpisodeOfAMissingSeasonOpensTheRequestSheetOnThatSeasonAlone() = runTest {
+        connected()
+        val viewModel = viewModel(SeerrMediaType.Show, 19885)
+        viewModel.await { !it.loading }
+
+        viewModel.onEpisode(3)
+
+        val picker = viewModel.uiState.value.picker!!
+        assertEquals(listOf(3), picker.seasons.filter { it.selected }.map { it.number })
+        assertFalse(picker.allMissing)
+        assertEquals("Seerr requests whole seasons, not single episodes.", picker.note)
+        assertEquals("Request 1 season", picker.confirmLabel)
+
+        // The note is for a request started from an episode only.
+        viewModel.onPickerDismiss()
+        viewModel.onRequest()
+        assertNull(viewModel.uiState.value.picker!!.note)
+    }
+
+    @Test
+    fun tappingAnEpisodeOfARequestedSeasonSaysWhereItStands() = runTest {
+        connected {
+            onSignedIn("GET", "/api/v1/tv/19885") {
+                Reply.json(showJson("""{"status":3,"seasons":[],"requests":[{"id":5,"status":2,"type":"tv","requestedBy":{"id":7},"seasons":[{"seasonNumber":2,"status":2}]}]}"""))
+            }
+        }
+        val viewModel = viewModel(SeerrMediaType.Show, 19885)
+        viewModel.await { !it.loading }
+
+        viewModel.onEpisode(2)
+
+        assertNull(viewModel.uiState.value.picker)
+        assertEquals(SeerrNotice("Series 2 · Approved"), viewModel.uiState.value.notice)
+    }
+
+    @Test
+    fun tappingAnEpisodeOfAShowSomeoneMayNotRequestSaysSo() = runTest {
+        connected { user = seerrUserJson(permissions = 0) }
+        val viewModel = viewModel(SeerrMediaType.Show, 19885)
+        viewModel.await { !it.loading }
+
+        viewModel.onEpisode(3)
+
+        assertNull(viewModel.uiState.value.picker)
+        assertEquals(SeerrNotice(SeerrMessages.NOT_ALLOWED, failure = true), viewModel.uiState.value.notice)
+    }
+
+    @Test
+    fun episodesSayWhatTappingThemDoes() = runTest {
+        connected {
+            onSignedIn("GET", "/api/v1/tv/19885/season/1") { Reply.json("""{"seasonNumber":1,"episodes":[{"episodeNumber":1,"name":"Pilot"}]}""") }
+            onSignedIn("GET", "/api/v1/tv/19885/season/2") { Reply.json("""{"seasonNumber":2,"episodes":[{"episodeNumber":1,"name":"Back"}]}""") }
+        }
+        val viewModel = viewModel(SeerrMediaType.Show, 19885)
+
+        assertEquals(Strings.seerrEpisodeActionStatus, viewModel.await { it.episodes?.loading == false }.episodes!!.action)
+        viewModel.onSelectSeason(2)
+        assertEquals(Strings.seerrEpisodeActionRequest, viewModel.await { it.episodes?.let { shown -> shown.season == 2 && !shown.loading } == true }.episodes!!.action)
+    }
+
+    @Test
+    fun aShowWithEveryStandardSeasonAskedForStillOffersTheMissingOnesIn4k() = runTest {
+        connected {
+            user = seerrUserJson(permissions = 32 or 4096)
+            server.on("GET", "/api/v1/settings/public", Reply.json("""{"initialized":true,"mediaServerType":2,"movie4kEnabled":false,"series4kEnabled":true}"""))
+            onSignedIn("GET", "/api/v1/tv/19885") {
+                Reply.json(
+                    showJson(
+                        """{"status":3,"status4k":1,"seasons":[{"seasonNumber":1,"status":5,"status4k":5}],"requests":[{"id":5,"status":2,"type":"tv","requestedBy":{"id":7},
+                        "seasons":[{"seasonNumber":2,"status":2},{"seasonNumber":3,"status":2},{"seasonNumber":4,"status":2}]}]}""",
+                    ),
+                )
+            }
+        }
+        val viewModel = viewModel(SeerrMediaType.Show, 19885)
+        val page = viewModel.await { !it.loading }
+        assertTrue(page.canRequest)
+
+        viewModel.onRequest()
+
+        val picker = viewModel.uiState.value.picker!!
+        assertTrue(picker.is4k)
+        assertEquals(listOf(2, 3, 4), picker.seasons.filter { it.selected }.map { it.number })
+    }
+
+    @Test
+    fun switchingToFourKAfterAnEpisodeDropsTheWholeSeasonNote() = runTest {
+        connected {
+            user = seerrUserJson(permissions = 32 or 4096)
+            server.on("GET", "/api/v1/settings/public", Reply.json("""{"initialized":true,"mediaServerType":2,"movie4kEnabled":false,"series4kEnabled":true}"""))
+        }
+        val viewModel = viewModel(SeerrMediaType.Show, 19885)
+        viewModel.await { !it.loading }
+        viewModel.onEpisode(3)
+
+        viewModel.onPickerQuality(is4k = true)
+
+        assertNull(viewModel.uiState.value.picker!!.note)
+    }
+
+    @Test
     fun aTitleSeerrCannotReadOffersTryAgain() = runTest {
         connected().server.refuseConnections()
         val viewModel = viewModel(SeerrMediaType.Movie, 603)

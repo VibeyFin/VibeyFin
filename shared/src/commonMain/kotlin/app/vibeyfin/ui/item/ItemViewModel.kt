@@ -134,6 +134,8 @@ data class ItemUiState(
     val extras: MediaRow? = null,
     /** A show's seasons and episodes. */
     val seasons: SeasonsState = SeasonsState(),
+    /** A show Seerr knows, by its TMDB id: the page hosts Seerr's request sheet for it and offers its missing seasons. */
+    val requestSeasonsOf: Int? = null,
     /** The profile's downloads by item id: what the buttons and the episode list show of each. */
     val downloads: Map<String, Download> = emptyMap(),
     /** The server lets this user download. Taken as yes until it says otherwise, so the button is not missing while that is read. */
@@ -784,6 +786,7 @@ class ItemViewModel(
         // Seerr may still be signing in as the app starts; wait a moment for it rather than leaving its titles out
         val settled = withTimeoutOrNull(SEERR_WAIT) { seerrConnection.state.first { it !is SeerrState.Connecting } }
         if (settled !is SeerrState.Ready) return
+        if (type == SeerrMediaType.Show) content.update { it.copy(requestSeasonsOf = tmdbId) }
         val page = (seerr.recommendations(type, tmdbId) as? ApiResult.Success)?.value ?: return
         seerrSimilar = page.titles.filter { it.notInLibrary() }.take(SEERR_SIMILAR_LIMIT)
         content.update { it.copy(similarTiles = mixSimilar(it.similar?.items.orEmpty(), seerrSimilar)) }

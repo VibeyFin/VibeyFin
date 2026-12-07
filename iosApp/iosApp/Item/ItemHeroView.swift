@@ -171,6 +171,8 @@ struct HeroDetailsView: View {
     let downloads: DownloadActions
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.seerrRequestMore) private var seerrRequestMore
+    @State private var playRowWidth: CGFloat = 0
 
     var body: some View {
         VStack(alignment: centered ? .center : .leading, spacing: Space.s3) {
@@ -274,12 +276,22 @@ struct HeroDetailsView: View {
                 Label(playLabel, systemImage: "play.fill")
             }
             .frame(maxWidth: centered ? .infinity : 260)
+            if let seerrRequestMore {
+                SeerrRequestMoreButton(model: seerrRequestMore, width: requestWidth)
+            }
             if state.canStartOver {
                 IconSecondaryButton(systemImage: "arrow.counterclockwise", label: Strings.shared.startOver) {
                     onPlay(true)
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { playRowWidth = $0 }
+    }
+
+    /// The request plus takes a fifth of the row, Play the rest; beside a fixed-width Play it is a fifth of Play's 260 and its gap.
+    private var requestWidth: CGFloat {
+        let row = centered ? playRowWidth : 260 + Space.s3 + 65
+        return max((row - Space.s3) / 5, 44)
     }
 
     /// The actions under Play, each an icon over a label: My List (the server's favourites), Trailer (only when there is one) and
