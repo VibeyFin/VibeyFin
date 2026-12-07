@@ -29,6 +29,6 @@ class VibeyFinApplication : Application() {
         applicationScope.launch {
             Texts.language.drop(1).collect { NotificationChannels.rename(this@VibeyFinApplication) }
         }
-        NewTitlesScheduler.follow(this, koin.get<AccountDao>().observeNotifiableProfileCount(), applicationScope)
+        NewTitlesScheduler.follow(this, koin.get<AccountDao>().observeNewTitlesCheckHours(), applicationScope)
     }
 }

@@ -21,10 +21,12 @@ struct HomeView: View {
     var onSeerrSeeAll: (SeerrListKind) -> Void = { _ in }
     /// My requests' See all.
     var onMyRequests: () -> Void = {}
+    /// A row's See all, with how much wider than usual its grid's posters are.
+    var onSeeAll: (SeeAll, Float) -> Void = { _, _ in }
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 0) {
                 // The same header as the other tabs: the page name and the profile, no logo.
                 TabHeader(title: Strings.shared.home)
@@ -40,6 +42,7 @@ struct HomeView: View {
                             // While it is being picked a grey card of the same size stands in, so the hero does not just appear.
                             if state.heroes.isEmpty && state.heroLoading {
                                 HomeHeroSkeleton(dots: state.heroSlots >= 2).screenMargin().transition(.opacity)
+                                    .environment(\.heroHeight, state.heroHeight)
                             }
                             // The featured items, when there are any: full width, under the buttons and above what is being watched.
                             if !state.heroes.isEmpty {
@@ -47,49 +50,31 @@ struct HomeView: View {
                                     items: state.heroes,
                                     onPlay: { model.heroPlay($0) },
                                     onOpen: onDetails,
-                                    onMyList: { model.heroMyList($0) }
+                                    onMyList: { model.heroMyList($0) },
+                                    advanceMillis: state.heroAdvanceMillis
                                 )
+                                .environment(\.heroHeight, state.heroHeight)
                                 .screenMargin()
                             }
-                            ContinueRowView(
-                                row: state.continueRow,
-                                onPlay: { player.play($0) },
-                                onDetails: onDetails,
-                                onMarkWatched: { model.markWatched($0) },
-                                onRemove: { model.removeFromContinueWatching($0) },
-                                onRetry: { model.retryContinue() },
-                                downloads: state.downloads,
-                                canDownload: state.canDownload,
-                                onDownload: { model.download($0) },
-                                onDownloadAction: { model.act($0, $1) }
-                            )
-                            // The profile's own Seerr news sits with resume, above discovery.
-                            if let requests = seerr.state?.requests {
-                                SeerrRowView(row: requests, onOpen: onOpenSeerr, onSeeAll: onMyRequests).transition(.opacity)
+                            // Everything under the hero, in the order the profile arranged it, hidden rows left out. Seerr's rows keep
+                            // their own identity (and scroll position) when the rows around them change.
+                            ForEach(state.layout, id: \.key) { block in
+                                layoutBlock(block, state: state)
                             }
-                            // Until the libraries are known two grey rows hold the place, so the rows that replace
-                            // them don't push the genre rows down from under the user's eyes.
-                            if state.loadingLibraries && state.rows.isEmpty {
-                                RowPlaceholder()
-                                RowPlaceholder()
-                            }
-                            // Recently added in each library, then a few genres: each loads and fails on its own, and an
-                            // empty one is not here.
-                            // Seerr's discover rows go after the library's rows and before the genres: outside the ForEach, so they
-                            // keep their own identity (and scroll position) when the genre rows change.
-                            let split = min(max(Int(state.firstGenreRow), 0), state.rows.count)
-                            ForEach(Array(state.rows.prefix(split)), id: \.id) { row in
-                                mediaRow(row)
-                            }
-                            seerrDiscover
-                            ForEach(Array(state.rows.dropFirst(split)), id: \.id) { row in
-                                mediaRow(row)
+                            if state.rowsHidden {
+                                Text(Strings.shared.homeRowsHidden)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Brand.inkMuted)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, Space.s6)
+                                    .screenMargin()
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.bottom, Space.s5)
                         // Rows that arrive, leave or change height slide and fade into place instead of snapping.
-                        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: state.rows.map { $0.id })
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: state.layout.map { $0.key })
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: state.continueRow.isVisible)
                         // The grey stand-ins for the hero and the rows leave the same way, so when nothing replaces one the
                         // page closes up smoothly instead of jumping.
@@ -177,27 +162,54 @@ struct HomeView: View {
         }
     }
 
-    private func mediaRow(_ row: MediaRow) -> some View {
+    @ViewBuilder
+    private func layoutBlock(_ block: HomeBlock, state: HomeUiState) -> some View {
+        if let continueBlock = block as? HomeBlockContinueWatching {
+            ContinueRowView(
+                row: state.continueRow,
+                onPlay: { player.play($0) },
+                onDetails: onDetails,
+                onMarkWatched: { model.markWatched($0) },
+                onRemove: { model.removeFromContinueWatching($0) },
+                onRetry: { model.retryContinue() },
+                downloads: state.downloads,
+                canDownload: state.canDownload,
+                onDownload: { model.download($0) },
+                onDownloadAction: { model.act($0, $1) },
+                title: continueBlock.title,
+                widthScale: CGFloat(continueBlock.look.size.scale)
+            )
+        } else if let requestsBlock = block as? HomeBlockRequests {
+            if let requests = seerr.state?.requests {
+                SeerrRowView(row: requests, onOpen: onOpenSeerr, onSeeAll: onMyRequests, widthScale: CGFloat(requestsBlock.look.size.scale))
+                    .transition(.opacity)
+            }
+        } else if let discover = block as? HomeBlockDiscover {
+            seerrDiscover(discover)
+        } else if block is HomeBlockPlaceholder {
+            // Until the libraries are known two grey rows hold the place, so the rows that replace them don't push the rows below.
+            RowPlaceholder()
+            RowPlaceholder()
+        } else if let rowBlock = block as? HomeBlockRow {
+            mediaRow(rowBlock.row, state: state)
+        }
+    }
+
+    private func mediaRow(_ row: MediaRow, state: HomeUiState) -> some View {
         MediaRowView(
             row: row,
             onOpen: onOpen,
-            onSeeAll: { seeAll in
-                if let library = seeAll as? SeeAllLibrary {
-                    onOpen(library.library)
-                } else if let genre = seeAll as? SeeAllGenre {
-                    onOpenList(genre.filter)
-                } else if seeAll is SeeAllMyList {
-                    onOpenList(HomeFilterMyList.shared)
-                }
-            },
-            onRetry: { model.retryRow(row.id) }
+            onSeeAll: { onSeeAll($0, row.look.grid.scale) },
+            onRetry: { model.retryRow(row.id) },
+            downloadedIds: state.downloadedIds
         )
         .transition(.opacity)
     }
 
-    private var seerrDiscover: some View {
-        ForEach(seerr.state?.discover ?? [], id: \.title) { row in
-            SeerrRowView(row: row, onOpen: onOpenSeerr, onSeeAll: { if let kind = row.kind { onSeerrSeeAll(kind) } })
+    @ViewBuilder
+    private func seerrDiscover(_ block: HomeBlockDiscover) -> some View {
+        if let row = seerr.state?.discover.first(where: { $0.kind == block.kind }) {
+            SeerrRowView(row: row, onOpen: onOpenSeerr, onSeeAll: { onSeerrSeeAll(block.kind) }, widthScale: CGFloat(block.look.size.scale))
                 .transition(.opacity)
         }
     }

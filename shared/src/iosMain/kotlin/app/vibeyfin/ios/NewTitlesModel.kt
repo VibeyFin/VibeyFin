@@ -5,8 +5,10 @@ import app.vibeyfin.di.ApplicationScope
 import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.NewTitlesPoller
 import app.vibeyfin.domain.ProfileNewTitles
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.mp.KoinPlatform
@@ -37,6 +39,20 @@ class NewTitlesModel {
         scope.launch {
             val count = dao.getNotifiableProfiles().size
             withContext(Dispatchers.Main) { onResult(count) }
+        }
+    }
+
+    /** Calls [onResult] on the main thread; 0 when no profile asks, or when the profiles can't be read. */
+    fun checkHours(onResult: (Int) -> Unit) {
+        scope.launch {
+            val hours: Int = try {
+                dao.observeNewTitlesCheckHours().first() ?: 0
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                0
+            }
+            withContext(Dispatchers.Main) { onResult(hours) }
         }
     }
 

@@ -13,7 +13,7 @@ struct SeerrEpisodeRowView: View {
             Artwork(url: episode.stillUrl, title: episode.title, aspectRatio: aspect, blurHash: nil)
                 .frame(width: 148)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous).stroke(Color(.tertiarySystemBackground), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous).stroke(Brand.surface2, lineWidth: 1))
             VStack(alignment: .leading, spacing: Space.s1) {
                 if let tag = Strings.shared.episodeTag(season: KotlinInt(int: episode.season), episode: KotlinInt(int: episode.number)) {
                     Text(tag).font(.caption.weight(.medium)).foregroundStyle(.secondary)
@@ -63,7 +63,7 @@ struct SeerrEpisodeCardView: View {
             }
             .frame(width: width)
             .clipShape(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous).stroke(Color(.tertiarySystemBackground), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous).stroke(Brand.surface2, lineWidth: 1))
             .overlay(alignment: .bottomLeading) { caption }
             .accessibilityElement(children: .combine)
     }

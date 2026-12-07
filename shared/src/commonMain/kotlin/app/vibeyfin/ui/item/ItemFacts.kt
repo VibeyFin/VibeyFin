@@ -1,21 +1,41 @@
 package app.vibeyfin.ui.item
 
 import app.vibeyfin.domain.DynamicRange
+import app.vibeyfin.domain.ProfileSettingDefinitions
+import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.StreamTrack
 import app.vibeyfin.domain.VideoFormat
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.ui.common.Strings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
-/** The short facts under a title, in reading order: "S1 E3", year, age rating, runtime, rating. */
-internal fun MediaItem.facts(): List<String> = listOfNotNull(
+/** Which ratings a title shows, as the profile chose. */
+data class ShownRatings(val community: Boolean = true, val critic: Boolean = true, val age: Boolean = true)
+
+/** The short facts under a title, in reading order: "S1 E3", year, age rating, runtime, rating, critics' score. */
+internal fun MediaItem.facts(ratings: ShownRatings = ShownRatings()): List<String> = listOfNotNull(
     episodeLabel(),
     year?.toString(),
-    ageRating,
+    ageRating?.takeIf { ratings.age },
     // A show has seasons, not a runtime.
     if (kind == ItemKind.Series) seasonCount?.let(Strings::seasonCount) else runtimeMinutes?.let(::runtimeText),
-    rating?.let(Strings::starRating),
+    rating?.takeIf { ratings.community }?.let(Strings::starRating),
+    criticRating?.takeIf { ratings.critic }?.let(Strings::criticScore),
 )
+
+/** The facts on one line, for a title listed as a row: "2024 · PG-13 · 1h 52m · ★ 7.4". */
+fun MediaItem.factsLine(ratings: ShownRatings): String = Strings.factsLine(facts(ratings))
+
+// Unset critics' score is off (profiles from before it existed), unlike the other two ratings, which are on
+internal fun ProfileSettings.shownRatings(): Flow<ShownRatings> = combine(
+    observe(ProfileSettingDefinitions.ShowCommunityRating),
+    observe(ProfileSettingDefinitions.ShowCriticRating),
+    observe(ProfileSettingDefinitions.ShowAgeRating),
+) { community, critic, age ->
+    ShownRatings(community = community != false, critic = critic == true, age = age != false)
+}
 
 /**
  * One line of the technical info: what it is, and what the file says. [reason] says why row [reasonRow] of [value] is a transcode.

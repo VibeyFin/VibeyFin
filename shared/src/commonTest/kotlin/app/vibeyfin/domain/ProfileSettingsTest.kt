@@ -180,9 +180,9 @@ class ProfileSettingsTest {
         app.profileSettings.setSubtitleTextColor(2)
         app.profileSettings.setSubtitleBackground(2)
 
-        app.profileSettings.setSubtitleTextColor(3)
+        app.profileSettings.setSubtitleTextColor(5)
         app.profileSettings.setSubtitleTextColor(-1)
-        app.profileSettings.setSubtitleBackground(3)
+        app.profileSettings.setSubtitleBackground(4)
         app.profileSettings.setSubtitleBackground(-1)
 
         assertEquals(2, app.profileSettings.subtitleTextColor.first())
@@ -347,5 +347,17 @@ class ProfileSettingsTest {
         assertTrue(sam.isNotEmpty())
         assertTrue(sam.none { it[ProfileSettingDefinitions.SkipBackSeconds] == 15 })
         assertEquals(15, app.database.accountDao().observeSkipBackSeconds("srv-1", "u1").first())
+    }
+
+    @Test
+    fun `a new profile has every setting at a default it accepts`() = runTest {
+        app.signedIn()
+
+        ProfileSettingDefinitions.all.forEachIndexed { index, setting -> assertStartsAtDefault(setting, index) }
+    }
+
+    private suspend fun <T : Any> assertStartsAtDefault(setting: ProfileSetting<T>, index: Int) {
+        assertTrue(setting.accepts(setting.default), "setting $index doesn't accept its default ${setting.default}")
+        assertEquals(setting.default, app.profileSettings.observe(setting).first(), "setting $index")
     }
 }

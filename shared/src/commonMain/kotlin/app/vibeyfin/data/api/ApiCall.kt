@@ -12,15 +12,14 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * Sends requests for one backend's API and turns each outcome into an [ApiResult]: the part Jellyfin's and Seerr's clients share.
- * What differs is passed in: [prepare] adds the credentials to every request, [onAnswer] hears the status of anything that answered
- * (Jellyfin reports a rejected token and that the server is there), and [onNoAnswer] hears that nothing did.
+ * What differs is passed in: [prepare] adds the credentials to every request, and [onAnswer] hears the status of anything that
+ * answered (Jellyfin reports a rejected token).
  */
 internal class ApiCall(
     private val http: HttpClient,
     private val retries: RetryPolicy,
     private val prepare: HttpRequestBuilder.() -> Unit = {},
     private val onAnswer: (status: Int) -> Unit = {},
-    private val onNoAnswer: () -> Unit = {},
     /** Where a success body is decoded: off the main thread, so a screen loading many rows at once doesn't stall an animation. */
     private val decodeOn: CoroutineContext = Dispatchers.Default,
 ) {
@@ -58,7 +57,6 @@ internal class ApiCall(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            onNoAnswer()
             return ApiResult.Failure(ApiError.Network)
         }
         val status = response.status.value

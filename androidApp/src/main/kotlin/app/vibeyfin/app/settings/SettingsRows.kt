@@ -1,5 +1,6 @@
 package app.vibeyfin.app.settings
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,19 +18,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,11 +38,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.ui.CaptionStyleCompat
@@ -75,7 +65,7 @@ private const val DISABLED_ALPHA = 0.38f
 
 private fun Modifier.dimmedUnless(enabled: Boolean) = if (enabled) this else alpha(DISABLED_ALPHA)
 
-private val RowShape = RoundedCornerShape(VibeyFinTokens.Radius.m3Md)
+private val RowShape = RoundedCornerShape(VibeyFinTokens.Radius.m3Xl)
 
 /** A group's title above its card. */
 @Composable
@@ -99,10 +89,16 @@ fun SectionFooter(text: String) {
     )
 }
 
-/** A group's rounded tonal card. */
+/** The thin line between two rows of a group, from [start] to the card's inner padding on the right. */
+@Composable
+fun RowDivider(start: Dp) {
+    HorizontalDivider(modifier = Modifier.padding(start = start, end = VibeyFinTokens.Space.s4), thickness = Dp.Hairline, color = VibeyFinTokens.Colors.line)
+}
+
+/** A group's rounded tonal card, as One UI rounds it. The card clips its rows, so a ripple on the first or last row follows its corners. */
 @Composable
 fun SectionCard(content: @Composable () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = RowShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = RowShape, color = VibeyFinTokens.Colors.surface2) {
         Column(content = { content() })
     }
 }
@@ -133,7 +129,6 @@ internal fun ValueRow(title: String, value: String) {
             value,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f).padding(start = VibeyFinTokens.Space.s4),
         )
@@ -149,37 +144,12 @@ internal fun ButtonRow(title: String, onClick: () -> Unit, destructive: Boolean 
 }
 
 @Composable
-private fun IconCircle(icon: ImageVector) {
-    Box(
-        modifier = Modifier.size(VibeyFinTokens.Size.button).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-    }
-}
-
-private fun iconFor(key: SettingKey): ImageVector? = when (key) {
-    SettingKey.ProfileCard -> Icons.Filled.Person
-    SettingKey.Quality -> Icons.Filled.Star
-    SettingKey.AudioSubtitles -> Icons.Filled.Face
-    SettingKey.AudioLanguage, SettingKey.SubtitleLanguage -> null
-    SettingKey.Skipping -> Icons.Filled.PlayArrow
-    SettingKey.BufferAhead -> Icons.Filled.Settings
-    SettingKey.HomeGenreRows, SettingKey.HomeHeroItems -> Icons.Filled.Home
-    SettingKey.Notifications -> Icons.Filled.Notifications
-    SettingKey.KidsProfile, SettingKey.Pin -> Icons.Filled.Lock
-    SettingKey.Seerr -> Icons.Filled.Add
-    SettingKey.QuickConnect -> null
-    SettingKey.DevFlag -> Icons.Filled.Build
-    else -> Icons.Filled.Info
-}
-
-@Composable
-fun ToggleRow(item: ToggleItem, onToggle: (Boolean) -> Unit) {
+fun ToggleRow(item: ToggleItem, @DrawableRes icon: Int? = null, onToggle: (Boolean) -> Unit) {
     RowFrame(
         // The whole row toggles, not just the switch, so the label is a target too
         modifier = Modifier.dimmedUnless(item.enabled).toggleable(value = item.checked, enabled = item.enabled, role = Role.Switch, onValueChange = onToggle),
     ) {
+        icon?.let { SettingsIconTile(it) }
         RowText(item.title, item.help, Modifier.weight(1f))
 
         Switch(
@@ -226,51 +196,51 @@ fun ChoiceRow(item: ChoiceItem, onChoose: (Int) -> Unit) {
 /** One option of an inline checklist. */
 @Composable
 fun ChecklistRow(option: SettingOption, selected: Boolean, onClick: () -> Unit) {
-    Box(Modifier.padding(horizontal = VibeyFinTokens.Space.s2, vertical = VibeyFinTokens.Space.s1)) {
-        Text(
-            text = option.label,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else null,
-            color = if (selected) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = VibeyFinTokens.Size.touch)
-                .clip(CircleShape)
-                .background(if (selected) VibeyFinTokens.Colors.sparkSoft else Color.Transparent)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .padding(horizontal = VibeyFinTokens.Space.s4, vertical = VibeyFinTokens.Space.s3),
-        )
-    }
+    // The chosen option is filled edge to edge, like a selected row
+    Text(
+        text = option.label,
+        style = MaterialTheme.typography.titleMedium,
+        color = if (selected) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = VibeyFinTokens.Size.touch + VibeyFinTokens.Space.s2)
+            .background(if (selected) VibeyFinTokens.Colors.sparkSoft else Color.Transparent)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = VibeyFinTokens.Space.s4, vertical = VibeyFinTokens.Space.s3),
+    )
 }
 
 /** [selected] is for the tablet's list pane: the open page. Null (the phone) marks none. */
 @Composable
-fun LinkRow(item: LinkItem, selected: Boolean? = null, onOpen: () -> Unit) {
+fun LinkRow(item: LinkItem, selected: Boolean? = null, @DrawableRes icon: Int? = null, onOpen: () -> Unit) {
+    val profileCard: Boolean = item.key == SettingKey.ProfileCard
     val content: @Composable (Modifier) -> Unit = { modifier ->
         RowFrame(modifier = modifier) {
-            iconFor(item.key)?.let { IconCircle(it) }
-            RowText(
-                item.title,
-                item.help,
-                Modifier.weight(1f),
-                titleColor = if (selected == true) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
-            )
-            item.value?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (profileCard) {
+                ProfileAvatar(item.value.orEmpty(), ProfileCardAvatar)
+                ProfileCardText(item.value.orEmpty(), item.title, Modifier.weight(1f))
+            } else {
+                icon?.let { SettingsIconTile(it) }
+                // Only the title, as One UI draws a row that opens a page: no value and no chevron
+                RowText(
+                    item.title,
+                    item.help,
+                    Modifier.weight(1f),
+                    titleColor = if (selected == true) VibeyFinTokens.Colors.onSparkSoft else MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
     }
 
     if (selected == null) {
         content(Modifier.dimmedUnless(item.enabled).clickable(enabled = item.enabled, role = Role.Button, onClick = onOpen))
     } else {
-        Box(Modifier.padding(horizontal = VibeyFinTokens.Space.s2, vertical = VibeyFinTokens.Space.s1)) {
-            content(
-                Modifier
-                    .clip(CircleShape)
-                    .background(if (selected) VibeyFinTokens.Colors.sparkSoft else Color.Transparent)
-                    .selectable(selected = selected, role = Role.Button, onClick = onOpen),
-            )
-        }
+        // The selected row is filled edge to edge; the card's rounded corners clip it at the top and bottom of the group
+        content(
+            Modifier
+                .background(if (selected) VibeyFinTokens.Colors.sparkSoft else Color.Transparent)
+                .selectable(selected = selected, role = Role.Button, onClick = onOpen),
+        )
     }
 }
 
@@ -316,18 +286,12 @@ fun InfoRow(item: InfoItem) {
     }
 }
 
-/** The profile page's top row: the initial on the profile's color, the name and the server it is on. */
+/** The profile page's top row, as on iOS: the profile's picture, its name and the server it is on. */
 @Composable
 fun ProfileHeaderRow(name: String, server: String?) {
     RowFrame {
-        Box(
-            modifier = Modifier.size(VibeyFinTokens.Size.buttonLarge).clip(CircleShape).background(VibeyFinTokens.Colors.avatars[AvatarTint.of(name)]),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleLarge, color = VibeyFinTokens.Colors.ink)
-        }
-
-        RowText(name, server, Modifier.weight(1f))
+        ProfileAvatar(name, ProfileHeaderAvatar)
+        ProfileCardText(name, server.orEmpty(), Modifier.weight(1f))
     }
 }
 

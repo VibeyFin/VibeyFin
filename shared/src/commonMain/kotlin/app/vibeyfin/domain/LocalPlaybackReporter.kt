@@ -23,6 +23,7 @@ class LocalPlaybackReporter(
     private val sync: OfflineSync,
     private val scheduler: ProgressSyncScheduler,
     private val changes: WatchChanges,
+    private val watchedDownloads: WatchedDownloads,
     private val interval: Duration = PROGRESS_INTERVAL,
 ) : PlayReporter {
     private sealed interface Event {
@@ -36,7 +37,7 @@ class LocalPlaybackReporter(
 
         data class Seeked(val ms: Long) : Event
 
-        data class Stop(val ms: Long) : Event
+        data class Stop(val ms: Long, val failed: Boolean) : Event
 
         data object Tick : Event
     }
@@ -71,7 +72,7 @@ class LocalPlaybackReporter(
 
     override fun seeked(positionMs: Long) = send(Event.Seeked(positionMs))
 
-    override fun stop(positionMs: Long, failed: Boolean) = send(Event.Stop(positionMs))
+    override fun stop(positionMs: Long, failed: Boolean) = send(Event.Stop(positionMs, failed))
 
     override fun close() {
         events.close()
@@ -117,8 +118,11 @@ class LocalPlaybackReporter(
                 if (started) {
                     started = false
                     isPaused = false
-                    save()
+                    val record: PendingProgress? = save()
+
                     finish()
+                    // A file that failed hasn't been watched to its end, however far it got
+                    if (!event.failed && record?.played == true) removeIfAsked(record)
                 }
             }
 
@@ -126,15 +130,28 @@ class LocalPlaybackReporter(
         }
     }
 
-    private suspend fun save() {
-        val current = plan ?: return
-        val owner = profile ?: return
-        try {
+    private suspend fun save(): PendingProgress? {
+        val current = plan ?: return null
+        val owner = profile ?: return null
+        return try {
             progress.record(owner, current.itemId, positionMs, current.runtimeMs)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             // Playback goes on; the next save tries again.
+            null
+        }
+    }
+
+    private fun removeIfAsked(record: PendingProgress) {
+        scope.launch {
+            try {
+                watchedDownloads.watched(record.profile, record.itemId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The download stays; nothing is lost.
+            }
         }
     }
 

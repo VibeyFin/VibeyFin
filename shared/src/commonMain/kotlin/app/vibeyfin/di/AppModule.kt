@@ -27,6 +27,7 @@ import app.vibeyfin.ui.servers.ServersViewModel
 import app.vibeyfin.ui.settings.SettingsViewModel
 import app.vibeyfin.ui.startup.StartupViewModel
 import app.vibeyfin.ui.subtitles.SubtitleSearchViewModel
+import app.vibeyfin.ui.tabs.TabsViewModel
 import app.vibeyfin.ui.theme.ThemeViewModel
 import app.vibeyfin.ui.tile.TileMenuViewModel
 import app.vibeyfin.ui.whoswatching.WhoIsWatchingViewModel
@@ -49,23 +50,24 @@ fun appModule() = module {
     viewModel { params ->
         WhoIsWatchingViewModel(params.get(), get(), get(), get(), get(), get(), get(), params.getOrNull(), get())
     }
-    viewModelOf(::HomeViewModel)
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), seerr = get()) }
     viewModelOf(::OfflineHomeViewModel)
+    viewModelOf(::TabsViewModel)
     viewModelOf(::ProfileMenuViewModel)
     viewModel { params -> ChildrenViewModel(params.get(), get(), get(), get()) }
     viewModel { params -> PersonViewModel(params.get(), get(), get()) }
-    viewModel { SearchViewModel(get(), get(), get(), get(), get(), seerr = get(), seerrRepository = get()) }
+    viewModel { SearchViewModel(get(), get(), get(), get(), get(), seerr = get(), seerrRepository = get(), profileSettings = get()) }
     viewModelOf(::TileMenuViewModel)
     viewModelOf(::SubtitleSearchViewModel)
-    viewModel { params -> FilteredListViewModel(params.get(), get(), get(), get()) }
+    viewModel { params -> FilteredListViewModel(params.get(), get(), get(), get(), get()) }
     viewModel { params -> ItemViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params -> PlaybackViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), startOver = params.getOrNull() ?: false, network = get()) }
     viewModelOf(::StartupViewModel)
-    viewModelOf(::ThemeViewModel)
+    viewModel { ThemeViewModel(get(), get()) }
     viewModelOf(::NotificationOpenViewModel)
     viewModel {
         val device = get<DeviceInfo>()
-        SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(ApplicationScope), device.appVersion, device.subtitleStyleApplies, downloadAlerts = device.downloadAlerts, seerr = get(), devFlags = get(), appLanguages = if (device.languagePickedInSystem) emptyList() else get<AppLocale>().languages)
+        SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(ApplicationScope), device.appVersion, device.subtitleStyleApplies, downloadAlerts = device.downloadAlerts, seerr = get(), devFlags = get(), appLanguages = if (device.languagePickedInSystem) emptyList() else get<AppLocale>().languages, searchHistory = get())
     }
     viewModelOf(::AppBannerViewModel)
     viewModelOf(::DownloadsViewModel)

@@ -12,6 +12,8 @@ struct SettingsPageView: View {
     var selection: Binding<SettingKey?>?
     /// The page open as a picker sheet over this one (a language list), if any.
     @State private var sheetPage: SettingsPageId?
+    /// A row of the Home rows page was tapped and its own page opens over this one.
+    @State private var openingRow = false
 
     var body: some View {
         let page = model.page(pageId)
@@ -20,16 +22,28 @@ struct SettingsPageView: View {
                 // Only the sidebar's list selects rows. A selection binding on a detail page makes every row selectable, so a tap
                 // highlights it instead of reaching its toggle or picker.
                 if let selection {
-                    List(selection: selection) { rows(of: page) }
+                    List(selection: selection) { rows(of: page).themedRows() }
                         .listStyle(.insetGrouped)
+                        .themedList()
+                        // On iPad the search stays at the top of the sidebar, the list scrolling under it
+                        .safeAreaInset(edge: .top) {
+                            if let query = page.search, !page.sheet {
+                                SettingsSearchBar(query: query, prompt: page.searchPrompt ?? "", onChange: { model.search(pageId, $0) })
+                                    .padding(.horizontal, Space.s4)
+                                    .padding(.vertical, Space.s2)
+                            }
+                        }
                 } else {
-                    List { rows(of: page) }
+                    List { rows(of: page).themedRows() }
                         .listStyle(.insetGrouped)
+                        .themedList()
+                        // The Home rows page's list is always in edit mode, so its rows show their reorder handles.
+                        .environment(\.editMode, .constant(holds(SettingKey.homerowseditor) || holds(SettingKey.tabseditor) || holds(SettingKey.itemsectionseditor) ? .active : .inactive))
                 }
             } else {
                 // Only before the first state arrives: the shared state has every page from the start.
                 ZStack {
-                    Color(.systemGroupedBackground).ignoresSafeArea()
+                    Brand.bg.ignoresSafeArea()
                     ProgressView().accessibilityLabel(Strings.shared.loadingPage)
                 }
             }
@@ -38,6 +52,7 @@ struct SettingsPageView: View {
             model.start()
             model.pageOpened(pageId)
         }
+        .navigationDestination(isPresented: $openingRow) { SettingsPageView(pageId: .homerow, model: model, onExit: onExit) }
         // A language was picked from the sheet: it closes.
         .onChange(of: model.state?.closePage) { _, page in
             guard let page, page == sheetPage else { return }
@@ -50,16 +65,16 @@ struct SettingsPageView: View {
             }
         }
         // The page the question comes from presents it, so the sheet is never on a view covered by a pushed page: Switch profile from the
-        // Profile page (its action is there, and on iPad the sidebar root has none), the rest (change, remove, set, kids mode off) from Kids and PIN. The PIN to open Settings belongs to the entry view.
+        // Profile page (its action and the Kids mode switch are there; on iPad the sidebar root has none), the rest (change, remove, set) from the PIN page. The PIN to open Settings belongs to the entry view.
         .settingsPinSheet(model) { reason in
             switch pageId {
-            case .profile: return reason == .switchprofile
-            case .kidsandpin: return reason == .changepin || reason == .removepin || reason == .kidsoff || reason == .choosepin
+            case .profile: return reason == .switchprofile || reason == .kidsoff
+            case .kidsandpin: return reason == .changepin || reason == .removepin || reason == .choosepin
             default: return false
             }
         }
         .navigationTitle((page?.title ?? "").titleCased())
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(pageId == .root && selection == nil ? .large : .inline)
         // Only the chevron, no "Back" label. The swipe from the edge still goes back.
         .toolbarRole(.editor)
         // The confirmation belongs to the page that holds Sign out, so pages above it on the stack don't bind the same state.
@@ -80,6 +95,13 @@ struct SettingsPageView: View {
             Text(Strings.shared.signOutConfirmMessage)
         }
         .purgeDownloadsDialog(model, isHeld: holdsPurgeDownloads)
+        .resetAllDialog(model, isHeld: holds(SettingKey.resetall))
+        .modifier(SettingsSearch(page: selection == nil ? model.page(pageId) : nil, onSearch: { model.search(pageId, $0) }))
+    }
+
+    private func holds(_ key: SettingKey) -> Bool {
+        guard let page = model.page(pageId) else { return false }
+        return page.sections.contains { section in section.items.contains { $0.key == key } }
     }
 
     @ViewBuilder
@@ -104,25 +126,77 @@ struct SettingsPageView: View {
         }
     }
 
+    private static let rowListKinds: Set<CustomKind> = [.homerowseditor, .tabseditor, .itemsectionseditor, .rowlookpreview]
+
+    /// Home's rows, the tabs, or a row's preview: sections drawn whole, from what the shared state holds for them.
+    @ViewBuilder
+    private func rowListSection(_ kind: CustomKind, footer: String?) -> some View {
+        if kind == .rowlookpreview {
+            if let entry = model.state?.homeRowLook { Section { RowLookPreview(entry: entry) } }
+        } else {
+            Section {
+                if kind == .tabseditor {
+                    HomeRowsEditor(
+                        rows: model.state?.tabs ?? [],
+                        actions: RowListActions(show: { model.showTab($0, $1) }, move: { model.moveTab($0, $1) }, reorder: { model.reorderTabs($0) })
+                    )
+                } else if kind == .itemsectionseditor {
+                    HomeRowsEditor(
+                        rows: model.state?.itemSections ?? [],
+                        actions: RowListActions(
+                            show: { model.showItemSection($0, $1) },
+                            move: { model.moveItemSection($0, $1) },
+                            reorder: { model.reorderItemSections($0) }
+                        )
+                    )
+                } else {
+                    HomeRowsEditor(rows: model.state?.homeRows ?? [], actions: homeRowActions)
+                }
+            } footer: {
+                if let footer { Text(footer) }
+            }
+        }
+    }
+
+    private var homeRowActions: RowListActions {
+        RowListActions(
+            show: { model.showHomeRow($0, $1) },
+            move: { model.moveHomeRow($0, $1) },
+            reorder: { model.reorderHomeRows($0) },
+            rename: { model.renameHomeRow($0, $1) },
+            open: { id in
+                model.openHomeRow(id)
+                openingRow = true
+            }
+        )
+    }
+
     @ViewBuilder
     private func sectionView(_ section: SettingsSection, in page: SettingsPage) -> some View {
         let items = model.items(of: section)
-        if !items.isEmpty {
+        if let custom = items.first as? CustomItem, items.count == 1, Self.rowListKinds.contains(custom.kind) {
+            rowListSection(custom.kind, footer: section.footer)
+        } else if let themes = items.first as? ChoiceItem, items.count == 1, themes.themePreviews {
             Section {
-                // Keyed by page and setting (and flag, for developer switches), so a setting that ever sits on two pages stays distinct.
-                ForEach(items, id: \.rowID) { item in
-                    SettingsItemRow(item: item, page: page, model: model, selection: selection, onAction: perform) { id in
+                ThemePickerGrid(item: themes) { model.choose(themes.key, $0) }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            } footer: {
+                if let footer = section.footer { Text(footer) }
+            }
+        } else if !items.isEmpty {
+            Section {
+                // Keyed by the row's own id, so rows that share a setting (one switch per speed) stay distinct.
+                ForEach(items.map { (id: model.rowId($0), item: $0) }, id: \.id) { entry in
+                    SettingsItemRow(item: entry.item, page: page, model: model, selection: selection, onAction: perform) { id in
                         // The list starts whole each time it opens.
                         model.pageOpened(id)
                         sheetPage = id
                     }
                 }
-            } header: {
-                if let title = section.title { Text(title.titleCased()) }
             } footer: {
                 if let footer = section.footer { Text(footer) }
             }
-            .textCase(nil)
         }
     }
 
@@ -134,6 +208,24 @@ struct SettingsPageView: View {
 
 extension View {
     /// "Delete downloaded files" asks first. Like Sign out's confirmation it belongs to the page that holds the row.
+    /// "Reset all settings" asks first, from the page that holds its row.
+    func resetAllDialog(_ model: SettingsObservable, isHeld: Bool) -> some View {
+        confirmationDialog(
+            Strings.shared.resetAllConfirmTitle,
+            isPresented: Binding(
+                get: { isHeld && model.state?.confirmResetAll == true },
+                set: { if !$0 { model.dismissResetAll() } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(Strings.shared.resetAllConfirmAction.titleCased(), role: .destructive) {
+                model.confirmResetAll()
+            }
+        } message: {
+            Text(Strings.shared.resetAllConfirmMessage)
+        }
+    }
+
     func purgeDownloadsDialog(_ model: SettingsObservable, isHeld: Bool) -> some View {
         confirmationDialog(
             Strings.shared.purgeDownloadsConfirmTitle,
@@ -200,6 +292,36 @@ private struct SettingsPickerSheet: View {
     }
 }
 
-private extension SettingItem {
-    var rowID: String { settingRowID(keyName: key.name, devFlagId: (self as? ToggleItem)?.devFlagId) }
+/// The search field of a page that has one and is not a picker sheet (the root): it searches every page. On iPhone it floats over the
+/// bottom of the page, the list blurred under it; the iPad sidebar pins it to its top instead.
+private struct SettingsSearch: ViewModifier {
+    let page: SettingsPage?
+    let onSearch: (String) -> Void
+
+    func body(content: Content) -> some View {
+        if let page, let query = page.search, !page.sheet {
+            content.safeAreaInset(edge: .bottom) {
+                SettingsSearchBar(query: query, prompt: page.searchPrompt ?? "", onChange: onSearch)
+                    .padding(.horizontal, Space.s4)
+                    .padding(.bottom, Space.s2)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// Keeps what is typed itself and reports each change, so a slow round trip through the shared state never resets the field under
+/// the cursor.
+struct SettingsSearchBar: View {
+    let query: String
+    let prompt: String
+    let onChange: (String) -> Void
+    @State private var text = ""
+
+    var body: some View {
+        GlassSearchField(text: $text, prompt: prompt)
+            .onAppear { text = query }
+            .onChange(of: text) { _, typed in onChange(typed) }
+    }
 }

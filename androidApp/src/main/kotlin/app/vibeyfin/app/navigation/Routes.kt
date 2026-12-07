@@ -1,6 +1,10 @@
 package app.vibeyfin.app.navigation
 
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import app.vibeyfin.domain.HomeFilter
+import app.vibeyfin.ui.home.SeeAll
+import app.vibeyfin.ui.item.ShownRatings
 import kotlinx.serialization.Serializable
 
 /** Type-safe navigation destinations. One `@Serializable` object or class per screen. */
@@ -68,7 +72,7 @@ data class Person(val personId: String)
 
 /** What is inside a library, folder, series or season. [title] is shown at the top while it loads. */
 @Serializable
-data class Children(val parentId: String, val title: String, val collection: Boolean = false, val imageUrl: String? = null)
+data class Children(val parentId: String, val title: String, val collection: Boolean = false, val imageUrl: String? = null, val gridScale: Float = 1f)
 
 @Serializable
 data class Item(val itemId: String)
@@ -82,7 +86,7 @@ data class Player(val itemId: String, val startOver: Boolean = false)
  * [id] and [name] are the genre's own.
  */
 @Serializable
-data class FilteredList(val kind: String, val id: String? = null, val name: String? = null)
+data class FilteredList(val kind: String, val id: String? = null, val name: String? = null, val gridScale: Float = 1f)
 
 internal fun HomeFilter.toRoute(): FilteredList = when (this) {
     HomeFilter.Shows -> FilteredList("shows")
@@ -117,3 +121,15 @@ data object MyRequests
 /** The same page opened from Settings › Seerr, which sits outside the tabs. */
 @Serializable
 data object SettingsMyRequests
+
+// A Home row's See all: the library's page, My List or the genre's page, its grid as the row's look says
+internal fun SeeAll.toRoute(gridScale: Float): Any = when (this) {
+    is SeeAll.Library -> Children(library.id, library.title, imageUrl = library.backdropUrl ?: library.posterUrl, gridScale = gridScale)
+    is SeeAll.Genre -> filter.toRoute().copy(gridScale = gridScale)
+    SeeAll.MyList -> HomeFilter.MyList.toRoute().copy(gridScale = gridScale)
+}
+
+/** A list page draws its titles as rows instead of a grid of posters, as the profile chose in Settings › Library and search. */
+val LocalListView: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+
+val LocalListRatings: ProvidableCompositionLocal<ShownRatings> = compositionLocalOf { ShownRatings() }

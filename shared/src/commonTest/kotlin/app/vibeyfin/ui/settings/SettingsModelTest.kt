@@ -44,7 +44,7 @@ class SettingsModelTest {
         assertEquals("480p · 1.5 Mbps", Strings.qualityLabel(1_500_000))
         assertEquals("10 s · 10 s · Still watching after 3", Strings.skippingSummary(10, 10, 3))
         val titles = listOf(
-            Strings.settingsRootTitle, Strings.settingsProfileCardHelp, Strings.settingsGroupHome, Strings.settingsGroupKids,
+            Strings.settingsRootTitle, Strings.settingsGroupHome, Strings.settingsGroupKids,
             Strings.settingsGroupDevice, Strings.settingsGroupAdvanced, Strings.settingsKidsFooter, Strings.settingsDeviceHelp,
             Strings.settingsAbout, Strings.playbackSection, Strings.profilePageTitle, Strings.profileAccountGroup,
             Strings.switchProfileHelp, Strings.profileServerGroup, Strings.profileServerName, Strings.profileServerAddress,
@@ -84,7 +84,7 @@ class SettingsModelTest {
 
     @Test
     fun `where the style cannot apply the subtitle controls show disabled with a note`() {
-        val page = audioSubtitlesPage(SettingsValues(hasProfile = true, subtitleStyleApplies = false)).visibleOnly()
+        val page = subtitleStylePage(SettingsValues(hasProfile = true, subtitleStyleApplies = false)).visibleOnly()
         val items = page.sections.flatMap { it.items }
         assertEquals(styleKeys, items.filter { it.key in styleKeys }.map { it.key }.toSet())
         assertTrue(items.filter { it.key in styleKeys }.none { it.enabled })
@@ -94,7 +94,7 @@ class SettingsModelTest {
 
     @Test
     fun `where the style applies none of its rows is disabled and there is no note`() {
-        val page = audioSubtitlesPage(SettingsValues(hasProfile = true, captionsFollowSystem = false)).visibleOnly()
+        val page = subtitleStylePage(SettingsValues(hasProfile = true, captionsFollowSystem = false)).visibleOnly()
         assertTrue(page.sections.flatMap { it.items }.filter { it.key in styleKeys || it.key == SettingKey.SubtitlePreview }.all { it.enabled })
         assertTrue(page.sections.none { it.footer == Strings.subtitleStyleIosNote })
     }

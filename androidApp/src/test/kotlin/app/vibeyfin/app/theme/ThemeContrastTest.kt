@@ -10,7 +10,7 @@ import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** Fails when a theme, on either platform, has a text or border colour too faint on the grounds it is drawn on. */
+/** Fails when a theme or its high-contrast variant, on either platform, has a text or border colour too faint on the grounds it is drawn on. */
 class ThemeContrastTest {
     private class Rgba(val red: Double, val green: Double, val blue: Double, val alpha: Double)
 
@@ -82,22 +82,38 @@ class ThemeContrastTest {
         return base.mapValues { (role, value) -> (overrides[role]?.jsonObject ?: value).getValue(platform).jsonPrimitive.content }
     }
 
+    private fun mixWhiteTowards(ground: String, share: Double): String {
+        val color = parse(ground)
+        val channels = listOf(color.red, color.green, color.blue).map { channel -> Math.round(255 * (1 - share) + channel * 255 * share).toInt() }
+
+        return "#%02x%02x%02x".format(channels[0], channels[1], channels[2])
+    }
+
+    private fun highContrastValues(values: Map<String, String>): Map<String, String> {
+        val rule = tokens.getValue("highContrast").jsonObject
+        val shares = rule.getValue("mixTowardsSurface3").jsonObject.mapValues { it.value.jsonPrimitive.content.toDouble() }
+        val lineFrom = rule.getValue("lineFrom").jsonPrimitive.content
+
+        return values + shares.mapValues { (_, share) -> mixWhiteTowards(values.getValue("surface-3"), share) } + ("line" to values.getValue(lineFrom))
+    }
+
+    private fun failuresOf(name: String, values: Map<String, String>): List<String> = pairs.mapNotNull { pair ->
+        val actual = ratio(parse(values.getValue(pair.foreground)), parse(values.getValue(pair.ground)))
+
+        if (actual < pair.minimum) "$name: ${pair.foreground} on ${pair.ground} is ${"%.2f".format(actual)}:1, needs ${pair.minimum}:1" else null
+    }
+
     @Test
     fun everyThemeIsReadableOnEveryPlatform() {
         val failures = mutableListOf<String>()
 
         tokens.getValue("themes").jsonArray.map { it.jsonObject }.forEach { theme ->
             platforms.forEach { platform ->
-                val values = roleValues(theme, platform)
+                val standard = roleValues(theme, platform)
+                val id = theme.getValue("id").jsonPrimitive.content
 
-                pairs.forEach { pair ->
-                    val ground = parse(values.getValue(pair.ground))
-                    val actual = ratio(parse(values.getValue(pair.foreground)), ground)
-
-                    if (actual < pair.minimum) {
-                        failures += "${theme.getValue("id").jsonPrimitive.content} / $platform: ${pair.foreground} on ${pair.ground} is ${"%.2f".format(actual)}:1, needs ${pair.minimum}:1"
-                    }
-                }
+                failures += failuresOf("$id / $platform", standard)
+                failures += failuresOf("$id (high contrast) / $platform", highContrastValues(standard))
             }
         }
 

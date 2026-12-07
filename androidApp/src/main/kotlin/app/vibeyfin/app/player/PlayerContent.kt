@@ -77,9 +77,10 @@ internal fun PlayerContent(
             onBoundsChanged(Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt()))
         },
     ) {
-        PlayerVideoSurface(hdrVideo, player, hidden = turn.pictureHidden, subtitleStyle)
+        PlayerVideoSurface(hdrVideo, player, hidden = turn.pictureHidden, subtitleStyle, state.videoFit)
         PlayerTapLayer(
             seeking = state.skipRun != null,
+            doubleTapSeek = state.doubleTapSeek,
             swipe = Modifier.swipeForLevels(swipe, enabled = state.swipeGestures && overlaysShown) {
                 viewModel.onUserInteraction()
                 chrome.touched()
@@ -220,6 +221,8 @@ private fun ControlsLayer(
                 touched()
                 chrome.scrubbing = it
             },
+            seekButtons = state.seekButtons,
+            showTotalTime = state.showTotalTime,
             skipBackSeconds = state.skipBackSeconds,
             skipForwardSeconds = state.skipForwardSeconds,
             onSkipBack = {

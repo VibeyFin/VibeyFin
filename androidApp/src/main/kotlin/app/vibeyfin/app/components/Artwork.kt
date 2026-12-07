@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,21 +30,28 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.vibeyfin.R
 import app.vibeyfin.app.navigation.LocalTileLongPress
 import app.vibeyfin.app.navigation.SharedPick
 import app.vibeyfin.app.navigation.sharedPoster
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.animationsEnabled
+import app.vibeyfin.domain.RowArtwork
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.ui.common.BlurHash
 import app.vibeyfin.ui.common.Strings
+import app.vibeyfin.ui.home.CardMarks
+import app.vibeyfin.ui.home.CardPicture
+import app.vibeyfin.ui.home.cardPicture
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -155,7 +163,15 @@ fun WatchedBadge(modifier: Modifier = Modifier) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ArtworkTile(item: MediaItem, onClick: () -> Unit, modifier: Modifier = Modifier, captionLines: Int = 0) {
+fun ArtworkTile(
+    item: MediaItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    captionLines: Int = 0,
+    picture: CardPicture = item.cardPicture(RowArtwork.Poster),
+    // What a Home row's look shows on the card; null is the poster's own marks (watched) and its caption
+    marks: CardMarks? = null,
+) {
     val longPress = LocalTileLongPress.current
     val skeleton: Boolean = LocalSkeleton.current
 
@@ -184,17 +200,18 @@ fun ArtworkTile(item: MediaItem, onClick: () -> Unit, modifier: Modifier = Modif
     ) {
         Box((if (skeleton) Modifier else Modifier.sharedPoster(item.id, source = true)).clip(RoundedCornerShape(VibeyFinTokens.Radius.artwork))) {
             Artwork(
-                url = item.posterUrl,
+                url = picture.url,
                 title = item.title,
-                aspectRatio = item.posterAspectRatio,
-                blurHash = item.posterBlurHash,
+                aspectRatio = picture.aspectRatio,
+                blurHash = picture.blurHash,
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            if (item.played) WatchedBadge(Modifier.align(Alignment.TopEnd).padding(VibeyFinTokens.Space.s2))
+            if (marks?.watched ?: item.played) WatchedBadge(Modifier.align(Alignment.TopEnd).padding(VibeyFinTokens.Space.s2))
+            if (marks != null) CardMarksOverlay(marks)
         }
 
-        if (!item.nameIsOnPoster || captionLines > 0) {
+        if (marks?.showsTitle != false && (!item.nameIsOnPoster || captionLines > 0)) {
             Text(
                 // A tile whose picture already says its name keeps the same empty space, so the row stays one height
                 text = if (item.nameIsOnPoster) "" else item.title,
@@ -206,4 +223,41 @@ fun ArtworkTile(item: MediaItem, onClick: () -> Unit, modifier: Modifier = Modif
             )
         }
     }
+}
+
+// The downloaded mark, the rating and the progress bar a Home row's look adds to its cards
+@Composable
+private fun BoxScope.CardMarksOverlay(marks: CardMarks) {
+    if (marks.downloaded) DownloadedBadge(Modifier.align(Alignment.TopStart).padding(VibeyFinTokens.Space.s2))
+    marks.rating?.let { RatingChip(it, Modifier.align(Alignment.BottomStart).padding(VibeyFinTokens.Space.s2)) }
+    marks.progress?.let { PlaybackProgressBar(it, Modifier.align(Alignment.BottomStart)) }
+}
+
+/** The mark on a card whose title is downloaded, on the scrim so it reads over any picture. */
+@Composable
+fun DownloadedBadge(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.size(24.dp).clip(CircleShape).background(VibeyFinTokens.Colors.scrim),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.ic_download_done),
+            contentDescription = Strings.homeRowDownloaded,
+            tint = VibeyFinTokens.Colors.ink,
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun RatingChip(rating: String, modifier: Modifier) {
+    Text(
+        text = rating,
+        style = MaterialTheme.typography.labelSmall,
+        color = VibeyFinTokens.Colors.ink,
+        modifier = modifier
+            .clip(RoundedCornerShape(VibeyFinTokens.Radius.artwork))
+            .background(VibeyFinTokens.Colors.scrim)
+            .padding(horizontal = VibeyFinTokens.Space.s2, vertical = 2.dp),
+    )
 }

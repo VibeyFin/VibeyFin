@@ -35,6 +35,7 @@ import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.domain.model.Person
 import app.vibeyfin.domain.model.SearchKind
 import app.vibeyfin.domain.model.SearchResult
+import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -320,6 +321,7 @@ internal fun BaseItemDto.toMediaItem(baseUrl: String): MediaItem {
         overview = overview?.takeIf { it.isNotBlank() },
         rating = communityRating,
         ageRating = officialRating?.takeIf { it.isNotBlank() },
+        criticRating = criticRating?.roundToInt(),
         premiereDate = premiereDate?.take(10)?.takeIf { it.length == 10 },
         seriesName = seriesName,
         seasonNumber = parentIndexNumber,

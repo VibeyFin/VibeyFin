@@ -17,7 +17,7 @@ struct PrimaryButton<Label: View>: View {
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .tint(Brand.action)
-        .foregroundStyle(isEnabled ? Brand.onAction : Color.secondary)
+        .foregroundStyle(isEnabled ? Brand.onAction : Brand.inkMuted)
     }
 }
 
@@ -77,7 +77,7 @@ struct SecondaryButton: View {
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Color(.systemGray))
+        .tint(Brand.lineStrong)
         .foregroundStyle(.primary)
     }
 }
@@ -96,7 +96,7 @@ struct IconSecondaryButton: View {
         .buttonStyle(.bordered)
         .circleBorderShape()
         .controlSize(.large)
-        .tint(Color(.systemGray))
+        .tint(Brand.lineStrong)
         .foregroundStyle(.primary)
         .accessibilityLabel(label)
     }
@@ -139,7 +139,7 @@ struct Card<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .fill(Color(.secondarySystemBackground))
+                    .fill(Brand.surface1)
             )
     }
 }
@@ -150,7 +150,7 @@ struct FieldGroup<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) { content() }
-            .background(RoundedRectangle(cornerRadius: Radius.card / 1.5, style: .continuous).fill(Color(.tertiarySystemBackground)))
+            .background(RoundedRectangle(cornerRadius: Radius.card / 1.5, style: .continuous).fill(Brand.surface2))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.card / 1.5, style: .continuous)
                     .stroke(isError ? Color(.systemRed) : Color.clear, lineWidth: 1)
@@ -297,7 +297,7 @@ struct SheetScaffold<Leading: View, Content: View>: View {
 
     var body: some View {
         ZStack {
-            Color(.secondarySystemBackground).ignoresSafeArea()
+            Brand.surface1.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s4) {
                     HStack(spacing: Space.s3) {
@@ -442,8 +442,8 @@ extension View {
 }
 
 /// The press feedback for buttons that have no system look of their own (cards, tiles, rows, the glassless
-/// player buttons): the label shrinks a little under the finger and springs back. The system's bordered and
-/// glass styles keep their own highlight. Nothing moves when the system asks for Reduce Motion.
+/// player buttons): a soft highlight over the label while the finger is down, and the pointer's highlight on iPad.
+/// Nothing changes size. The system's bordered and glass styles keep their own highlight.
 struct PressableButtonStyle: ButtonStyle {
     /// Called once the finger has stayed down for a moment, not for a tap or a scroll.
     var onHold: (() -> Void)?
@@ -455,12 +455,16 @@ struct PressableButtonStyle: ButtonStyle {
     private struct PressableLabel: View {
         let configuration: ButtonStyleConfiguration
         let onHold: (() -> Void)?
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
         var body: some View {
             configuration.label
-                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
-                .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous)
+                        .fill(Brand.overlayWeak)
+                        .opacity(configuration.isPressed ? 1 : 0)
+                        .allowsHitTesting(false)
+                }
+                .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+                .hoverEffect(.highlight)
                 .task(id: configuration.isPressed) {
                     guard configuration.isPressed, let onHold else { return }
                     try? await Task.sleep(nanoseconds: 150_000_000)

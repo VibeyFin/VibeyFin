@@ -10,6 +10,12 @@ struct MediaRowView: View {
     let onRetry: () -> Void
     /// Posters are 112 on a phone and larger on a tablet.
     var tileWidth: CGFloat = 112
+    /// The profile's finished downloads, for the downloaded mark when the row's look shows it.
+    var downloadedIds: Set<String> = []
+    /// The tile the loading row is drawn from: tall for posters, wide for clips such as special features.
+    var placeholder: MediaItem = Placeholders.shared.posterTile
+
+    private var cardWidth: CGFloat { tileWidth * CGFloat(row.look.widthScale) }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -39,12 +45,19 @@ struct MediaRowView: View {
             // The grey posters give way to the real ones with a short fade.
             Group {
                 if row.loading {
-                    SkeletonRow(tileWidth: tileWidth, tile: { PosterSkeletonTile() })
+                    SkeletonRow(tileWidth: cardWidth) {
+                        ArtworkTile(
+                            item: placeholder,
+                            captionLines: row.look.titles ? 2 : 0,
+                            picture: placeholder.placeholderPicture(artwork: row.look.artwork),
+                            marks: row.look.marks(item: placeholder, downloadedIds: [])
+                        )
+                    }
                 } else if let message = row.message {
                     LoadErrorView(message: message, onRetry: onRetry)
                         .screenMargin()
                 } else {
-                    tiles(row.items, width: tileWidth)
+                    tiles(row.items, width: cardWidth)
                 }
             }
             .transition(.opacity)
@@ -56,7 +69,15 @@ struct MediaRowView: View {
         HorizontalRow {
             LazyHStack(alignment: .top, spacing: Space.s3) {
                 ForEach(items, id: \.id) { item in
-                    Button { onOpen(item) } label: { ArtworkTile(item: item, captionLines: 2).frame(width: width) }
+                    Button { onOpen(item) } label: {
+                        ArtworkTile(
+                            item: item,
+                            captionLines: row.look.titles ? 2 : 0,
+                            picture: item.cardPicture(artwork: row.look.artwork),
+                            marks: row.look.marks(item: item, downloadedIds: downloadedIds)
+                        )
+                        .frame(width: width)
+                    }
                         .tileButton(item)
                 }
             }

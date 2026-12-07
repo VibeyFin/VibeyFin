@@ -250,6 +250,10 @@ final class AetherPlaybackEngine: PlaybackEngine {
         playAfterRestore = false
     }
 
+    func setVideoGravity(_ gravity: AVLayerVideoGravity) {
+        engine.videoGravity = gravity
+    }
+
     func setSpeed(_ speed: Float, applyNow: Bool) {
         rate = speed
         engine.setRate(speed)

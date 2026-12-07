@@ -77,7 +77,7 @@ struct PinnedItemBackdrop: View {
                     Artwork(url: url, title: title, aspectRatio: max(proxy.size.width, 1) / max(height, 1), blurHash: blurHash)
                 } else {
                     // Nothing to show behind the title: a plain tile.
-                    Color(.tertiarySystemBackground)
+                    Brand.surface2
                 }
                 LinearGradient(
                     stops: [
@@ -86,13 +86,13 @@ struct PinnedItemBackdrop: View {
                         .init(color: .clear, location: 0.40),
                         .init(color: Brand.scrim, location: 0.60),
                         .init(color: Brand.scrimStrong, location: 0.82),
-                        .init(color: Color(.systemBackground), location: 1),
+                        .init(color: Brand.bg, location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
                 // The darkening: from the picture as it is to nearly the page's own colour.
-                Color(.systemBackground).opacity(ScrollDarkening.opacity(progress: progress))
+                Brand.bg.opacity(ScrollDarkening.opacity(progress: progress))
             }
             .frame(width: proxy.size.width, height: height)
             .clipped()
@@ -134,7 +134,7 @@ struct WideItemBackdrop: View {
                         blurHash: blurHash
                     )
                 } else {
-                    Color(.tertiarySystemBackground)
+                    Brand.surface2
                 }
                 LinearGradient(
                     stops: [.init(color: Brand.scrimStrong, location: 0), .init(color: Brand.scrim, location: 0.3), .init(color: .clear, location: 0.65)],
@@ -147,7 +147,7 @@ struct WideItemBackdrop: View {
                     endPoint: .bottom
                 )
                 // The darkening: from the picture as it is to nearly the page's own colour, as the page scrolls up over it.
-                Color(.systemBackground).opacity(ScrollDarkening.opacity(progress: progress))
+                Brand.bg.opacity(ScrollDarkening.opacity(progress: progress))
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()

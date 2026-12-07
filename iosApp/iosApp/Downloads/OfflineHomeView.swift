@@ -32,7 +32,7 @@ struct OfflineHomeView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 0) {
                 // The profile's options offline are Settings only, to switch Offline mode off.
                 TabHeader(title: Strings.shared.home)

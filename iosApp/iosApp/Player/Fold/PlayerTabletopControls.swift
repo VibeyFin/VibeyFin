@@ -8,6 +8,7 @@ struct PlayerTabletopControls<Progress: View>: View {
     let subtitle: String?
     let badge: String?
     let isPlaying: Bool
+    let showsSkips: Bool
     let skipBackSeconds: Int
     let skipForwardSeconds: Int
     let speeds: [Float]
@@ -97,27 +98,31 @@ struct PlayerTabletopControls<Progress: View>: View {
         GeometryReader { proxy in
             let widths: (side: CGFloat, play: CGFloat) = TabletopMetrics.transportWidths(available: proxy.size.width, gap: Space.s3)
             HStack(spacing: Space.s3) {
-                transportTile(
-                    symbol: PlayerTransport.symbol("gobackward", seconds: skipBackSeconds),
-                    label: Strings.shared.skipBackLabel(seconds: Int32(skipBackSeconds)),
-                    width: widths.side,
-                    primary: false,
-                    action: onSkipBack
-                )
+                if showsSkips {
+                    transportTile(
+                        symbol: PlayerTransport.symbol("gobackward", seconds: skipBackSeconds),
+                        label: Strings.shared.skipBackLabel(seconds: Int32(skipBackSeconds)),
+                        width: widths.side,
+                        primary: false,
+                        action: onSkipBack
+                    )
+                }
                 transportTile(
                     symbol: isPlaying ? "pause.fill" : "play.fill",
                     label: isPlaying ? Strings.shared.pause : Strings.shared.play,
-                    width: widths.play,
+                    width: showsSkips ? widths.play : proxy.size.width,
                     primary: true,
                     action: onTogglePlay
                 )
-                transportTile(
-                    symbol: PlayerTransport.symbol("goforward", seconds: skipForwardSeconds),
-                    label: Strings.shared.skipForwardLabel(seconds: Int32(skipForwardSeconds)),
-                    width: widths.side,
-                    primary: false,
-                    action: onSkipForward
-                )
+                if showsSkips {
+                    transportTile(
+                        symbol: PlayerTransport.symbol("goforward", seconds: skipForwardSeconds),
+                        label: Strings.shared.skipForwardLabel(seconds: Int32(skipForwardSeconds)),
+                        width: widths.side,
+                        primary: false,
+                        action: onSkipForward
+                    )
+                }
             }
         }
         .frame(height: TabletopMetrics.transportHeight)

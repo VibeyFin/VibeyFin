@@ -1,8 +1,15 @@
 package app.vibeyfin.ui.home
 
 import app.vibeyfin.domain.HomeFilter
+import app.vibeyfin.domain.HomeLayout
+import app.vibeyfin.domain.HomeRowSetting
+import app.vibeyfin.domain.ProfileSettingDefinitions
+import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.RowArtwork
+import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
+import app.vibeyfin.testing.ConnectionRefused
 import app.vibeyfin.testing.FakeServer
 import app.vibeyfin.testing.Reply
 import app.vibeyfin.testing.TestApp
@@ -29,6 +36,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 
 /** Home's rows between Continue watching and My media: Recently added per library, then a few genres. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,7 +56,7 @@ class HomeRowsViewModelTest {
         app.close()
     }
 
-    private fun viewModel() = viewModels.track(HomeViewModel(app.connection, app.library, app.watch, app.watchChanges, app.clock, app.profileSettings, app.searchHistory, app.pins, app.auth, app.downloadRepository))
+    private fun viewModel() = viewModels.track(HomeViewModel(app.connection, app.library, app.watch, app.watchChanges, app.clock, app.profileSettings, app.searchHistory, app.pins, app.auth, app.downloadRepository, app.offline))
 
     private val libraries = listOf(
         itemJson("lib-m", "Movies", type = "CollectionFolder", isFolder = true, collectionType = "movies"),
@@ -122,7 +130,7 @@ class HomeRowsViewModelTest {
 
         val rows = viewModel().rowsLoaded(7)
 
-        assertTrue(rows.none { it.id == "my-list" })
+        assertTrue(rows.none { it.id == HomeLayout.MY_LIST })
     }
 
     @Test
@@ -136,7 +144,7 @@ class HomeRowsViewModelTest {
         }
         app.watchChanges.changed()
 
-        val rows = viewModel.uiState.first { state -> state.rows.any { it.id == "my-list" && it.items.isNotEmpty() } }.rows
+        val rows = viewModel.uiState.first { state -> state.rows.any { it.id == HomeLayout.MY_LIST && it.items.isNotEmpty() } }.rows
         assertEquals("My List", rows.first().title)
     }
 
@@ -148,6 +156,179 @@ class HomeRowsViewModelTest {
         val rows = viewModel().rowsLoaded(5)
 
         assertEquals(listOf("Drama", "Thriller", "Action"), rows.filter { it.id.startsWith("genre:") }.map { it.title })
+    }
+
+    private fun List<HomeBlock>.keys(): List<String> = map { block ->
+        when (block) {
+            is HomeBlock.Row -> block.row.id
+            else -> block.key
+        }
+    }
+
+    @Test
+    fun theLayoutIsTodaysOrderUntilTheProfileArrangesIt() = runTest {
+        server()
+
+        val state = viewModel().uiState.first { it.rows.size == 7 && it.rows.none { row -> row.loading } }
+
+        assertEquals(
+            listOf(HomeLayout.CONTINUE, HomeLayout.REQUESTS, "latest:lib-m", "latest:lib-s", *HomeLayout.DISCOVER_ROWS.toTypedArray(), "genre:g-drama", "genre:g-thriller", "genre:g-action", "genre:g-comedy", "genre:g-scifi"),
+            state.layout.keys(),
+        )
+    }
+
+    @Test
+    fun theProfilesOrderHiddenRowsAndNamesShapeTheLayout() = runTest {
+        server(myList = Reply.json(itemsJson(itemJson("fav", "Fav"))))
+        app.profileSettings.setHomeGenreRows(3)
+        app.profileSettings.setHomeRowLayout(
+            listOf(
+                HomeRowSetting(HomeLayout.GENRES),
+                HomeRowSetting(HomeLayout.MY_LIST, name = "Keepers"),
+                HomeRowSetting(HomeLayout.CONTINUE, hidden = true),
+                HomeRowSetting("latest:lib-s", hidden = true),
+            ),
+        )
+
+        val state = viewModel().uiState.first { it.layout.any { block -> block is HomeBlock.Row && block.row.title == "Keepers" && !block.row.loading } }
+
+        // Recently added in Movies wasn't arranged, so it sits after My List, the row before it by default.
+        assertEquals(
+            listOf("genre:g-drama", "genre:g-thriller", "genre:g-action", HomeLayout.MY_LIST, "latest:lib-m", HomeLayout.REQUESTS, *HomeLayout.DISCOVER_ROWS.toTypedArray()),
+            state.layout.keys(),
+        )
+    }
+
+    @Test
+    fun eachRowAsksForAsManyTitlesAsItsLookHoldsAndCarriesItsLook() = runTest {
+        server()
+        val look = RowLook(count = 50, artwork = RowArtwork.Thumb)
+        app.profileSettings.setHomeRowLayout(listOf(HomeRowSetting("latest:lib-m", look = look), HomeRowSetting(HomeLayout.GENRES, look = RowLook(count = 10))))
+
+        val state = viewModel().uiState.first { it.rows.size == 7 && it.rows.none { row -> row.loading } }
+
+        assertEquals("50", app.jellyfin.requestsTo("GET", "/Items/Latest").single { it.query["parentId"] == "lib-m" }.query["limit"])
+        assertEquals("20", app.jellyfin.requestsTo("GET", "/Items/Latest").single { it.query["parentId"] == "lib-s" }.query["limit"])
+        assertEquals(look, state.layout.filterIsInstance<HomeBlock.Row>().single { it.row.id == "latest:lib-m" }.row.look)
+        assertEquals(setOf(RowLook(count = 10)), state.layout.filterIsInstance<HomeBlock.Row>().filter { it.row.seeAll is SeeAll.Genre }.map { it.row.look }.toSet())
+    }
+
+    @Test
+    fun homeSaysSoWhenTheProfileHidEveryRow() = runTest {
+        server()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.layout.isNotEmpty() }
+        assertFalse(viewModel.uiState.value.rowsHidden)
+
+        app.profileSettings.setHomeRowLayout(
+            HomeLayout.defaultOrder(listOf("latest:lib-m", "latest:lib-s")).map { HomeRowSetting(it, hidden = it !in HomeLayout.SEERR_ROWS) },
+        )
+
+        // Without Seerr its rows aren't in the editor, so they don't count.
+        assertTrue(viewModel.uiState.first { it.rowsHidden }.layout.none { it is HomeBlock.Row })
+    }
+
+    @Test
+    fun aRenamedContinueRowCarriesItsName() = runTest {
+        server()
+        app.profileSettings.setHomeRowLayout(listOf(HomeRowSetting(HomeLayout.CONTINUE, name = "Pick up")))
+
+        val state = viewModel().uiState.first { it.layout.isNotEmpty() }
+
+        assertEquals("Pick up", (state.layout.first() as HomeBlock.ContinueWatching).title)
+    }
+
+    @Test
+    fun comingBackOnlineKeepsTryingUntilTheServerAnswers() = runTest {
+        val server = server()
+        val viewModel = retrying(List(4) { Duration.ZERO })
+        viewModel.rowsLoaded(7)
+        app.offline.setManual(true)
+        var calls = 0
+        server.on("GET", "/UserItems/Resume") {
+            if (++calls <= 2) throw ConnectionRefused() else Reply.json(itemsJson(itemJson("r1", "Resumed", positionTicks = 600_000_000, runtimeTicks = 6_000_000_000)))
+        }
+
+        app.offline.setManual(false)
+
+        assertEquals(listOf("Resumed"), viewModel.uiState.first { it.continueRow.cards.isNotEmpty() }.continueRow.cards.map { it.title })
+        assertEquals(3, calls)
+    }
+
+    private fun retrying(waits: List<Duration>): HomeViewModel = viewModels.track(
+        HomeViewModel(
+            app.connection, app.library, app.watch, app.watchChanges, app.clock, app.profileSettings, app.searchHistory, app.pins, app.auth,
+            app.downloadRepository, app.offline, backOnlineWaits = waits,
+        ),
+    )
+
+    @Test
+    fun comingBackOnlineTriesOnceMoreAfterTheLastWait() = runTest {
+        val server = server()
+        val viewModel = retrying(listOf(Duration.ZERO))
+        viewModel.rowsLoaded(7)
+        app.offline.setManual(true)
+        var resumeReads = 0
+        var nextUpReads = 0
+        server.on("GET", "/UserItems/Resume") {
+            if (++resumeReads == 1) Reply.status(HttpStatusCode.BadRequest) else Reply.json(itemsJson(itemJson("r1", "Resumed", positionTicks = 600_000_000, runtimeTicks = 6_000_000_000)))
+        }
+        server.on("GET", "/Shows/NextUp") { if (++nextUpReads == 1) Reply.status(HttpStatusCode.BadRequest) else Reply.json(itemsJson()) }
+
+        app.offline.setManual(false)
+
+        viewModel.uiState.first { state -> state.continueRow.cards.any { it.id == "r1" } }
+        assertEquals(2, resumeReads)
+    }
+
+    @Test
+    fun comingBackOnlineKeepsTryingWhileAnyRowFails() = runTest {
+        val server = server()
+        val viewModel = retrying(List(2) { Duration.ZERO })
+        viewModel.rowsLoaded(7)
+        app.offline.setManual(true)
+        var genreReads = 0
+        server.on("GET", "/Genres") { if (++genreReads == 1) Reply.status(HttpStatusCode.BadRequest) else Reply.json(itemsJson()) }
+
+        app.offline.setManual(false)
+
+        viewModel.uiState.first { state -> state.rows.none { it.id.startsWith("genre:") } }
+        assertEquals(2, genreReads)
+    }
+
+    @Test
+    fun comingBackOnlineAsksForTheRowsAgain() = runTest {
+        server()
+        val viewModel = viewModel()
+        viewModel.rowsLoaded(7)
+        app.offline.setManual(true)
+        val before: Int = app.jellyfin.requestsTo("GET", "/Items/Latest").size
+
+        app.offline.setManual(false)
+
+        viewModel.uiState.first { app.jellyfin.requestsTo("GET", "/Items/Latest").size > before }
+        assertTrue(app.jellyfin.requestsTo("GET", "/Items/Latest").size > before)
+    }
+
+    @Test
+    fun theProfileCanChooseItsGenresAndTheirRowsFollowItsOrder() = runTest {
+        server()
+        app.profileSettings.setHomeGenreRows(ProfileSettings.HOME_GENRES_CHOSEN)
+        app.profileSettings.set(ProfileSettingDefinitions.HomeGenreIds, "g-comedy,g-drama,g-gone")
+
+        val rows = viewModel().rowsLoaded(4)
+
+        assertEquals(listOf("Comedy", "Drama"), rows.filter { it.id.startsWith("genre:") }.map { it.title })
+    }
+
+    @Test
+    fun choosingGenresWithNoneChosenShowsNoGenreRows() = runTest {
+        server()
+        app.profileSettings.setHomeGenreRows(ProfileSettings.HOME_GENRES_CHOSEN)
+
+        val rows = viewModel().rowsLoaded(2)
+
+        assertTrue(rows.none { it.id.startsWith("genre:") })
     }
 
     @Test
@@ -257,6 +438,55 @@ class HomeRowsViewModelTest {
             if (genre == null) Reply.json(itemsJson(itemJson("star", "Star", backdropTag = "b", logoTag = "l"))) else Reply.json(itemsJson(itemJson("top-$genre", "Top $genre")))
         },
     )
+
+    private fun heroRequests() = app.jellyfin.requestsTo("GET", "/Items").filter { it.query["fields"] == "Genres" }
+
+    @Test
+    fun aHeroFromMyListAsksOnlyForMyList() = runTest {
+        heroServer()
+        app.profileSettings.set(ProfileSettingDefinitions.HeroSource, ProfileSettings.HERO_FROM_MY_LIST)
+
+        viewModel().rowsLoaded(7)
+
+        assertTrue(heroRequests().isNotEmpty())
+        assertTrue(heroRequests().all { it.query["filters"] == "IsFavorite" })
+    }
+
+    @Test
+    fun aHeroFromRecentlyAddedNeverAsksForMyList() = runTest {
+        heroServer()
+        app.profileSettings.set(ProfileSettingDefinitions.HeroSource, ProfileSettings.HERO_FROM_NEW)
+
+        viewModel().uiState.first { it.heroes.isNotEmpty() }
+
+        assertTrue(heroRequests().none { it.query["filters"] == "IsFavorite" })
+    }
+
+    @Test
+    fun aHeroFromUnwatchedTitlesAsksForUnwatchedOnes() = runTest {
+        heroServer()
+        app.profileSettings.set(ProfileSettingDefinitions.HeroSource, ProfileSettings.HERO_FROM_UNWATCHED)
+
+        viewModel().uiState.first { it.heroes.isNotEmpty() }
+
+        assertTrue(heroRequests().isNotEmpty())
+        assertTrue(heroRequests().all { it.query["filters"].orEmpty().contains("IsUnplayed") })
+    }
+
+    @Test
+    fun theHerosHeightAndPaceFollowTheProfile() = runTest {
+        heroServer()
+        val viewModel = viewModel()
+        val before = viewModel.uiState.first { it.heroes.isNotEmpty() }
+        assertEquals(8_000L, before.heroAdvanceMillis)
+        assertEquals(ProfileSettings.HERO_STANDARD, before.heroHeight)
+
+        app.profileSettings.set(ProfileSettingDefinitions.HeroAdvanceSeconds, 0)
+        app.profileSettings.set(ProfileSettingDefinitions.HeroHeight, ProfileSettings.HERO_TALL)
+
+        val after = viewModel.uiState.first { it.heroAdvanceMillis == 0L && it.heroHeight == ProfileSettings.HERO_TALL }
+        assertEquals(0L, after.heroAdvanceMillis)
+    }
 
     @Test
     fun theHeroCandidatesAreAskedForWithTheirGenres() = runTest {
@@ -509,6 +739,7 @@ class HomeRowsViewModelTest {
     @Test
     fun aNewNumberInSettingsPicksAgainForIt() = runTest {
         threeHeroServer()
+        app.profileSettings.setHomeHeroItems(1)
         val viewModel = viewModel()
         assertEquals(1, viewModel.uiState.first { it.heroes.isNotEmpty() }.heroes.size)
 

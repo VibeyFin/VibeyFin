@@ -156,9 +156,189 @@ abstract class AccountDao {
     @Query("UPDATE account_settings SET subtitleBackground = :value WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun setSubtitleBackground(serverId: String, userId: String, value: Int)
 
+    @Query("SELECT defaultSpeedPercent FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeDefaultSpeedPercent(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET defaultSpeedPercent = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setDefaultSpeedPercent(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT offeredSpeeds FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeOfferedSpeeds(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET offeredSpeeds = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setOfferedSpeeds(serverId: String, userId: String, value: String)
+
+    @Query("SELECT seekControls FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeSeekControls(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET seekControls = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setSeekControls(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT autoPlayNext FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeAutoPlayNext(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET autoPlayNext = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setAutoPlayNext(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT upNextCountdownSeconds FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeUpNextCountdownSeconds(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET upNextCountdownSeconds = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setUpNextCountdownSeconds(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT upNextTiming FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeUpNextTiming(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET upNextTiming = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setUpNextTiming(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT resumeRewindSeconds FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeResumeRewindSeconds(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET resumeRewindSeconds = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setResumeRewindSeconds(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT controlsHideSeconds FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeControlsHideSeconds(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET controlsHideSeconds = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setControlsHideSeconds(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT showTotalTime FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeShowTotalTime(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET showTotalTime = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setShowTotalTime(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT videoFit FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeVideoFit(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET videoFit = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setVideoFit(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT scrubPreviews FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeScrubPreviews(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET scrubPreviews = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setScrubPreviews(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT subtitleOpacity FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeSubtitleOpacity(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET subtitleOpacity = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setSubtitleOpacity(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT subtitleBold FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeSubtitleBold(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET subtitleBold = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setSubtitleBold(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT subtitlePosition FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeSubtitlePosition(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET subtitlePosition = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setSubtitlePosition(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT heroSource FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHeroSource(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET heroSource = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHeroSource(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT heroHeight FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHeroHeight(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET heroHeight = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHeroHeight(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT heroAdvanceSeconds FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHeroAdvanceSeconds(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET heroAdvanceSeconds = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHeroAdvanceSeconds(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT homeGenreIds FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHomeGenreIds(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET homeGenreIds = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHomeGenreIds(serverId: String, userId: String, value: String)
+
+    @Query("SELECT homeRowLayout FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeHomeRowLayout(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET homeRowLayout = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setHomeRowLayout(serverId: String, userId: String, value: String)
+
+    @Query("SELECT tabLayout FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeTabLayout(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET tabLayout = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setTabLayout(serverId: String, userId: String, value: String)
+
+    @Query("SELECT startTab FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeStartTab(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET startTab = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setStartTab(serverId: String, userId: String, value: String)
+
+    @Query("SELECT itemSections FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeItemSections(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET itemSections = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setItemSections(serverId: String, userId: String, value: String)
+
+    @Query("SELECT showCommunityRating FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeShowCommunityRating(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET showCommunityRating = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setShowCommunityRating(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT showCriticRating FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeShowCriticRating(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET showCriticRating = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setShowCriticRating(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT showAgeRating FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeShowAgeRating(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET showAgeRating = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setShowAgeRating(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT libraryView FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeLibraryView(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET libraryView = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setLibraryView(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT libraryGrid FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeLibraryGrid(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET libraryGrid = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setLibraryGrid(serverId: String, userId: String, value: Int)
+
+    @Query("SELECT searchStartFilter FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeSearchStartFilter(serverId: String, userId: String): Flow<String?>
+
+    @Query("UPDATE account_settings SET searchStartFilter = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setSearchStartFilter(serverId: String, userId: String, value: String)
+
+    @Query("SELECT keepSearchHistory FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeKeepSearchHistory(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET keepSearchHistory = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setKeepSearchHistory(serverId: String, userId: String, value: Boolean)
+
+    @Query("SELECT seerrInSearch FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeSeerrInSearch(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET seerrInSearch = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setSeerrInSearch(serverId: String, userId: String, value: Boolean)
+
     @Query(
-        "UPDATE account_settings SET captionsFollowSystem = 1, subtitleSize = 1, subtitleTextColor = 0, subtitleBackground = 1 " +
-            "WHERE serverId = :serverId AND userId = :userId",
+        "UPDATE account_settings SET captionsFollowSystem = 1, subtitleSize = 1, subtitleTextColor = 0, subtitleBackground = 1, " +
+            "subtitleOpacity = 100, subtitleBold = 0, subtitlePosition = 0 WHERE serverId = :serverId AND userId = :userId",
     )
     abstract suspend fun resetSubtitleStyle(serverId: String, userId: String)
 
@@ -211,12 +391,18 @@ abstract class AccountDao {
     )
     abstract suspend fun getNotifiableProfiles(): List<NotifiableProfile>
 
-    /** How many profiles [getNotifiableProfiles] lists, as it changes: zero means nothing needs to poll in the background. */
+    /** How often the device should look for new titles: the most frequent of the profiles [getNotifiableProfiles] lists; null for none. */
     @Query(
-        "SELECT COUNT(*) FROM accounts a JOIN account_settings s ON s.serverId = a.serverId AND s.userId = a.userId " +
+        "SELECT MIN(s.newTitlesCheckHours) FROM accounts a JOIN account_settings s ON s.serverId = a.serverId AND s.userId = a.userId " +
             "WHERE s.notificationsEnabled = 1 AND s.kidsProfile = 0 AND a.sealedToken IS NOT NULL",
     )
-    abstract fun observeNotifiableProfileCount(): Flow<Int>
+    abstract fun observeNewTitlesCheckHours(): Flow<Int?>
+
+    @Query("SELECT newTitlesCheckHours FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeProfileCheckHours(serverId: String, userId: String): Flow<Int?>
+
+    @Query("UPDATE account_settings SET newTitlesCheckHours = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setProfileCheckHours(serverId: String, userId: String, value: Int)
 
     @Query("SELECT kidsProfile FROM account_settings WHERE serverId = :serverId AND userId = :userId")
     abstract fun observeKidsProfile(serverId: String, userId: String): Flow<Boolean?>

@@ -1,5 +1,11 @@
 package app.vibeyfin.ui.item
 
+import app.vibeyfin.domain.ItemLayout
+import app.vibeyfin.domain.ItemSection
+import app.vibeyfin.domain.MoveDirection
+import app.vibeyfin.domain.ProfileSettingDefinitions
+import app.vibeyfin.domain.moved
+import app.vibeyfin.domain.withShown
 import app.vibeyfin.testing.FakeServer
 import app.vibeyfin.testing.Reply
 import app.vibeyfin.testing.TICKS_PER_MINUTE
@@ -7,6 +13,7 @@ import app.vibeyfin.testing.TestApp
 import app.vibeyfin.testing.ViewModelTracker
 import app.vibeyfin.testing.itemJson
 import app.vibeyfin.testing.itemsJson
+import app.vibeyfin.ui.common.Strings
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,6 +94,24 @@ class ItemDetailViewModelTest {
     }
 
     private suspend fun ItemViewModel.shown() = uiState.first { !it.loading && it.similar?.loading == false && !it.seasons.loading && !it.seasons.episodes.loading }
+
+    @Test
+    fun thePageDrawsTheProfilesSectionsInItsOrderAndOnlyTheRatingsItChose() = runTest {
+        val server = app.signedIn()
+        server.on("GET", "/Items", Reply.json(itemsJson(itemJson("m1", "Heat", year = 1995, communityRating = 7.4, criticRating = 87.0, officialRating = "R"))))
+        val sections = ItemLayout.parse("").moved(ItemSection.MoreLikeThis, MoveDirection.Up).withShown(ItemSection.Cast, shown = false)
+        app.profileSettings.setItemSections(sections)
+        app.profileSettings.set(ProfileSettingDefinitions.ShowCommunityRating, false)
+        app.profileSettings.set(ProfileSettingDefinitions.ShowCriticRating, true)
+
+        val state = viewModel("m1").uiState.first { it.item != null && ItemSection.Cast !in it.sections }
+
+        assertEquals(
+            listOf(ItemSection.Episodes, ItemSection.Extras, ItemSection.MoreLikeThis, ItemSection.Collections, ItemSection.TechnicalInfo),
+            state.sections,
+        )
+        assertEquals(listOf("1995", "R", Strings.criticScore(87)), state.facts)
+    }
 
     @Test
     fun aMovieHasMoreLikeThisAndNoSeasons() = runTest {

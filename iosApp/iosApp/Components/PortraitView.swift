@@ -10,7 +10,7 @@ struct PortraitView: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Color(.tertiarySystemBackground))
+            Circle().fill(Brand.surface2)
             Text(Strings.shared.initials(name: name))
                 .font(initialsFont)
                 .foregroundStyle(.secondary)

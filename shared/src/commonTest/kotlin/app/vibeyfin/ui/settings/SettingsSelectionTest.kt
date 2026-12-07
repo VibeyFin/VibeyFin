@@ -20,7 +20,7 @@ class SettingsSelectionTest {
     }
 
     @Test
-    fun `nothing selectable returns null`() {
-        assertNull(firstSettablePage(settingsPages(SettingsValues(hasProfile = false))))
+    fun `with nobody signed in the device's own page is the first with something to set`() {
+        assertEquals(SettingsPageId.ThisDevice, firstSettablePage(settingsPages(SettingsValues(hasProfile = false))))
     }
 }

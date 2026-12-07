@@ -7,12 +7,12 @@ enum TabRoute: Hashable {
     case settings
     case settingsPage(SettingsPageId)
     /// What is inside a library, folder, series or season; `title` shows while it loads.
-    case children(parentId: String, title: String)
+    case children(parentId: String, title: String, gridScale: Float = 1)
     case item(itemId: String)
     /// A cast member's page.
     case person(personId: String)
-    /// A category page: `kind` is `shows`, `movies`, `new` or `genre`; `id` and `name` are the genre's own.
-    case filtered(kind: String, id: String?, name: String?)
+    /// A category page; `id` and `name` are the genre's own.
+    case filtered(kind: CategoryPage, id: String?, name: String?, gridScale: Float = 1)
     /// The Seerr page of a title that isn't in the library, by TMDB id.
     case seerrTitle(type: SeerrMediaType, tmdbId: Int32)
     /// A Seerr discover list's See all.
@@ -21,29 +21,45 @@ enum TabRoute: Hashable {
     case myRequests
 }
 
+/// Which category page a `TabRoute.filtered` opens.
+enum CategoryPage: Hashable {
+    case shows, movies, new, myList, library, genre
+}
+
 private extension TabRoute {
     /// The route for a category button or a genre, from what the shared Home state asked to open.
     static func opening(_ filter: HomeFilter) -> TabRoute {
         if let genre = filter as? HomeFilterGenre {
-            return .filtered(kind: "genre", id: genre.id, name: genre.name)
+            return .filtered(kind: .genre, id: genre.id, name: genre.name)
         }
-        if filter is HomeFilterMovies { return .filtered(kind: "movies", id: nil, name: nil) }
-        if filter is HomeFilterNew { return .filtered(kind: "new", id: nil, name: nil) }
-        if filter is HomeFilterMyList { return .filtered(kind: "mylist", id: nil, name: nil) }
-        if filter is HomeFilterLibrary { return .filtered(kind: "library", id: nil, name: nil) }
-        return .filtered(kind: "shows", id: nil, name: nil)
+        if filter is HomeFilterMovies { return .filtered(kind: .movies, id: nil, name: nil) }
+        if filter is HomeFilterNew { return .filtered(kind: .new, id: nil, name: nil) }
+        if filter is HomeFilterMyList { return .filtered(kind: .myList, id: nil, name: nil) }
+        if filter is HomeFilterLibrary { return .filtered(kind: .library, id: nil, name: nil) }
+        return .filtered(kind: .shows, id: nil, name: nil)
+    }
+
+    /// A Home row's See all: the library's page, My List or the genre's page, its grid as the row's look says.
+    static func seeAll(_ target: SeeAll, gridScale: Float) -> TabRoute? {
+        if let library = target as? SeeAllLibrary {
+            return .children(parentId: library.library.id, title: library.library.title, gridScale: gridScale)
+        }
+        if let genre = target as? SeeAllGenre {
+            return .filtered(kind: .genre, id: genre.filter.id, name: genre.filter.name, gridScale: gridScale)
+        }
+        return target is SeeAllMyList ? .filtered(kind: .myList, id: nil, name: nil, gridScale: gridScale) : nil
     }
 
     /// The shared filter a category page is built from.
     func filter() -> HomeFilter? {
-        guard case .filtered(let kind, let id, let name) = self else { return nil }
+        guard case .filtered(let kind, let id, let name, _) = self else { return nil }
         switch kind {
-        case "movies": return HomeFilterMovies.shared
-        case "new": return HomeFilterNew.shared
-        case "mylist": return HomeFilterMyList.shared
-        case "library": return HomeFilterLibrary.shared
-        case "genre": return HomeFilterGenre(id: id ?? "", name: name ?? "")
-        default: return HomeFilterShows.shared
+        case .movies: return HomeFilterMovies.shared
+        case .new: return HomeFilterNew.shared
+        case .myList: return HomeFilterMyList.shared
+        case .library: return HomeFilterLibrary.shared
+        case .genre: return HomeFilterGenre(id: id ?? "", name: name ?? "")
+        case .shows: return HomeFilterShows.shared
         }
     }
 }
@@ -56,6 +72,24 @@ private final class SettingsSession {
 
 private enum MainTab: Hashable {
     case home, search, library, downloads
+
+    init(_ tab: AppTab) {
+        switch tab {
+        case .search: self = .search
+        case .library: self = .library
+        case .downloads: self = .downloads
+        default: self = .home
+        }
+    }
+
+    var appTab: AppTab {
+        switch self {
+        case .home: .home
+        case .search: .search
+        case .library: .library
+        case .downloads: .downloads
+        }
+    }
 }
 
 /// Home, Library and Downloads, each with its own navigation stack, so a tab keeps its place while
@@ -75,6 +109,7 @@ struct TabShell: View {
     // Offline (no network, or the switch in Settings): three tabs, from what is on the device. A toast says so as it starts.
     @StateObject private var offlineMode = OfflineModeObservable()
     @StateObject private var banner = AppBannerObservable()
+    @StateObject private var tabsModel = TabsObservable()
     /// The profile button in every tab's header: one model for all four, so its PIN sheet and its exit are handled here once.
     @StateObject private var profileMenu = ProfileMenuObservable()
     @Environment(\.openURL) private var openURL
@@ -85,10 +120,22 @@ struct TabShell: View {
     @ObservedObject private var taps = NotificationTaps.shared
 
     private var offline: Bool { offlineMode.isOffline }
+    /// Raised each time the app comes back online: every page in the stacks is built again, so it reads afresh.
+    @State private var onlineEpoch = 0
+    private func applyOfflineSwitch(_ change: OfflineSwitch) {
+        if change == .gooffline {
+            homePath = []
+            searchPath = []
+            libraryPath = []
+            downloadsPath = []
+            selection = .home
+        } else {
+            onlineEpoch += 1
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            OfflineBannerView(model: banner)
             tabs
         }
         // Going offline is said once, in a toast over the bottom, not a strip across the top.
@@ -116,79 +163,32 @@ struct TabShell: View {
                 )
             }
         }
-        // Library needs the server: going offline while on it moves to Home, which the bar still offers.
         .onChange(of: profileMenu.state?.openQuickConnect == true) { _, open in
             if open { openQuickConnect() }
         }
-        .onChange(of: offline) { _, isOffline in
-            if isOffline && selection == .library { selection = .home }
+        .onChange(of: selection, initial: true) { _, tab in tabsModel.tabShown(tab.appTab) }
+        .onChange(of: player.request != nil, initial: true) { _, shown in tabsModel.playerShown(shown) }
+        .onChange(of: tabsModel.state.goTo) { _, goTo in
+            guard let goTo else { return }
+            selection = MainTab(goTo)
+            tabsModel.goToHandled()
+        }
+        .onChange(of: tabsModel.state.offlineSwitch) { _, change in
+            guard let change else { return }
+            applyOfflineSwitch(change)
+            tabsModel.offlineSwitchHandled()
         }
     }
 
+    private var shownTabs: [MainTab] { tabsModel.state.tabs.map(MainTab.init) }
+
     private var tabs: some View {
         TabView(selection: tappedSelection) {
-            stack($homePath) {
-                if offline {
-                    OfflineHomeView(onOpenDownloads: { selection = .downloads }, onExit: onExit)
-                    .navigationBarBackButtonHidden(true)
-                    .tabRootBar(title: Strings.shared.home)
-                } else {
-                    HomeView(
-                        model: home,
-                        onExit: onExit,
-                        onOpen: { open($0, in: $homePath) },
-                        onDetails: { homePath.append(.item(itemId: $0)) },
-                        onOpenList: { homePath.append(TabRoute.opening($0)) },
-                        onOpenSeerr: { openSeerr($0, in: $homePath) },
-                        onSeerrSeeAll: { homePath.append(.seerrList(kind: $0)) },
-                        onMyRequests: { homePath.append(.myRequests) }
-                    )
-                    .navigationBarBackButtonHidden(true)
-                    .backMenuTitle(Strings.shared.tabHome.titleCased())
-                    .tabRootBar(title: Strings.shared.home)
-                }
-            }
-            .tabItem { Label(Strings.shared.tabHome.titleCased(), systemImage: "house") }
-            .tag(MainTab.home)
-
-            stack($searchPath) {
-                SearchView(
-                    onOpenSeerr: { openSeerr($0, in: $searchPath) },
-                    onOpenResult: { result in
-                        // Offline there is no page to open: what was found is on the device, so it plays (a show opens its downloads).
-                        if offline {
-                            if result.kind == .movie || result.kind == .episode {
-                                player.play(result.id)
-                            } else {
-                                selection = .downloads
-                            }
-                            return
-                        }
-                        switch result.kind {
-                        case .person: searchPath.append(.person(personId: result.id))
-                        case .collection: searchPath.append(.children(parentId: result.id, title: result.title))
-                        default: searchPath.append(.item(itemId: result.id))
-                        }
-                    },
-                    onExit: onExit
-                )
-            }
-            .tabItem { Label(Strings.shared.tabSearch.titleCased(), systemImage: "magnifyingglass") }
-            .tag(MainTab.search)
-
-            if !offline {
-                stack($libraryPath) { FilteredListView(filter: HomeFilterLibrary.shared, isRoot: true, onOpen: { open($0, in: $libraryPath) }, onExit: onExit) }
-                    .tabItem { Label(Strings.shared.tabLibrary.titleCased(), systemImage: "play.rectangle.on.rectangle") }
-                    .tag(MainTab.library)
-            }
-
-            stack($downloadsPath) {
-                DownloadsView(onOpen: { downloadsPath.append(.item(itemId: $0)) }, offline: offline, onExit: onExit)
-            }
-                .tabItem { Label(Strings.shared.tabDownloads.titleCased(), systemImage: "arrow.down.circle") }
-                .tag(MainTab.downloads)
+            ForEach(shownTabs, id: \.self) { tab in tabPage(tab) }
         }
         .tint(Brand.spark)
+        .onAppear { TabLabel.applyColours() }
+        .onChange(of: Brand.ink) { _, _ in TabLabel.applyColours() }
         .environment(\.zoomNamespace, zoomNamespace)
         .environmentObject(profileMenu)
         .environment(\.profileButtonContext, ProfileButtonContext(offline: offline, onSettings: openSettings))
@@ -265,6 +265,82 @@ struct TabShell: View {
     }
 
     /// Choosing the tab you are already on goes back to its root.
+    private var homeTab: some View {
+        stack($homePath) {
+            if offline {
+                OfflineHomeView(onOpenDownloads: { selection = .downloads }, onExit: onExit)
+                .navigationBarBackButtonHidden(true)
+                .tabRootBar(title: Strings.shared.home)
+            } else {
+                HomeView(
+                    model: home,
+                    onExit: onExit,
+                    onOpen: { open($0, in: $homePath) },
+                    onDetails: { homePath.append(.item(itemId: $0)) },
+                    onOpenList: { homePath.append(TabRoute.opening($0)) },
+                    onOpenSeerr: { openSeerr($0, in: $homePath) },
+                    onSeerrSeeAll: { homePath.append(.seerrList(kind: $0)) },
+                    onMyRequests: { homePath.append(.myRequests) },
+                    onSeeAll: { target, scale in
+                        if let route = TabRoute.seeAll(target, gridScale: scale) { homePath.append(route) }
+                    }
+                )
+                .navigationBarBackButtonHidden(true)
+                .backMenuTitle(Strings.shared.tabHome.titleCased())
+                .tabRootBar(title: Strings.shared.home)
+            }
+        }
+        .tabItem { TabLabel(title: Strings.shared.tabHome, symbol: "house") }
+        .tag(MainTab.home)
+    }
+
+    private var searchTab: some View {
+        stack($searchPath) {
+            SearchView(
+                onOpenSeerr: { openSeerr($0, in: $searchPath) },
+                onOpenResult: { result in
+                    // Offline there is no page to open: what was found is on the device, so it plays (a show opens its downloads).
+                    if offline {
+                        if result.kind == .movie || result.kind == .episode {
+                            player.play(result.id)
+                        } else {
+                            selection = .downloads
+                        }
+                        return
+                    }
+                    switch result.kind {
+                    case .person: searchPath.append(.person(personId: result.id))
+                    case .collection: searchPath.append(.children(parentId: result.id, title: result.title))
+                    default: searchPath.append(.item(itemId: result.id))
+                    }
+                },
+                onExit: onExit
+            )
+        }
+        .tabItem { TabLabel(title: Strings.shared.tabSearch, symbol: "magnifyingglass") }
+        .tag(MainTab.search)
+    }
+
+    @ViewBuilder
+    private func tabPage(_ tab: MainTab) -> some View {
+        switch tab {
+        case .home:
+            homeTab
+        case .search:
+            searchTab
+        case .library:
+            stack($libraryPath) { FilteredListView(filter: HomeFilterLibrary.shared, isRoot: true, onOpen: { open($0, in: $libraryPath) }, onExit: onExit) }
+                .tabItem { TabLabel(title: Strings.shared.tabLibrary, symbol: "play.rectangle.on.rectangle") }
+                .tag(MainTab.library)
+        case .downloads:
+            stack($downloadsPath) {
+                DownloadsView(onOpen: { downloadsPath.append(.item(itemId: $0)) }, offline: offline, onExit: onExit)
+            }
+            .tabItem { TabLabel(title: Strings.shared.tabDownloads, symbol: "arrow.down.circle") }
+            .tag(MainTab.downloads)
+        }
+    }
+
     private var tappedSelection: Binding<MainTab> {
         Binding(
             get: { selection },
@@ -400,31 +476,40 @@ struct TabShell: View {
     private func stack<Root: View>(_ path: Binding<[TabRoute]>, @ViewBuilder root: () -> Root) -> some View {
         NavigationStack(path: path) {
             root()
+                .id(onlineEpoch)
                 .navigationDestination(for: TabRoute.self) { route in
-                    switch route {
-                    case .settings, .settingsPage:
-                        settingsDestination(route, in: path)
-                    case .children(let parentId, let title):
-                        ChildrenView(parentId: parentId, title: title, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onExit: onExit)
-                    case .item(let itemId):
-                        // On iOS 18 the page zooms out of the poster that was tapped.
-                        ItemView(itemId: itemId, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onOpenPerson: { path.wrappedValue.append(.person(personId: $0)) }, onExit: onExit, onOpenSeerr: { openSeerr($0, in: path) })
-                            .zoomDestination(itemId)
-                    case .person(let personId):
-                        PersonView(personId: personId, onOpen: { open($0, in: path) }, onExit: onExit)
-                    case .filtered:
-                        if let filter = route.filter() {
-                            FilteredListView(filter: filter, onOpen: { open($0, in: path) }, onExit: onExit)
-                        }
-                    case .seerrTitle, .seerrList, .myRequests:
-                        seerrDestination(route, in: path)
-                    }
+                    destination(route, in: path).id(onlineEpoch)
                 }
         }
+        .environment(\.openSettingsPage) { path.wrappedValue.append(.settingsPage($0)) }
         // Settings has no tab bar. Decided here from the path, not by the pushed page, so the bar is back as soon as the way back
         // starts instead of after the page has left.
         .toolbar(path.wrappedValue.contains(where: \.isSettings) ? .hidden : .automatic, for: .tabBar)
-        .tint(Color.primary)
+        .tint(Brand.ink)
+    }
+
+    @ViewBuilder
+    private func destination(_ route: TabRoute, in path: Binding<[TabRoute]>) -> some View {
+        switch route {
+        case .settings, .settingsPage:
+            settingsDestination(route, in: path)
+        case .children(let parentId, let title, let gridScale):
+            ChildrenView(parentId: parentId, title: title, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onExit: onExit)
+                .environment(\.gridScale, CGFloat(gridScale))
+        case .item(let itemId):
+            // On iOS 18 the page zooms out of the poster that was tapped.
+            ItemView(itemId: itemId, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onOpenPerson: { path.wrappedValue.append(.person(personId: $0)) }, onExit: onExit, onOpenSeerr: { openSeerr($0, in: path) })
+                .zoomDestination(itemId)
+        case .person(let personId):
+            PersonView(personId: personId, onOpen: { open($0, in: path) }, onExit: onExit)
+        case .filtered(_, _, _, let gridScale):
+            if let filter = route.filter() {
+                FilteredListView(filter: filter, onOpen: { open($0, in: path) }, onExit: onExit)
+                    .environment(\.gridScale, CGFloat(gridScale))
+            }
+        case .seerrTitle, .seerrList, .myRequests:
+            seerrDestination(route, in: path)
+        }
     }
 }
 
@@ -434,5 +519,24 @@ private extension TabRoute {
         case .settings, .settingsPage: return true
         default: return false
         }
+    }
+}
+
+/// A tab's icon and title. Every icon is one colour: the theme's ink when not selected, the state colour (the bar's tint) when selected.
+/// Two-layer symbols (Library, Downloads) would otherwise draw their second layer grey.
+private struct TabLabel: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        Label {
+            Text(title.titleCased())
+        } icon: {
+            Image(systemName: symbol).symbolRenderingMode(.monochrome)
+        }
+    }
+
+    static func applyColours() {
+        UITabBar.appearance().unselectedItemTintColor = UIColor(Brand.ink)
     }
 }

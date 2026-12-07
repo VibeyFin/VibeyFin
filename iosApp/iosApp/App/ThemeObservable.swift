@@ -1,27 +1,35 @@
 import SwiftUI
+import UIKit
 import Shared
 
-/// The signed-in profile's theme id. `BrandPalette.active` is set before the id is published, so the rebuilt tree reads the new colours.
+/// Keeps `ActivePalette` on the profile's theme and on Increase Contrast. Views read `Brand` and redraw in place when either changes,
+/// so navigation and the player are kept.
 final class ThemeObservable: ObservableObject {
-    @Published private(set) var themeId: String
-
     private let model = ThemeModel()
-    private var started = false
+    private var themeId: String = BrandPalette.defaultId
+    private var contrastObserver: NSObjectProtocol?
 
     init() {
-        themeId = BrandPalette.defaultId
-    }
-
-    func start() {
-        guard !started else { return }
-        started = true
         model.observe { [weak self] id in
-            BrandPalette.active = BrandPalette.byId(id)
             self?.themeId = id
+            self?.apply()
+        }
+        contrastObserver = NotificationCenter.default.addObserver(
+            forName: UIAccessibility.darkerSystemColorsStatusDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.apply()
         }
     }
 
     deinit {
+        contrastObserver.map(NotificationCenter.default.removeObserver)
         model.close()
+    }
+
+    private func apply() {
+        let palette = BrandPalette.byId(themeId, highContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+        if ActivePalette.shared.palette != palette { ActivePalette.shared.palette = palette }
     }
 }

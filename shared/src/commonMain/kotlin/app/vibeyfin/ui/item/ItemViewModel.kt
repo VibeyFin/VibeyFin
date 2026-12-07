@@ -8,10 +8,13 @@ import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.Download
 import app.vibeyfin.domain.DownloadRepository
 import app.vibeyfin.domain.DownloadTarget
+import app.vibeyfin.domain.ItemLayout
+import app.vibeyfin.domain.ItemSection
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.PlaybackNegotiation
 import app.vibeyfin.domain.PlaybackPlan
 import app.vibeyfin.domain.PlaybackRepository
+import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrRepository
@@ -26,6 +29,7 @@ import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrTitle
 import app.vibeyfin.domain.model.notInLibrary
 import app.vibeyfin.domain.profileOrNull
+import app.vibeyfin.domain.shownKeys
 import app.vibeyfin.i18n.Texts
 import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.common.Strings
@@ -103,8 +107,12 @@ sealed interface SimilarTile {
 }
 
 data class ItemUiState(
+    /** The sections under the hero, in the profile's order with its hidden ones left out; each draws only when it has something. */
+    val sections: List<ItemSection> = ItemSection.entries,
+    /** The ratings the profile shows; [facts] and the placeholder page omit the rest. */
+    val ratings: ShownRatings = ShownRatings(),
     val item: MediaItem? = null,
-    /** The short facts under the title: "S1 E3", year, age rating, runtime or seasons, rating. */
+    /** The short facts under the title: "S1 E3", year, age rating, runtime or seasons, and the ratings the profile shows. */
     val facts: List<String> = emptyList(),
     val loading: Boolean = true,
     /** Why the item didn't load, with what to try. */
@@ -270,8 +278,9 @@ private data class ItemFailures(
     val plan: PlaybackPlan? = null,
 )
 
-private fun ItemUiState.localized(failures: ItemFailures): ItemUiState = copy(
-    facts = item?.facts().orEmpty(),
+private fun ItemUiState.localized(failures: ItemFailures, ratings: ShownRatings): ItemUiState = copy(
+    facts = item?.facts(ratings).orEmpty(),
+    ratings = ratings,
     message = failures.load?.let(LoadMessages::forError),
     actionMessage = failures.action?.message(),
     playout = failures.plan?.toPlayoutTags(),
@@ -321,7 +330,13 @@ class ItemViewModel(
 
     private val downloadParts = downloadParts(connection, downloads, downloadFlow, canDownload)
 
-    private val localizedContent: Flow<ItemUiState> = combine(content, failures, Texts.language) { content, failures, _ -> content.localized(failures) }
+    private val shownRatings: Flow<ShownRatings> = profileSettings.shownRatings()
+
+    private val sections: Flow<List<ItemSection>> = profileSettings.observe(ProfileSettingDefinitions.ItemSections).map { ItemLayout.parse(it.orEmpty()).shownKeys() }
+
+    private val localizedContent: Flow<ItemUiState> = combine(content, failures, shownRatings, sections, Texts.language) { content, failures, ratings, sections, _ ->
+        content.localized(failures, ratings).copy(sections = sections)
+    }
 
     val uiState: StateFlow<ItemUiState> = combine(localizedContent, connection.sessionEnded(), downloadParts, canSearchSubtitles, canDeleteSubtitles) { content, exit, parts, canSearch, canDelete ->
         content.copy(

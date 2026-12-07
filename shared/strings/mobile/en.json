@@ -85,6 +85,5 @@
     "storage_limit_help":"New downloads wait when the limit is reached. Applies to this profile.",
     "storage_limit_none":"No limit",
     "storage_limit_title":"Storage limit for downloads",
-    "tab_downloads":"Downloads",
-    "use_offline":"Use offline"
+    "tab_downloads":"Downloads"
 }

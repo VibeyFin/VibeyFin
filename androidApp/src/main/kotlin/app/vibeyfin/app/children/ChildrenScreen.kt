@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.vibeyfin.R
 import app.vibeyfin.app.components.ActionSnackbar
+import app.vibeyfin.app.components.ArtworkListRow
 import app.vibeyfin.app.components.ArtworkTile
 import app.vibeyfin.app.components.BackButtonSpace
 import app.vibeyfin.app.components.FloatingBackButton
@@ -60,6 +61,8 @@ import app.vibeyfin.app.downloads.DownloadConfirmDialog
 import app.vibeyfin.app.downloads.RemoveConfirmDialog
 import app.vibeyfin.app.downloads.rememberDownloadNotificationPermission
 import app.vibeyfin.app.navigation.LocalBottomBarPadding
+import app.vibeyfin.app.navigation.LocalGridScale
+import app.vibeyfin.app.navigation.LocalListView
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.pageInsetsPadding
 import app.vibeyfin.app.theme.screenMargin
@@ -154,7 +157,7 @@ fun ChildrenScreen(
     val pinned = controls != null
     val collectionPage = state.collection != null || collectionHint
     val wideScreen: Boolean = LocalConfiguration.current.screenWidthDp >= 600
-    val tileMinWidth: Dp = posterMinWidth(isRoot, wideScreen)
+    val tileMinWidth: Dp = posterMinWidth(isRoot, wideScreen) * LocalGridScale.current
     val tiles: Int = placeholderGridCount(tileMinWidth, MediaAspect.POSTER, screenMargin())
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -298,6 +301,7 @@ private fun ItemGrid(
 ) {
     // Saved with the screen, so coming back from an item's page finds the list where it was left
     val gridState = rememberLazyGridState()
+    val listView: Boolean = LocalListView.current
 
     val firstId = state.items.firstOrNull()?.id
     var listedFirstId by remember { mutableStateOf(firstId) }
@@ -326,7 +330,7 @@ private fun ItemGrid(
         state = gridState,
         // The old list stays, dimmed, until the new one is in: nothing jumps
         modifier = Modifier.fillMaxSize().alpha(if (state.refreshing) 0.45f else 1f),
-        columns = GridCells.Adaptive(posterMinWidth(isRoot, wide)),
+        columns = if (listView) GridCells.Fixed(1) else GridCells.Adaptive(posterMinWidth(isRoot, wide) * LocalGridScale.current),
         verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s4),
         horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
         contentPadding = PaddingValues(bottom = LocalBottomBarPadding.current),
@@ -381,9 +385,7 @@ private fun ItemGrid(
                 }
             }
         } else {
-            items(state.items.distinctBy { it.id }, key = { it.id }) { item ->
-                ArtworkTile(item, onClick = { onOpen(item) }, modifier = Modifier.animateItem())
-            }
+            items(state.items.distinctBy { it.id }, key = { it.id }) { item -> ItemCell(item, listView, onOpen, Modifier.animateItem()) }
         }
 
         if (state.loadingMore) {
@@ -401,5 +403,14 @@ private fun ItemGrid(
         }
 
         item(span = { GridItemSpan(maxLineSpan) }, key = "bottom-space") { Spacer(Modifier.height(VibeyFinTokens.Space.s5)) }
+    }
+}
+
+@Composable
+private fun ItemCell(item: MediaItem, listView: Boolean, onOpen: (MediaItem) -> Unit, modifier: Modifier) {
+    if (listView) {
+        ArtworkListRow(item, onClick = { onOpen(item) }, modifier = modifier)
+    } else {
+        ArtworkTile(item, onClick = { onOpen(item) }, modifier = modifier)
     }
 }

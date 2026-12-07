@@ -75,7 +75,6 @@ fun OptionList(title: String, options: List<OptionRow>, onSelect: (String) -> Un
                             option.label,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
-                            fontWeight = if (option.selected) FontWeight.SemiBold else null,
                         )
                     },
                     trailingContent = if (option.detail != null || option.trailingIcon != null) {

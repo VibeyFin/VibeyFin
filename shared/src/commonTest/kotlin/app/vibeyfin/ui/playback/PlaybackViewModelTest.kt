@@ -8,6 +8,12 @@ import app.vibeyfin.data.api.ApiError
 import app.vibeyfin.domain.DynamicRange
 import app.vibeyfin.domain.LiveDiagnostics
 import app.vibeyfin.domain.PlayMethod
+import app.vibeyfin.domain.ProfileSettingDefinitions
+import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.SeekControls
+import app.vibeyfin.domain.SubtitlePosition
+import app.vibeyfin.domain.UpNextTiming
+import app.vibeyfin.domain.VideoFit
 import app.vibeyfin.testing.FakeJellyfin
 import app.vibeyfin.testing.HLS_PATH
 import app.vibeyfin.testing.RecordedRequest
@@ -2535,6 +2541,166 @@ class PlaybackViewModelTest {
 
         assertEquals(1, jellyfin.requestsTo("POST", "/Items/m1/PlaybackInfo").size)
         assertNull(viewModel.uiState.value.notice)
+    }
+
+    // ---- Player settings (#16) ----
+
+    @Test
+    fun `resuming starts as far back as the profile chose`() = runTest {
+        server(item = halfWatched(minutes = 10))
+        app.profileSettings.set(ProfileSettingDefinitions.ResumeRewindSeconds, 30)
+
+        val stream = assertNotNull(viewModel().uiState.first { it.stream != null }.stream)
+
+        assertEquals(10 * 60_000L - 30_000L, stream.startPositionMs)
+    }
+
+    @Test
+    fun `a profile that resumes right where it stopped does not rewind`() = runTest {
+        server(item = halfWatched(minutes = 10))
+        app.profileSettings.set(ProfileSettingDefinitions.ResumeRewindSeconds, 0)
+
+        val stream = assertNotNull(viewModel().uiState.first { it.stream != null }.stream)
+
+        assertEquals(10 * 60_000L, stream.startPositionMs)
+    }
+
+    @Test
+    fun `playback starts at the profile's default speed and the next episode does too`() = runTest {
+        val jellyfin = seriesServer()
+        app.profileSettings.set(ProfileSettingDefinitions.DefaultSpeedPercent, 150)
+        val vm = viewModel()
+        playing(vm, jellyfin)
+        assertEquals(1.5f, vm.uiState.value.speed)
+        vm.onSelectSpeed(2f)
+
+        vm.onPlayNow()
+
+        assertEquals(1.5f, vm.uiState.first { it.stream?.id == 2 }.speed)
+    }
+
+    @Test
+    fun `the menu offers only the profile's speeds`() = runTest {
+        server()
+        app.profileSettings.set(ProfileSettingDefinitions.OfferedSpeeds, "100,175")
+        val vm = viewModel()
+        val state = vm.uiState.first { it.stream != null && it.speeds.size == 2 }
+        assertEquals(listOf(1f, 1.75f), state.speeds)
+
+        vm.onSelectSpeed(2f)
+        assertEquals(1f, vm.uiState.value.speed)
+        vm.onSelectSpeed(1.75f)
+        assertEquals(1.75f, vm.uiState.value.speed)
+    }
+
+    @Test
+    fun `a default speed the menu no longer offers starts at 1x`() = runTest {
+        server()
+        app.profileSettings.set(ProfileSettingDefinitions.DefaultSpeedPercent, 150)
+        app.profileSettings.set(ProfileSettingDefinitions.OfferedSpeeds, "100,200")
+
+        assertEquals(1f, viewModel().uiState.first { it.stream != null }.speed)
+    }
+
+    @Test
+    fun `with autoplay off there is no card and the end closes the player`() = runTest {
+        val jellyfin = seriesServer()
+        app.profileSettings.set(ProfileSettingDefinitions.AutoPlayNext, false)
+        val viewModel = viewModel()
+        val seen = playing(viewModel, jellyfin)
+
+        viewModel.onPosition(tenMinutes - 10_000)
+        assertNull(seen.last().upNext)
+
+        viewModel.onEnded(tenMinutes)
+        assertTrue(viewModel.uiState.first { it.finished }.finished)
+        assertTrue(seen.none { it.upNext != null })
+    }
+
+    @Test
+    fun `the countdown is as long as the profile chose`() = runTest {
+        val jellyfin = seriesServer()
+        app.profileSettings.set(ProfileSettingDefinitions.UpNextCountdownSeconds, 5)
+        val viewModel = viewModel()
+        val seen = playing(viewModel, jellyfin)
+
+        viewModel.onPosition(tenMinutes - 30_000)
+
+        assertEquals(5, assertNotNull(seen.last().upNext).secondsLeft)
+    }
+
+    @Test
+    fun `a card set for the end waits for the last 30 seconds even when the credits start earlier`() = runTest {
+        val jellyfin = seriesServer()
+        jellyfin.server("http://nas:8096").on("GET", "/MediaSegments/m1", Reply.json(segmentsJson(segmentJson("Outro", tenMinutes - 120_000, tenMinutes))))
+        app.profileSettings.set(ProfileSettingDefinitions.UpNextTiming, UpNextTiming.AtEnd.code)
+        val viewModel = viewModel()
+        val seen = playing(viewModel, jellyfin)
+        jellyfin.awaitRequests("GET", "/MediaSegments/m1")
+
+        viewModel.onPosition(tenMinutes - 100_000)
+        assertNull(seen.last().upNext)
+        viewModel.onPosition(tenMinutes - 30_000)
+        assertNotNull(seen.last().upNext)
+    }
+
+    @Test
+    fun `scrub previews off asks for no trickplay`() = runTest {
+        server(item = withTrickplay(itemJson("m1", "Heat", year = 1995), "ms-1"))
+        app.profileSettings.set(ProfileSettingDefinitions.ScrubPreviews, false)
+        val vm = viewModel()
+
+        vm.uiState.first { it.stream != null }
+        repeat(10) { yield() }
+
+        assertNull(vm.uiState.value.trickplay)
+    }
+
+    @Test
+    fun `scrub previews turned off and on again come back while the same stream plays`() = runTest {
+        server(item = withTrickplay(itemJson("m1", "Heat", year = 1995), "ms-1"))
+        val vm = viewModel()
+        vm.uiState.first { it.trickplay != null }
+
+        app.profileSettings.set(ProfileSettingDefinitions.ScrubPreviews, false)
+        vm.uiState.first { it.trickplay == null }
+        app.profileSettings.set(ProfileSettingDefinitions.ScrubPreviews, true)
+
+        assertEquals("ms-1", assertNotNull(vm.uiState.first { it.trickplay != null }.trickplay).mediaSourceId)
+    }
+
+    @Test
+    fun `turning off the speed that plays goes back to 1x`() = runTest {
+        server()
+        val vm = viewModel()
+        vm.uiState.first { it.stream != null }
+        vm.onSelectSpeed(1.5f)
+
+        app.profileSettings.set(ProfileSettingDefinitions.OfferedSpeeds, "50,100,200")
+
+        assertEquals(1f, vm.uiState.first { 1.5f !in it.speeds }.speed)
+    }
+
+    @Test
+    fun `the player's look follows the profile`() = runTest {
+        server()
+        val settings = app.profileSettings
+        settings.set(ProfileSettingDefinitions.SeekControls, SeekControls.DoubleTapOnly.code)
+        settings.set(ProfileSettingDefinitions.ControlsHideSeconds, 8)
+        settings.set(ProfileSettingDefinitions.ShowTotalTime, true)
+        settings.set(ProfileSettingDefinitions.VideoFit, VideoFit.Zoom.code)
+        settings.set(ProfileSettingDefinitions.SubtitleOpacity, 75)
+        settings.set(ProfileSettingDefinitions.SubtitleBold, true)
+        settings.set(ProfileSettingDefinitions.SubtitlePosition, SubtitlePosition.High.code)
+
+        val state = viewModel().uiState.first { it.stream != null && it.controlsHideSeconds == 8 && it.subtitlePosition == SubtitlePosition.High }
+
+        assertFalse(state.seekButtons)
+        assertTrue(state.doubleTapSeek)
+        assertTrue(state.showTotalTime)
+        assertEquals(VideoFit.Zoom, state.videoFit)
+        assertEquals(75, state.subtitleOpacity)
+        assertTrue(state.subtitleBold)
     }
 }
 

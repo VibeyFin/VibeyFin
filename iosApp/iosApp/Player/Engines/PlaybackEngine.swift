@@ -41,6 +41,8 @@ protocol PlaybackEngine: AnyObject {
     func pause()
     /// Plays at `speed` from now on. `applyNow` says the player is playing, so the live rate follows too.
     func setSpeed(_ speed: Float, applyNow: Bool)
+    /// How the picture fills its view: fit, stretched or zoomed to fill.
+    func setVideoGravity(_ gravity: AVLayerVideoGravity)
     /// Moves to `seconds`, or the nearest keyframe. `completion` gets whether the seek finished or a newer one cut it short.
     func seek(to seconds: TimeInterval, completion: @escaping (Bool) -> Void)
 

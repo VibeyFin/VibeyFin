@@ -44,7 +44,7 @@ struct EpisodeRowView: View {
                     }
                     .frame(width: 148)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous).stroke(current ? Color.secondary : Color(.tertiarySystemBackground), lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous).stroke(current ? Brand.inkMuted : Brand.surface2, lineWidth: 1))
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressableButtonStyle())

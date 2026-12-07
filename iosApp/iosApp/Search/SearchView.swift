@@ -16,18 +16,17 @@ struct SearchView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             VStack(spacing: 0) {
                 // The same header as the other tabs, then the field.
                 TabHeader(title: Strings.shared.tabSearch)
-                SearchBar(
+                GlassSearchField(
                     text: $text,
                     prompt: model.state?.offline == true ? Strings.shared.offlineSearchHint : Strings.shared.searchHint,
                     onSubmit: { model.submit() }
                 )
                 .screenMargin()
-                // The bar's own inset, taken back so the field lines up with the title above it.
-                .padding(.horizontal, -Space.s2)
+                .padding(.bottom, Space.s2)
                 if let state = model.state, showsChips(state) {
                     chips(state).padding(.bottom, Space.s2)
                 }

@@ -103,6 +103,10 @@ fun PlayerControls(
     skipForwardSeconds: Int,
     onSkipBack: () -> Unit,
     onSkipForward: () -> Unit,
+    /** The skip buttons show beside Play; off, Play is alone. */
+    seekButtons: Boolean = true,
+    /** The time at the scrubber's right end is the total length, not the time left. */
+    showTotalTime: Boolean = false,
     /** The user is dragging the scrubber, or has let go (false); the controls must not hide meanwhile. */
     onScrubbing: (Boolean) -> Unit,
     onSeek: (Long) -> Unit,
@@ -132,9 +136,9 @@ fun PlayerControls(
 
         AnimatedVisibility(showTransport && !seeking, Modifier.align(Alignment.Center), enter = fadeIn(), exit = fadeOut()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s6)) {
-                SkipButton(R.drawable.ic_fast_rewind, Strings.skipBackLabel(skipBackSeconds), forward = false, onSkipBack)
+                if (seekButtons) SkipButton(R.drawable.ic_fast_rewind, Strings.skipBackLabel(skipBackSeconds), forward = false, onSkipBack)
                 PlayPauseButton(playing, onTogglePlay)
-                SkipButton(R.drawable.ic_fast_forward, Strings.skipForwardLabel(skipForwardSeconds), forward = true, onSkipForward)
+                if (seekButtons) SkipButton(R.drawable.ic_fast_forward, Strings.skipForwardLabel(skipForwardSeconds), forward = true, onSkipForward)
             }
         }
 
@@ -143,6 +147,7 @@ fun PlayerControls(
             bufferedMs,
             durationMs,
             trickplay,
+            showTotalTime,
             onScrubbing,
             onSeek,
             Modifier.align(Alignment.BottomCenter),
@@ -150,14 +155,10 @@ fun PlayerControls(
     }
 }
 
-private fun scrimBand(atTop: Boolean): Brush {
-    val scrim = VibeyFinTokens.Colors.scrim
-
-    return if (atTop) {
-        Brush.verticalGradient(0f to scrim, 0.7f to scrim, 1f to Color.Transparent)
-    } else {
-        Brush.verticalGradient(0f to Color.Transparent, 0.3f to scrim, 1f to scrim)
-    }
+private fun scrimBand(atTop: Boolean, scrim: Color): Brush = if (atTop) {
+    Brush.verticalGradient(0f to scrim, 0.7f to scrim, 1f to Color.Transparent)
+} else {
+    Brush.verticalGradient(0f to Color.Transparent, 0.3f to scrim, 1f to scrim)
 }
 
 @Composable
@@ -184,7 +185,7 @@ private fun TopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(scrimBand(atTop = true))
+            .background(scrimBand(atTop = true, VibeyFinTokens.Colors.scrim))
             .safeDrawingPadding()
             .padding(
                 start = pageMargin() - ChipInset,
@@ -375,6 +376,7 @@ private fun Scrubber(
     bufferedMs: Long,
     durationMs: Long,
     trickplay: TrickplayTiles?,
+    showTotalTime: Boolean,
     onScrubbing: (Boolean) -> Unit,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -401,7 +403,7 @@ private fun Scrubber(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(scrimBand(atTop = false))
+            .background(scrimBand(atTop = false, VibeyFinTokens.Colors.scrim))
             .safeDrawingPadding()
             .padding(horizontal = pageMargin(), vertical = VibeyFinTokens.Space.s2)
             .padding(top = VibeyFinTokens.Space.s4),
@@ -465,7 +467,7 @@ private fun Scrubber(
 
             if (known) {
                 Text(
-                    Strings.timeLeft(shownMs, durationMs),
+                    Strings.scrubberEndTime(shownMs, durationMs, showTotalTime),
                     style = TimeStyle,
                     color = VibeyFinTokens.Colors.ink,
                 )

@@ -255,6 +255,59 @@ class LocalPlaybackViewModelTest {
     }
 
     @Test
+    fun aWatchedDownloadIsRemovedWhenTheProfileAsksForIt() = runTest {
+        signedIn(offline = true)
+        app.profileSettings.setAutoCleanWatched(true)
+        app.downloaded("m1", runtimeMs = 100_000)
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.stream != null }
+
+        viewModel.onPlaying(0)
+        viewModel.onEnded(100_000)
+
+        until { app.offlineLibrary.playable(alex, "m1") == null }
+    }
+
+    @Test
+    fun aWatchedDownloadStaysByDefaultAndAnUnfinishedOneAlways() = runTest {
+        signedIn(offline = true)
+        app.downloaded("m1", runtimeMs = 100_000)
+        app.downloaded("m2", runtimeMs = 100_000)
+        viewModel("m1").also { it.uiState.first { state -> state.stream != null } }.run {
+            onPlaying(0)
+            onEnded(100_000)
+        }
+        until { app.pending.progress(alex, "m1")?.played == true }
+        app.profileSettings.setAutoCleanWatched(true)
+        viewModel("m2").also { it.uiState.first { state -> state.stream != null } }.run {
+            onPlaying(0)
+            onClosed(50_000)
+        }
+        until { app.pending.progress(alex, "m2") != null }
+
+        assertTrue(app.offlineLibrary.playable(alex, "m1") != null)
+        assertTrue(app.offlineLibrary.playable(alex, "m2") != null)
+    }
+
+    @Test
+    fun aDownloadThatFailsNearItsEndStays() = runTest {
+        signedIn(offline = true)
+        app.profileSettings.setAutoCleanWatched(true)
+        app.downloaded("m1", runtimeMs = 100_000)
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.stream != null }
+        viewModel.onPlaying(0)
+        viewModel.onPosition(95_000)
+
+        viewModel.onFailed(PlaybackFailure.Unsupported)
+
+        until { app.pending.progress(alex, "m1")?.played == true }
+        // The removal would be on its way by now: there is nothing to wait for when it rightly never comes.
+        withContext(Dispatchers.Default) { delay(300) }
+        assertNotNull(app.offlineLibrary.playable(alex, "m1"))
+    }
+
+    @Test
     fun playingToTheEndMarksItWatched() = runTest {
         signedIn(offline = true)
         app.downloaded("m1", runtimeMs = 100_000)

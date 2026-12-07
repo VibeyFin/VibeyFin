@@ -1,7 +1,6 @@
 package app.vibeyfin.testing
 
 import app.vibeyfin.data.api.ClientInfoProvider
-import app.vibeyfin.data.api.ServerReachability
 import app.vibeyfin.data.db.VibeyFinDatabase
 import app.vibeyfin.data.prefs.DataStoreDevicePreferences
 import app.vibeyfin.domain.AccountRepository
@@ -38,6 +37,7 @@ import app.vibeyfin.domain.StartupRouter
 import app.vibeyfin.domain.SubtitleRepository
 import app.vibeyfin.domain.WatchChanges
 import app.vibeyfin.domain.WatchRepository
+import app.vibeyfin.domain.WatchedDownloads
 import app.vibeyfin.domain.hashPin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,8 +54,7 @@ class TestApp {
     val database: VibeyFinDatabase = inMemoryDatabase()
     val clock = FakeClock()
     val vault = FakeTokenVault()
-    val reachability = ServerReachability()
-    val jellyfin = FakeJellyfin(reachability = reachability)
+    val jellyfin = FakeJellyfin()
 
     val servers = ServerRepository(database.serverDao(), database.accountDao(), vault, clock)
     val accounts = AccountRepository(database.accountDao(), vault, clock)
@@ -103,7 +102,7 @@ class TestApp {
     val seerrRepository by lazy { SeerrRepository(seerr) }
 
     /** The reporter a download plays with, wired like the app's, working on [scope], which the test cancels before closing the app. */
-    fun localReporter(scope: CoroutineScope, interval: Duration = PROGRESS_INTERVAL) = LocalPlaybackReporter(connection, scope, offlineProgress, offlineSync, progressScheduler, watchChanges, interval)
+    fun localReporter(scope: CoroutineScope, interval: Duration = PROGRESS_INTERVAL) = LocalPlaybackReporter(connection, scope, offlineProgress, offlineSync, progressScheduler, watchChanges, WatchedDownloads(profileSettings, downloadRepository), interval)
 
     /** A reporter wired like the app's, working on [scope], which the test cancels before closing the app. */
     fun reporter(scope: CoroutineScope, interval: Duration = PROGRESS_INTERVAL) = PlaybackReporter(connection, scope, pending, recovery, watchChanges, interval)

@@ -41,8 +41,13 @@ struct PlayerView: View {
     /// Going to the background, held back while automatic picture-in-picture may still announce itself.
     @State var pendingBackground: Task<Void, Never>?
 
-    /// How long the controls stay after the last touch while playing.
-    let hideDelay: UInt64 = 3_000_000_000
+    /// A double tap on either side of the picture skips, as the profile chose.
+    var doubleTapSeek: Bool { state?.doubleTapSeek ?? true }
+
+    /// How long the controls stay after the last touch while playing, from the profile.
+    var hideDelay: UInt64 {
+        UInt64(state?.controlsHideSeconds ?? ProfileSettings.Companion.shared.DEFAULT_CONTROLS_HIDE_SECONDS) * 1_000_000_000
+    }
     /// How long the background waits for automatic picture-in-picture to start before it pauses.
     let pictureInPictureGrace: UInt64 = 500_000_000
 
@@ -92,8 +97,10 @@ struct PlayerView: View {
                         SpatialTapGesture(count: 2)
                             .onEnded { tapToSkip(at: $0.location.x, width: proxy.size.width) }
                             .exclusively(before: TapGesture().onEnded { toggleControls() }),
-                        including: isSkipping ? .none : .all
+                        including: !isSkipping && doubleTapSeek ? .all : .none
                     )
+                    // Without double-tap seeking a tap answers at once, with no wait for a second one.
+                    .gesture(TapGesture().onEnded { toggleControls() }, including: !isSkipping && !doubleTapSeek ? .all : .none)
                     .swipeForLevels(swipe, enabled: swipeEnabled, size: proxy.size) {
                         model.userInteraction()
                         if controlsVisible { scheduleHide() }

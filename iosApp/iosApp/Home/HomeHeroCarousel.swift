@@ -3,7 +3,7 @@ import UIKit
 import Shared
 
 /// The featured items: one card, or from two a paged `HeroPager` of them with the system's page dots under it. It moves on by itself
-/// every `HERO_ADVANCE_MILLIS`, round and round; a swipe, a tap on the dots or a long press (which opens the poster menu) stops that
+/// every `advanceMillis` (the profile's pace), round and round; a swipe, a tap on the dots or a long press (which opens the poster menu) stops that
 /// until Home is left, and it never moves under Reduce Motion, with VoiceOver on, or while Home is not on screen and in front. Swipes
 /// run round too: past the last item comes the first, and before the first the last. Play and My List act on their own page.
 struct HomeHeroCarousel: View {
@@ -11,8 +11,11 @@ struct HomeHeroCarousel: View {
     let onPlay: (String) -> Void
     let onOpen: (String) -> Void
     let onMyList: (String) -> Void
+    /// How long each page shows before it moves on; 0 never moves on by itself.
+    var advanceMillis: Int64 = HomeHeroKt.HERO_ADVANCE_MILLIS
 
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.heroHeight) private var heroHeight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
@@ -36,7 +39,7 @@ struct HomeHeroCarousel: View {
             VStack(spacing: 0) {
                 // The card's own size; the pager under it is a gap wider, half on each side, so the neighbouring card stays out of sight.
                 Color.clear
-                    .aspectRatio(wide ? 2.6 : 4.0 / 3.0, contentMode: .fit)
+                    .aspectRatio(CGFloat(HomeHeroKt.heroAspectRatio(wide: wide, height: heroHeight)), contentMode: .fit)
                     .overlay {
                         HeroPager(pages: items.count + 2, slot: $slot, gap: Space.s2) { slot in
                             let index = (slot + items.count - 1) % items.count
@@ -51,6 +54,7 @@ struct HomeHeroCarousel: View {
                             )
                             // The pager's cells are hosted apart from this view, so the poster menu is handed on.
                             .environment(\.tileMenu, tileMenu)
+                            .environment(\.heroHeight, heroHeight)
                             // The copies at the ends are only passed through; VoiceOver reads the real pages.
                             .accessibilityHidden(slot == 0 || slot == items.count + 1)
                         }
@@ -96,7 +100,7 @@ struct HomeHeroCarousel: View {
             }
             .task(id: AdvanceKey(page: page, running: running)) {
                 guard running else { return }
-                try? await Task.sleep(nanoseconds: UInt64(HomeHeroKt.HERO_ADVANCE_MILLIS) * 1_000_000)
+                try? await Task.sleep(nanoseconds: UInt64(advanceMillis) * 1_000_000)
                 guard !Task.isCancelled else { return }
                 // From the last item this lands on the copy of the first after it, which then becomes the real first.
                 autoPage = (page + 1) % items.count
@@ -106,7 +110,7 @@ struct HomeHeroCarousel: View {
     }
 
     private var running: Bool {
-        !swiped && !reduceMotion && !voiceOver && scenePhase == .active && onScreen
+        advanceMillis > 0 && !swiped && !reduceMotion && !voiceOver && scenePhase == .active && onScreen
     }
 
     /// The row the page dots sit in; the skeleton keeps it too when several items are coming, so the card does not move.

@@ -5,22 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import app.vibeyfin.app.theme.VibeyFinTokens
 
 /** The search field of a [PickerSheet]. */
@@ -52,23 +41,12 @@ fun PickerSheet(
         val plain = modifier.padding(horizontal = VibeyFinTokens.Space.s2)
 
         search?.let { field ->
-            val focus = remember { FocusRequester() }
-
-            LaunchedEffect(Unit) { focus.requestFocus() }
-            TextField(
-                value = field.query,
-                onValueChange = field.onChange,
-                singleLine = true,
-                placeholder = { Text(field.hint) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                shape = RoundedCornerShape(50),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = VibeyFinTokens.Colors.surface2,
-                    unfocusedContainerColor = VibeyFinTokens.Colors.surface2,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = VibeyFinTokens.Space.s4, vertical = VibeyFinTokens.Space.s2).focusRequester(focus),
+            SearchField(
+                field.query,
+                field.hint,
+                field.onChange,
+                Modifier.fillMaxWidth().padding(horizontal = VibeyFinTokens.Space.s4, vertical = VibeyFinTokens.Space.s2),
+                autoFocus = true,
             )
         }
 

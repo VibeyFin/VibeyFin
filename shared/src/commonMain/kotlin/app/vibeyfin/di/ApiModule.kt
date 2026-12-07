@@ -3,7 +3,6 @@ package app.vibeyfin.di
 import app.vibeyfin.data.api.ClientInfoProvider
 import app.vibeyfin.data.api.JellyfinApiFactory
 import app.vibeyfin.data.api.JellyfinHttpClient
-import app.vibeyfin.data.api.ServerReachability
 import app.vibeyfin.data.api.Timeouts
 import app.vibeyfin.data.api.UnauthorizedEvents
 import app.vibeyfin.data.platform.DeviceInfo
@@ -30,6 +29,7 @@ import app.vibeyfin.domain.ServerResolver
 import app.vibeyfin.domain.StartupRouter
 import app.vibeyfin.domain.WatchChanges
 import app.vibeyfin.domain.WatchRepository
+import app.vibeyfin.domain.WatchedDownloads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,7 +52,6 @@ fun apiModule() = module {
     }
 
     single { UnauthorizedEvents() }
-    single { ServerReachability() }
     single {
         JellyfinApiFactory(
             JellyfinHttpClient.create(
@@ -61,7 +60,6 @@ fun apiModule() = module {
                 gate = get<SkeletonGate>().takeIf { get<DeviceInfo>().debugBuild },
             ),
             unauthorized = get(),
-            reachability = get(),
         )
     }
     single { ServerConnector(get(), get()) }
@@ -73,7 +71,7 @@ fun apiModule() = module {
     single { OfflineProgress(get(), get(), get()) }
     single { OfflineSync(get(), get(), get(), get()) }
     // One per player, like PlaybackReporter: it holds where this playback is.
-    factory { LocalPlaybackReporter(get(), get(ApplicationScope), get(), get(), get(), get()) }
+    factory { LocalPlaybackReporter(get(), get(ApplicationScope), get(), get(), get(), get(), WatchedDownloads(get(), get())) }
     single { DownloadRepository(get(), get(), get(), get(), get(), get(), get(), get()) }
     single { DownloadRunner(get(), get(), get(), get(), get(), get(), get(), speeds = get(), external = getOrNull(), playable = getOrNull(), alerts = getOrNull() ?: NoDownloadAlerts) }
     single { AuthRepository(get(), get(), get(), get()) }

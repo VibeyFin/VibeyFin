@@ -87,7 +87,7 @@ struct SeerrSeasonPickerView: View {
     private func seasonRow(_ season: SeerrPickerSeason) -> some View {
         let content = HStack(spacing: Space.s4) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(season.name).foregroundStyle(season.locked ? Color.secondary : Color.primary)
+                Text(season.name).foregroundStyle(season.locked ? Brand.inkMuted : Brand.ink)
                 Text(season.episodes).font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)

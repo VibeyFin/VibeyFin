@@ -1,6 +1,7 @@
 package app.vibeyfin.ui.home
 
 import app.vibeyfin.domain.HomeFilter
+import app.vibeyfin.domain.RowLook
 import app.vibeyfin.domain.model.MediaItem
 
 /** What a row's "See all" opens. */
@@ -28,6 +29,8 @@ data class MediaRow(
     val message: String? = null,
     /** Opens the whole list; null when the row has no such list. */
     val seeAll: SeeAll? = null,
+    /** How the profile set the row to look. */
+    val look: RowLook = RowLook(),
 ) {
     val isVisible: Boolean get() = loading || message != null || items.isNotEmpty()
 }

@@ -79,7 +79,7 @@ private struct SkeletonShimmerBand: View {
         let half: CGFloat   = CGFloat(SkeletonShimmer.shared.bandHalfWidth(sweepWidth: Float(sweepWidth)))
 
         if let points = ShimmerBand.points(center: center, half: half, minX: frame.minX, width: frame.width) {
-            LinearGradient(colors: [.clear, Color(.separator), .clear], startPoint: points.start, endPoint: points.end)
+            LinearGradient(colors: [.clear, Brand.line, .clear], startPoint: points.start, endPoint: points.end)
         }
     }
 }

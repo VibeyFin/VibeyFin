@@ -201,6 +201,11 @@ final class PlayerController: ObservableObject {
         engine.pause()
     }
 
+    /// Draws the picture at the profile's size: fit, stretched or zoomed to fill.
+    func setVideoFit(_ fit: VideoFit) {
+        engine.setVideoGravity(VideoGravity.of(fit))
+    }
+
     /// Plays at `speed` from now on; a pause and resume (or a seek that resumes) keeps it.
     func setSpeed(_ speed: Float) {
         engine.setSpeed(speed, applyNow: isPlaying)

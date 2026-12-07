@@ -48,7 +48,7 @@ struct ItemView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
+            Brand.bg.ignoresSafeArea()
             if let state = model.state, !state.loading {
                 if let item = state.item {
                     page(item, state: state)
@@ -61,7 +61,8 @@ struct ItemView: View {
                 }
             } else {
                 // The grey page, in the shapes of the real one; it fades into it, so opening a title is not a sudden cut.
-                ItemSkeleton(wide: wide, margin: margin) { ItemHeroPlaceholder(centered: $0) }
+                let placeholder: ItemUiState = ItemPlaceholderKt.placeholderItemPage(loading: model.state)
+                ItemSkeleton(wide: wide, margin: margin, page: placeholder) { ItemHeroPlaceholder(page: placeholder, centered: $0) }
                     .transition(.opacity)
             }
         }
@@ -121,6 +122,29 @@ struct ItemView: View {
 
     private func page(_ item: MediaItem, state: ItemUiState) -> some View {
         let sections = VStack(alignment: .leading, spacing: Space.s5) {
+            // In the profile's order, its hidden sections left out.
+            ForEach(state.sections, id: \.self) { section in
+                itemSection(section, item: item, state: state)
+            }
+        }
+        .screenMargin()
+        .padding(.vertical, Space.s5)
+        let playHere: (Bool) -> Void = { play(startOver: $0, state: state) }
+        let playTrailer: (String) -> Void = { player.play($0) }
+        return Group {
+            if wide {
+                wideLayout(item, state: state, sections: sections, onPlay: playHere, onPlayTrailer: playTrailer)
+            } else {
+                phoneLayout(item, state: state, sections: sections, onPlay: playHere, onPlayTrailer: playTrailer)
+            }
+        }
+        .environment(\.screenMarginOverride, wide ? Space.s6 : nil)
+    }
+
+    @ViewBuilder
+    private func itemSection(_ section: ItemSection, item: MediaItem, state: ItemUiState) -> some View {
+        switch section {
+        case .episodes:
             if item.kind == ItemKind.series {
                 SeasonsSectionView(
                     seasons: state.seasons,
@@ -137,36 +161,31 @@ struct ItemView: View {
                     downloadActions: downloadActions
                 )
             }
+        case .cast:
             if !item.cast.isEmpty {
                 CastSectionView(cast: item.cast.map(CastPerson.init), tile: wide ? 112 : 88, margin: margin, onOpenPerson: onOpenPerson)
             }
-            // Behind the scenes and the like.
-            if let extras = state.extras, extras.isVisible {
-                MediaRowView(row: extras, onOpen: onOpen, onSeeAll: { _ in }, onRetry: { model.retryExtras() }, tileWidth: wide ? 260 : 200)
-                    .padding(.horizontal, -margin)
-            }
-            // The collections it is part of: a poster each, and one opens the collection's members.
-            if let collections = state.collections, collections.isVisible {
-                MediaRowView(row: collections, onOpen: onOpen, onSeeAll: { _ in }, onRetry: { model.retryCollections() }, tileWidth: wide ? 168 : 112)
-                    .padding(.horizontal, -margin)
-            }
+        case .extras, .collections:
+            rowSection(section, state: state)
+        case .morelikethis:
             similarSection(state)
+        default:
             if !state.technical.isEmpty {
                 TechnicalInfoView(lines: state.technical, onSearchSubtitles: { searchingSubtitles = true }, onDeleteSubtitles: { deletingSubtitles = true })
             }
         }
-        .screenMargin()
-        .padding(.vertical, Space.s5)
-        let playHere: (Bool) -> Void = { play(startOver: $0, state: state) }
-        let playTrailer: (String) -> Void = { player.play($0) }
-        return Group {
-            if wide {
-                wideLayout(item, state: state, sections: sections, onPlay: playHere, onPlayTrailer: playTrailer)
-            } else {
-                phoneLayout(item, state: state, sections: sections, onPlay: playHere, onPlayTrailer: playTrailer)
-            }
+    }
+
+    /// Special features (behind the scenes and the like), or the collections it is part of: a poster each, one opens the collection.
+    @ViewBuilder
+    private func rowSection(_ section: ItemSection, state: ItemUiState) -> some View {
+        if section == .extras, let extras = state.extras, extras.isVisible {
+            MediaRowView(row: extras, onOpen: onOpen, onSeeAll: { _ in }, onRetry: { model.retryExtras() }, tileWidth: wide ? 260 : 200, placeholder: Placeholders.shared.extraTile)
+                .padding(.horizontal, -margin)
+        } else if section == .collections, let collections = state.collections, collections.isVisible {
+            MediaRowView(row: collections, onOpen: onOpen, onSeeAll: { _ in }, onRetry: { model.retryCollections() }, tileWidth: wide ? 168 : 112)
+                .padding(.horizontal, -margin)
         }
-        .environment(\.screenMarginOverride, wide ? Space.s6 : nil)
     }
 
     /// More like this: the library's titles with Seerr's mixed in, once read; the library's row while it loads or when it fails.
@@ -214,7 +233,7 @@ struct ItemView: View {
                         )
                         sections
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(.systemBackground))
+                            .background(Brand.bg)
                     }
                 }
             }

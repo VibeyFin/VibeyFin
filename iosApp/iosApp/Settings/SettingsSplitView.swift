@@ -7,8 +7,6 @@ struct SettingsEntryView: View {
     let onExit: (HomeExit) -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dismiss) private var dismiss
-    /// Leaving is done once, however many times the state reports Disconnected.
-    @State private var exited = false
 
     var body: some View {
         Group {
@@ -16,7 +14,7 @@ struct SettingsEntryView: View {
             // A spinner meanwhile, so the wait never reads as an empty page.
             if model.state?.locked ?? true {
                 ZStack {
-                    Color(.systemGroupedBackground).ignoresSafeArea()
+                    Brand.bg.ignoresSafeArea()
                     ProgressView().accessibilityLabel(Strings.shared.loadingPage)
                 }
             } else if sizeClass == .regular {
@@ -28,18 +26,9 @@ struct SettingsEntryView: View {
         // On a regular width the split view has its own bars and its own way back (the chevron in its sidebar), so the stack's bar is hidden
         // from the start: it would be an empty header with a second back button.
         .toolbar(sizeClass == .regular ? .hidden : .automatic, for: .navigationBar)
-        .onAppear { model.start() }
-        // The session ended (Switch profile once its PIN was right, a confirmed Sign out): "Who's watching?" on the server we were on, the
-        // same way back as Home's. One observer here, not on every page of the stack, and only for Disconnected: an expired token takes
-        // the global route to "Who's watching?" instead.
-        .onChange(of: model.state?.disconnected ?? false) { _, disconnected in
-            guard disconnected, !exited else { return }
-            exited = true
-            if model.lastServerId.isEmpty {
-                onExit(HomeExitServers.shared)
-            } else {
-                onExit(HomeExitWhoIsWatching(serverId: model.lastServerId))
-            }
+        .onAppear {
+            model.onSessionEnded = onExit
+            model.start()
         }
         // The PIN to open Settings was dismissed: back to where Settings was opened from.
         .onChange(of: model.state?.leave) { _, leave in
@@ -76,7 +65,7 @@ struct SettingsSplitView: View {
                 }
         } detail: {
             ZStack {
-                Color(.systemGroupedBackground).ignoresSafeArea()
+                Brand.bg.ignoresSafeArea()
                 if let link = selectedLink {
                     // A link inside a page pushes over the detail.
                     NavigationStack {

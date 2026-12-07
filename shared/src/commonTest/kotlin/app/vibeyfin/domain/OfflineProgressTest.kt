@@ -185,4 +185,16 @@ class OfflineProgressTest {
         assertEquals(true, app.profileSettings.autoCleanWatched.first())
         assertEquals(20_000L, app.profileSettings.storageLimitMb.first())
     }
+
+    @Test
+    fun aWatchedDownloadFollowsItsOwnProfilesSetting() = runTest {
+        savedAlex()
+        app.database.accountDao().setAutoCleanWatched("srv-1", "u1", true)
+        app.downloads.upsert(download("e1", DOWNLOAD_DONE))
+        app.accounts.saveSession("srv-1", "u2", "Sam", null, "token-2")
+
+        WatchedDownloads(app.profileSettings, app.downloadRepository).watched(ProfileRef("srv-1", "u1"), "e1")
+
+        assertEquals(0, app.database.count("downloads"))
+    }
 }

@@ -18,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -395,17 +396,52 @@ class NewTitlesPollerTest {
     }
 
     @Test
-    fun `the count of profiles to poll follows the toggle and the session`() = runTest {
+    fun theDeviceChecksAsOftenAsTheMostFrequentNotifiedProfileAsks() = runTest {
+        assertEquals(null, dao.observeNewTitlesCheckHours().first())
+
         app.signedIn()
-        assertEquals(0, dao.observeNotifiableProfileCount().first())
+        app.profileSettings.setNotificationsEnabled(true)
+        assertEquals(4, dao.observeNewTitlesCheckHours().first { it == 4 })
+
+        app.profileSettings.set(ProfileSettingDefinitions.NewTitlesCheckHours, 2)
+        assertEquals(2, dao.observeNewTitlesCheckHours().first { it == 2 })
+
+        app.profileSettings.setNotificationsEnabled(false)
+        assertEquals(null, dao.observeNewTitlesCheckHours().first { it == null })
+    }
+
+    @Test
+    fun `a profile that can't be notified doesn't set the pace`() = runTest {
+        app.signedIn()
+        enable()
+        app.profileSettings.set(ProfileSettingDefinitions.NewTitlesCheckHours, 24)
+        app.accounts.saveSession("srv-1", "u2", "Sam", null, "token-2")
+        enable(userId = "u2")
+        dao.setProfileCheckHours("srv-1", "u2", 2)
+        assertEquals(2, dao.observeNewTitlesCheckHours().first { it == 2 })
+
+        dao.setKidsProfile("srv-1", "u2", true)
+        assertEquals(24, dao.observeNewTitlesCheckHours().first { it == 24 })
+
+        dao.setKidsProfile("srv-1", "u2", false)
+        assertEquals(2, dao.observeNewTitlesCheckHours().first { it == 2 })
+
+        app.accounts.expire("srv-1", "u2")
+        assertEquals(24, dao.observeNewTitlesCheckHours().first { it == 24 })
+    }
+
+    @Test
+    fun `no profile asks for a pace until one is notified and signed in`() = runTest {
+        app.signedIn()
+        assertEquals(null, dao.observeNewTitlesCheckHours().first())
         enable()
         app.accounts.saveSession("srv-1", "u2", "Sam", null, "token-2")
         enable(userId = "u2")
-        assertEquals(2, dao.observeNotifiableProfileCount().first())
+        assertNotNull(dao.observeNewTitlesCheckHours().first())
 
         app.accounts.expire("srv-1", "u2")
         dao.setNotificationsEnabled("srv-1", "u1", false)
 
-        assertEquals(0, dao.observeNotifiableProfileCount().first())
+        assertEquals(null, dao.observeNewTitlesCheckHours().first())
     }
 }

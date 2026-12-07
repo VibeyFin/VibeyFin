@@ -44,9 +44,10 @@ class ProfileSettings(
         setting.observe(dao, account).collect { value -> read.update { it.with(setting, value) } }
     }
 
-    private fun <T : Any> observe(setting: ProfileSetting<T>): Flow<T?> = forAccount { account -> setting.observe(dao, account) }
+    fun <T : Any> observe(setting: ProfileSetting<T>): Flow<T?> = forAccount { account -> setting.observe(dao, account) }
 
-    private suspend fun <T : Any> set(setting: ProfileSetting<T>, value: T) {
+    /** Saves [value] when [setting] accepts it; does nothing when nobody is signed in. */
+    suspend fun <T : Any> set(setting: ProfileSetting<T>, value: T) {
         if (!setting.accepts(value)) return
         connection.asAccount(Unit) { account -> setting.write(dao, account, value) }
     }
@@ -64,7 +65,7 @@ class ProfileSettings(
     /** How many genre rows Home shows: [HOME_GENRES_ALL], [HOME_GENRES_NONE], or the biggest this many. Null when nobody is signed in. */
     val homeGenreRows: Flow<Int?> = observe(ProfileSettingDefinitions.HomeGenreRows)
 
-    /** How many items Home features above Continue watching, one of [HOME_HERO_CHOICES]; 0 is off. One by default. Null when nobody is signed in. */
+    /** How many items Home features above Continue watching, one of [HOME_HERO_CHOICES]; 0 is off. Three by default. Null when nobody is signed in. */
     val homeHeroItems: Flow<Int?> = observe(ProfileSettingDefinitions.HomeHeroItems)
 
     /** Whether Home's Recently added and genre rows, and More like this, include watched titles. On by default. Null when nobody is signed in. */
@@ -229,6 +230,46 @@ class ProfileSettings(
     /** Accepts one of [HOME_GENRE_CHOICES]; anything else is ignored. Does nothing when nobody is signed in. */
     suspend fun setHomeGenreRows(value: Int) = set(ProfileSettingDefinitions.HomeGenreRows, value)
 
+    /** Null when nobody is signed in. */
+    val seekControls: Flow<SeekControls?> = observe(ProfileSettingDefinitions.SeekControls).map { code -> code?.let { storedChoice(it, SeekControls.ButtonsAndDoubleTap) } }
+
+    /** Null when nobody is signed in. */
+    val upNextTiming: Flow<UpNextTiming?> = observe(ProfileSettingDefinitions.UpNextTiming).map { code -> code?.let { storedChoice(it, UpNextTiming.AtCredits) } }
+
+    /** Null when nobody is signed in. */
+    val videoFit: Flow<VideoFit?> = observe(ProfileSettingDefinitions.VideoFit).map { code -> code?.let { storedChoice(it, VideoFit.Fit) } }
+
+    /** Null when nobody is signed in. */
+    val subtitlePosition: Flow<SubtitlePosition?> = observe(ProfileSettingDefinitions.SubtitlePosition).map { code -> code?.let { storedChoice(it, SubtitlePosition.Bottom) } }
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setHomeRowLayout(rows: List<HomeRowSetting>): Unit = set(ProfileSettingDefinitions.HomeRowLayout, HomeLayout.serialize(rows))
+
+    /** Puts Home's rows back in the default order, all shown, with their own titles. Does nothing when nobody is signed in. */
+    suspend fun resetHomeRowLayout(): Unit = set(ProfileSettingDefinitions.HomeRowLayout, "")
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setTabLayout(tabs: List<TabSetting>): Unit = set(ProfileSettingDefinitions.TabLayoutSetting, TabLayout.serialize(tabs))
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setStartTab(tab: AppTab): Unit = set(ProfileSettingDefinitions.StartTab, tab.name)
+
+    /** Does nothing when nobody is signed in. */
+    suspend fun setItemSections(sections: List<ItemSectionSetting>): Unit = set(ProfileSettingDefinitions.ItemSections, ItemLayout.serialize(sections))
+
+    /** Whether [profile], signed in or not, wants a download it has watched removed. */
+    suspend fun removesWatchedDownloads(profile: ProfileRef): Boolean = dao.observeAutoCleanWatched(profile.serverId, profile.userId).first() == true
+
+    /** Puts the profile's settings back to their defaults, all but [ProfileSettingDefinitions.keptOnReset]. Does nothing when nobody is signed in. */
+    suspend fun resetAll(): Unit = reset(ProfileSettingDefinitions.all.filterNot { it in ProfileSettingDefinitions.keptOnReset })
+
+    /** Puts [settings] back to their defaults. */
+    suspend fun reset(settings: List<ProfileSetting<*>>) {
+        settings.forEach { setting -> resetOne(setting) }
+    }
+
+    private suspend fun <T : Any> resetOne(setting: ProfileSetting<T>): Unit = set(setting, setting.default)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> forAccount(observe: (Account) -> Flow<T?>): Flow<T?> = connection.state
         .map { it.accountOrNull() }
@@ -268,11 +309,86 @@ class ProfileSettings(
         /** Subtitle sizes: small, medium, large, extra large. */
         val SUBTITLE_SIZE_CHOICES = listOf(0, 1, 2, 3)
 
-        /** Subtitle text colours: white, yellow, light blue. */
-        val SUBTITLE_COLOR_CHOICES = listOf(0, 1, 2)
+        /** Subtitle text colours: white, yellow, light blue, green, pink. */
+        val SUBTITLE_COLOR_CHOICES = listOf(0, 1, 2, 3, 4)
 
-        /** Subtitle backgrounds: none, shadow, box. */
-        val SUBTITLE_BACKGROUND_CHOICES = listOf(0, 1, 2)
+        /** Subtitle backgrounds: none, shadow, box, outline. */
+        val SUBTITLE_BACKGROUND_CHOICES = listOf(0, 1, 2, 3)
+
+        const val SUBTITLE_BACKGROUND_OUTLINE = 3
+
+        const val DEFAULT_SUBTITLE_OPACITY = 100
+
+        /** Subtitle text opacity, in percent. */
+        val SUBTITLE_OPACITY_CHOICES = listOf(100, 75, 50)
+
+        /** The hero picks from what was added lately and from My List. */
+        const val HERO_FROM_NEW_AND_MY_LIST = 0
+
+        const val HERO_FROM_NEW = 1
+
+        const val HERO_FROM_MY_LIST = 2
+
+        /** The hero picks unwatched titles at random from the whole library, the best rated first. */
+        const val HERO_FROM_UNWATCHED = 3
+
+        val HERO_SOURCE_CHOICES = listOf(HERO_FROM_NEW_AND_MY_LIST, HERO_FROM_NEW, HERO_FROM_MY_LIST, HERO_FROM_UNWATCHED)
+
+        const val HERO_SHORT = 0
+
+        const val HERO_STANDARD = 1
+
+        /** The Library tab and category pages show posters in a grid, or a list. */
+        const val LIBRARY_POSTERS = 0
+        const val LIBRARY_LIST = 1
+
+        const val HERO_TALL = 2
+
+        val HERO_HEIGHT_CHOICES = listOf(HERO_SHORT, HERO_STANDARD, HERO_TALL)
+
+        const val DEFAULT_HERO_ADVANCE_SECONDS = 8
+
+        /** How long each hero page shows, in seconds; 0 never moves on by itself. */
+        val HERO_ADVANCE_CHOICES = listOf(0, 5, 8, 12, 20)
+
+        /** Home shows a row for each genre the profile chose ([homeGenreIds]). */
+        const val HOME_GENRES_CHOSEN = -2
+
+        /** The chosen genre ids stored as [value], in the order they were stored, without blanks or repeats. */
+        fun homeGenreIds(value: String): List<String> = value.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+        const val DEFAULT_SPEED_PERCENT = 100
+
+        /** Every speed the player can offer, in percent. */
+        val SPEED_PERCENT_CHOICES = listOf(50, 75, 100, 125, 150, 175, 200)
+
+        /** The speeds the menu offers until the profile changes them. */
+        const val DEFAULT_OFFERED_SPEEDS = "50,75,100,125,150,200"
+
+        /** The offered speeds stored as [value], in [SPEED_PERCENT_CHOICES] order with 100 always among them; unknown parts are dropped. */
+        fun offeredSpeeds(value: String): List<Int> {
+            val parts: Set<Int> = value.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet() + DEFAULT_SPEED_PERCENT
+
+            return SPEED_PERCENT_CHOICES.filter { it in parts }
+        }
+
+        /** How [speeds] are stored: the same normalised list [offeredSpeeds] reads. */
+        fun offeredSpeedsValue(speeds: Collection<Int>): String = offeredSpeeds(speeds.joinToString(",")).joinToString(",")
+
+        const val DEFAULT_UP_NEXT_COUNTDOWN_SECONDS = 10
+
+        /** How long the Up next card counts down, in seconds. */
+        val UP_NEXT_COUNTDOWN_CHOICES = listOf(5, 10, 15, 20, 30)
+
+        const val DEFAULT_RESUME_REWIND_SECONDS = 5
+
+        /** How far before where the user stopped resuming starts, in seconds; 0 is right there. */
+        val RESUME_REWIND_CHOICES = listOf(0, 5, 10, 15, 30)
+
+        const val DEFAULT_CONTROLS_HIDE_SECONDS = 3
+
+        /** How long the controls stay after a touch, in seconds. */
+        val CONTROLS_HIDE_CHOICES = listOf(2, 3, 5, 8)
 
         /** Notification scope: new episodes of the shows the profile follows, and new movies. */
         const val NOTIFY_FOLLOWED = 0
@@ -284,6 +400,10 @@ class ProfileSettings(
 
         /** What notifies, in the order the setting lists them. */
         val NOTIFICATION_SCOPE_CHOICES = listOf(NOTIFY_FOLLOWED, NOTIFY_EVERYTHING)
+
+        /** How often, in hours, the device looks for new titles. */
+        const val DEFAULT_CHECK_HOURS = 4
+        val CHECK_HOURS_CHOICES = listOf(1, 2, DEFAULT_CHECK_HOURS, 8, 24)
 
         /** Episodes in a row before the player asks "Are you still watching?". */
         const val DEFAULT_BINGE_THRESHOLD = 3
@@ -297,13 +417,13 @@ class ProfileSettings(
         /** Home shows no genre rows. */
         const val HOME_GENRES_NONE = -1
 
-        /** The Home hero features one item, as before it could feature more. */
-        const val DEFAULT_HOME_HERO_ITEMS = 1
+        /** A new profile features three items on Home. */
+        const val DEFAULT_HOME_HERO_ITEMS = 3
 
         /** How many items the Home hero features, in the order the setting lists them; 0 is off, 2 and up a carousel. */
         val HOME_HERO_CHOICES = listOf(0, 1, 2, 3, 4, 5)
 
         /** The choices, in the order the setting lists them. */
-        val HOME_GENRE_CHOICES = listOf(HOME_GENRES_ALL, 20, 10, 5, 3, HOME_GENRES_NONE)
+        val HOME_GENRE_CHOICES = listOf(HOME_GENRES_ALL, 20, 10, 5, 3, HOME_GENRES_CHOSEN, HOME_GENRES_NONE)
     }
 }

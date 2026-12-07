@@ -19,12 +19,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -35,6 +33,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,7 +66,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.vibeyfin.app.addserver.AddServerRoute
 import app.vibeyfin.app.children.ChildrenRoute
-import app.vibeyfin.app.components.AppBanner
 import app.vibeyfin.app.components.TileMenuSheet
 import app.vibeyfin.app.downloads.DownloadConfirmDialog
 import app.vibeyfin.app.downloads.DownloadsRoute
@@ -111,18 +110,21 @@ import app.vibeyfin.domain.model.SeerrTitle
 import app.vibeyfin.ui.banner.AppBannerViewModel
 import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.home.HomeViewModel
+import app.vibeyfin.ui.home.SeeAll
 import app.vibeyfin.ui.item.Trailer
 import app.vibeyfin.ui.notifications.NotificationOpenViewModel
 import app.vibeyfin.ui.notifications.NotificationRoute
 import app.vibeyfin.ui.seerr.SeerrListKind
 import app.vibeyfin.ui.seerr.SeerrNoticeAction
 import app.vibeyfin.ui.settings.SettingsPageId
+import app.vibeyfin.ui.tabs.TabsUiState
+import app.vibeyfin.ui.tabs.TabsViewModel
 import app.vibeyfin.ui.tile.TileMenuViewModel
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
-private const val SLIDE_MS = 180
+private const val SLIDE_MS = PageTransitions.SLIDE_MS
 
 private const val DETAIL_FADE_MS = 300
 
@@ -132,12 +134,7 @@ private const val DETAIL_UNDER_FADE_MS = 200
 // Home rising under the profile's picture as it flies to the button
 private const val SIGN_IN_FADE_MS = 400
 
-// A switch, not an opening: cross-fade with no scale
-private const val TAB_FADE_MS = 110
-
-private const val SLIDE_FRACTION = 5
-
-private const val OPEN_START_SCALE = 0.92f
+private const val TAB_FADE_MS = PageTransitions.SWITCH_FADE_MS
 
 private const val PLAYER_FADE_MS = 320
 
@@ -161,7 +158,7 @@ private fun enter(target: NavBackStackEntry, from: NavBackStackEntry, playerTurn
 } else if (target.opensPlayer()) {
     fadeIn(tween(PLAYER_FADE_MS)) + scaleIn(tween(PLAYER_FADE_MS), initialScale = PLAYER_START_SCALE)
 } else {
-    scaleIn(tween(SLIDE_MS), initialScale = OPEN_START_SCALE) + fadeIn(tween(SLIDE_MS))
+    PageTransitions.open()
 }
 
 private fun exit(target: NavBackStackEntry, from: NavBackStackEntry, playerTurns: Boolean) = if (target.opensPlayer() && playerTurns) {
@@ -191,7 +188,7 @@ private fun popEnter(leaving: NavBackStackEntry, playerTurns: Boolean) = if (lea
 } else if (leaving.isDetail()) {
     fadeIn(tween(DETAIL_FADE_MS))
 } else {
-    slideInHorizontally(tween(SLIDE_MS)) { -it / SLIDE_FRACTION } + fadeIn(tween(SLIDE_MS))
+    PageTransitions.back()
 }
 
 private fun popExit(leaving: NavBackStackEntry, playerTurns: Boolean) = if (leaving.opensPlayer() && playerTurns) {
@@ -201,7 +198,7 @@ private fun popExit(leaving: NavBackStackEntry, playerTurns: Boolean) = if (leav
 } else if (leaving.isDetail()) {
     fadeOut(tween(DETAIL_FADE_MS))
 } else {
-    slideOutHorizontally(tween(SLIDE_MS)) { it / SLIDE_FRACTION } + fadeOut(tween(SLIDE_MS))
+    PageTransitions.backOut()
 }
 
 @Composable
@@ -224,7 +221,6 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
     val appOffline: OfflineMode = koinInject()
     val offline by appOffline.isOffline.collectAsStateWithLifecycle()
     val bannerModel: AppBannerViewModel = koinViewModel()
-    val banner by bannerModel.banner.collectAsStateWithLifecycle()
 
     ToastEffect(bannerModel)
 
@@ -249,8 +245,9 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
         }
     }
 
-    // Library needs the server: going offline while on it moves to Home (what the bar still offers)
-    LaunchedEffect(offline, currentTab) { if (offline && currentTab == Tab.Library) select(Tab.Home) }
+    val tabsViewModel: TabsViewModel = koinViewModel()
+    val tabsState: TabsUiState by tabsViewModel.uiState.collectAsStateWithLifecycle()
+    val tabs: List<Tab> = tabsState.tabs.map { Tab.valueOf(it.name) }
 
     NotificationRouteEffect(notificationOpen, backStackEntry, currentTab, select, leave, navController)
 
@@ -261,9 +258,10 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
 
     val onPlayer = backStackEntry?.opensPlayer() == true
 
+    TabsEffects(tabsViewModel, tabsState, currentTab, onPlayer, navController, select)
+
     val playerTurns = rememberPlayerTurns()
 
-    val tabs = Tab.entries.filter { !offline || it != Tab.Library }
     // Less the keyboard, which pageInsetsPadding lifts the page by: the two would otherwise add up
     val bottomBarPadding = (navigationBarHeight() + (if (currentTab != null) FLOATING_BAR_SPACE else 0.dp) - keyboardHeight()).coerceAtLeast(0.dp)
 
@@ -289,16 +287,12 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
 
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                val shownBanner = banner.takeIf { !onPlayer }
-
-                // The banner takes the status bar's space, so the screen under it doesn't leave room for it again
-                shownBanner?.let { AppBanner(it, onAction = bannerModel::onAction) }
-
-                SharedTransitionLayout(Modifier.weight(1f).then(if (shownBanner != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
+                SharedTransitionLayout(Modifier.weight(1f)) {
                     CompositionLocalProvider(
                         LocalSharedTransitionScope provides this,
                         LocalBottomBarPadding provides bottomBarPadding,
                         LocalProfileButton provides profileButtonSlot(navController, offline, leave, signInFlight),
+                        LocalAppOffline provides offline,
                         LocalTileLongPress provides { item -> tileMenu.onOpen(item) },
                         // A title the library has gets the library's own menu; the Seerr one is for what can still be requested
                         LocalSeerrLongPress provides { title -> title.jellyfinItemId?.let(tileMenu::onOpenById) ?: run { seerrMenu = title } },
@@ -317,7 +311,7 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
                             predictivePopEnterTransition = { popEnter(initialState, playerTurns.leaving) },
                             predictivePopExitTransition = { popExit(initialState, playerTurns.leaving) },
                         ) {
-                            appGraph(navController, offline, select, leave, homeSession, signInFlight)
+                            appGraph(navController, select, leave, homeSession, signInFlight, tabsViewModel::onProfileOpened)
                         }
                     }
                 }
@@ -348,25 +342,31 @@ private fun NavGraphBuilder.details(navController: NavHostController, leave: (Ho
     sharedComposable<Children> { entry ->
         val route = entry.toRoute<Children>()
 
-        ChildrenRoute(
-            parentId = route.parentId,
-            title = route.title,
-            collectionHint = route.collection,
-            imageHint = route.imageUrl,
-            onBack = { navController.popBackStack() },
-            onOpen = open,
-            onOpenSeries = { seriesId -> navController.navigate(Item(seriesId)) },
-            onExit = leave,
-        )
+        CompositionLocalProvider(LocalGridScale provides route.gridScale) {
+            ChildrenRoute(
+                parentId = route.parentId,
+                title = route.title,
+                collectionHint = route.collection,
+                imageHint = route.imageUrl,
+                onBack = { navController.popBackStack() },
+                onOpen = open,
+                onOpenSeries = { seriesId -> navController.navigate(Item(seriesId)) },
+                onExit = leave,
+            )
+        }
     }
 
     sharedComposable<FilteredList> { entry ->
-        FilteredListRoute(
-            filter = entry.toRoute<FilteredList>().toFilter(),
-            onBack = { navController.popBackStack() },
-            onOpen = open,
-            onExit = leave,
-        )
+        val route = entry.toRoute<FilteredList>()
+
+        CompositionLocalProvider(LocalGridScale provides route.gridScale) {
+            FilteredListRoute(
+                filter = route.toFilter(),
+                onBack = { navController.popBackStack() },
+                onOpen = open,
+                onExit = leave,
+            )
+        }
     }
 
     sharedComposable<Item> { entry ->
@@ -520,19 +520,19 @@ private fun NavHostController.openItem(item: MediaItem) {
 
 private fun NavGraphBuilder.appGraph(
     navController: NavHostController,
-    offline: Boolean,
     select: (Tab) -> Unit,
     leave: (HomeExit) -> Unit,
     homeSession: HomeSession,
     signInFlight: SignInFlight,
+    onProfileOpened: () -> Unit,
 ) {
-    entryScreens(navController, homeSession, signInFlight)
-    tabGraphs(navController, offline, select, leave, homeSession)
+    entryScreens(navController, homeSession, signInFlight, onProfileOpened)
+    tabGraphs(navController, select, leave, homeSession)
     appScreens(navController, leave)
 }
 
 // Startup and signing in: everything before the tabs
-private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeSession: HomeSession, signInFlight: SignInFlight) {
+private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeSession: HomeSession, signInFlight: SignInFlight, onProfileOpened: () -> Unit) {
     composable<Startup> {
         StartupRoute(
             onDecided = { destination ->
@@ -546,8 +546,10 @@ private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeS
                         navController.navigate(WhoIsWatching(destination.serverId, destination.pinFor?.userId))
                     }
 
-                    StartDestination.Home ->
+                    StartDestination.Home -> {
+                        onProfileOpened()
                         navController.navigate(HomeTab) { popUpTo(Startup) { inclusive = true } }
+                    }
                 }
             },
         )
@@ -583,7 +585,10 @@ private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeS
                 homeStarted = true
             },
             // Home becomes the root: back from it leaves the app instead of returning to sign-in
-            onSignedIn = { navController.navigate(HomeTab) { popUpTo(Servers) { inclusive = true } } },
+            onSignedIn = {
+                onProfileOpened()
+                navController.navigate(HomeTab) { popUpTo(Servers) { inclusive = true } }
+            },
         )
     }
 
@@ -616,7 +621,6 @@ private fun NavGraphBuilder.entryScreens(navController: NavHostController, homeS
 
 private fun NavGraphBuilder.tabGraphs(
     navController: NavHostController,
-    offline: Boolean,
     select: (Tab) -> Unit,
     leave: (HomeExit) -> Unit,
     homeSession: HomeSession,
@@ -627,7 +631,8 @@ private fun NavGraphBuilder.tabGraphs(
     // screens, once per graph, so each tab has its own back stack.
     navigation<HomeTab>(startDestination = Home) {
         sharedComposable<Home> {
-            if (offline) {
+            // Read as the page draws, not when the graph was built: the graph is not rebuilt when the app goes on or offline
+            if (LocalAppOffline.current) {
                 OfflineHomeRoute(
                     onPlay = { itemId -> navController.navigate(Player(itemId)) },
                     onOpenDownloads = { select(Tab.Downloads) },
@@ -644,6 +649,7 @@ private fun NavGraphBuilder.tabGraphs(
                     onPlay = { itemId -> navController.navigate(Player(itemId)) },
                     onDetails = { itemId -> navController.navigate(Item(itemId)) },
                     onOpenList = { navController.navigate(it.toRoute()) },
+                    onSeeAll = { target, gridScale -> navController.navigate(target.toRoute(gridScale)) },
                 )
             }
         }
@@ -653,6 +659,8 @@ private fun NavGraphBuilder.tabGraphs(
 
     navigation<SearchTab>(startDestination = Search) {
         sharedComposable<Search> {
+            val offline: Boolean = LocalAppOffline.current
+
             SearchRoute(
                 onOpenSeerr = navController::openSeerr,
                 onOpenResult = { result ->
@@ -689,7 +697,7 @@ private fun NavGraphBuilder.tabGraphs(
             DownloadsRoute(
                 onOpen = { itemId -> navController.navigate(Item(itemId)) },
                 onPlay = { itemId -> navController.navigate(Player(itemId)) },
-                offline = offline,
+                offline = LocalAppOffline.current,
                 onExit = leave,
             )
         }
@@ -801,3 +809,9 @@ private fun NotificationRouteEffect(
 }
 
 private fun NavDestination.isInProfile() = !(hasRoute<Startup>() || hasRoute<Servers>() || hasRoute<WhoIsWatching>() || hasRoute<AddServer>() || hasRoute<ServerDetails>())
+
+/** Whether the app is offline now, for the pages inside the nav graph, which is built once and must not capture it. */
+val LocalAppOffline: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+
+/** How much wider than usual a poster grid's smallest poster is: a Home row's See all sets it from the row's grid density. */
+val LocalGridScale: ProvidableCompositionLocal<Float> = compositionLocalOf { 1f }

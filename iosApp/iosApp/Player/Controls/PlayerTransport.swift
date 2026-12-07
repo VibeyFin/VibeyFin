@@ -5,6 +5,8 @@ import SwiftUI
 /// glyphs carry the number of seconds from the settings.
 struct PlayerTransport: View {
     let isPlaying: Bool
+    /// The skip buttons show beside Play; off, Play is alone.
+    var showsSkips: Bool = true
     let skipBackSeconds: Int
     let skipForwardSeconds: Int
     let onSkipBack: () -> Void
@@ -17,12 +19,16 @@ struct PlayerTransport: View {
 
     var body: some View {
         HStack(spacing: Space.s6) {
-            glassDisc(symbol: Self.symbol("gobackward", seconds: skipBackSeconds), font: .title2, diameter: skipDiameter, action: onSkipBack)
-                .accessibilityLabel(Strings.shared.skipBackLabel(seconds: Int32(skipBackSeconds)))
+            if showsSkips {
+                glassDisc(symbol: Self.symbol("gobackward", seconds: skipBackSeconds), font: .title2, diameter: skipDiameter, action: onSkipBack)
+                    .accessibilityLabel(Strings.shared.skipBackLabel(seconds: Int32(skipBackSeconds)))
+            }
             glassDisc(symbol: isPlaying ? "pause.fill" : "play.fill", font: .largeTitle, diameter: playDiameter, action: onTogglePlay)
                 .accessibilityLabel(isPlaying ? Strings.shared.pause : Strings.shared.play)
-            glassDisc(symbol: Self.symbol("goforward", seconds: skipForwardSeconds), font: .title2, diameter: skipDiameter, action: onSkipForward)
-                .accessibilityLabel(Strings.shared.skipForwardLabel(seconds: Int32(skipForwardSeconds)))
+            if showsSkips {
+                glassDisc(symbol: Self.symbol("goforward", seconds: skipForwardSeconds), font: .title2, diameter: skipDiameter, action: onSkipForward)
+                    .accessibilityLabel(Strings.shared.skipForwardLabel(seconds: Int32(skipForwardSeconds)))
+            }
         }
     }
 
@@ -50,7 +56,7 @@ struct PlayerTransport: View {
 }
 
 /// The running total of skips in a row, as YouTube draws it ("+30      >", "<      −30"): the number and one chevron, no
-/// background. On every tap the number pops a little bigger and settles, the chevron recoils towards it and eases back out,
+/// background. On every tap the chevron recoils towards the number and eases back out,
 /// and a faint second chevron closes in from behind. Under Reduce Motion it only shows.
 struct SeekIndicator: View {
     let forward: Bool
@@ -58,7 +64,6 @@ struct SeekIndicator: View {
     let taps: Int
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pop: CGFloat = 1
     /// 1 to 0 as the chevron eases back out from the number.
     @State private var recoil: CGFloat = 0
     /// 0 to 1 as the faint chevron behind closes in.
@@ -72,7 +77,6 @@ struct SeekIndicator: View {
             Text(text)
                 .font(.title3.weight(.medium))
                 .monospacedDigit()
-                .scaleEffect(pop)
             if forward { chevrons }
         }
         .foregroundStyle(Brand.onMedia)
@@ -102,11 +106,6 @@ struct SeekIndicator: View {
 
     private func animateTap(count: Int) {
         guard !reduceMotion else { return }
-        withAnimation(.easeOut(duration: 0.08)) {
-            pop = 1.15
-        } completion: {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { pop = 1 }
-        }
         withoutAnimation { recoil = 1 }
         withAnimation(.easeOut(duration: 0.12)) { recoil = 0 }
         if count > 1 {

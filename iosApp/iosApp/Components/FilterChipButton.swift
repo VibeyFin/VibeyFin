@@ -16,10 +16,10 @@ struct FilterChipButton: View {
                 }
             }
             .font(.subheadline.weight(.medium))
-            .foregroundStyle(active ? Brand.onSparkSoft : Color.primary)
+            .foregroundStyle(active ? Brand.onSparkSoft : Brand.ink)
             .padding(.horizontal, Space.s4)
             .frame(height: 36)
-            .background(Capsule().fill(active ? Brand.sparkSoft : Color(.tertiarySystemBackground)))
+            .background(Capsule().fill(active ? Brand.sparkSoft : Brand.surface2))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }

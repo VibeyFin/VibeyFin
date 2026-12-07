@@ -101,9 +101,21 @@ class DesignTokensTest {
 
     @Test
     fun theAvatarListHoldsTheSixTokensInOrder() {
-        val colors = VibeyFinTokens.Colors
+        val colors = ThemePalettes.byId(null)
 
         assertEquals(listOf(colors.avatar1, colors.avatar2, colors.avatar3, colors.avatar4, colors.avatar5, colors.avatar6), colors.avatars)
+    }
+
+    @Test
+    fun aHighContrastVariantBrightensTextAndKeepsTheThemesStateColour() {
+        val standard = ThemePalettes.byId("midnight")
+        val highContrast = ThemePalettes.byId("midnight", highContrast = true)
+
+        assertEquals(androidx.compose.ui.graphics.Color.White, highContrast.ink)
+        assertEquals(standard.lineStrong, highContrast.line)
+        assertEquals(standard.spark, highContrast.spark)
+        assertEquals(standard.bg, highContrast.bg)
+        assertEquals(ThemePalettes.highContrast.keys, ThemePalettes.all.keys)
     }
 
     @Test
@@ -114,7 +126,7 @@ class DesignTokensTest {
 
     @Test
     fun theActionAndTheSparkKeepTheirBrandValues() {
-        assertEquals(0xFFFFFFFF.toInt(), VibeyFinTokens.Colors.action.toArgb())
-        assertEquals(0xFFE07A45.toInt(), VibeyFinTokens.Colors.spark.toArgb())
+        assertEquals(0xFFFFFFFF.toInt(), ThemePalettes.byId(null).action.toArgb())
+        assertEquals(0xFFE07A45.toInt(), ThemePalettes.byId(null).spark.toArgb())
     }
 }

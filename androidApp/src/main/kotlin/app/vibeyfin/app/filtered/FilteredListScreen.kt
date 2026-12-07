@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -18,6 +19,9 @@ import app.vibeyfin.app.components.FilterChipButton
 import app.vibeyfin.app.components.OptionRow
 import app.vibeyfin.app.components.PickerSearch
 import app.vibeyfin.app.components.PickerSheet
+import app.vibeyfin.app.navigation.LocalGridScale
+import app.vibeyfin.app.navigation.LocalListRatings
+import app.vibeyfin.app.navigation.LocalListView
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.domain.HomeFilter
 import app.vibeyfin.domain.SortOrder
@@ -49,18 +53,27 @@ fun FilteredListRoute(
         state.list.exit?.let(onExit)
     }
 
-    ChildrenScreen(
-        title = viewModel.title,
-        state = state.list,
-        isRoot = isRoot,
-        onBack = onBack,
-        onOpen = onOpen,
-        onLoadMore = viewModel::onLoadMore,
-        onRetry = viewModel::onRetry,
-        controls = {
-            ListChips(state.chips) { viewModel.onChip(it.kind) }
-        },
-    )
+    // A Home row's See all brings its own grid size; any other way in uses the profile's
+    val rowGridScale: Float = LocalGridScale.current
+
+    CompositionLocalProvider(
+        LocalListView provides state.listView,
+        LocalListRatings provides state.ratings,
+        LocalGridScale provides if (rowGridScale != 1f) rowGridScale else state.gridScale,
+    ) {
+        ChildrenScreen(
+            title = viewModel.title,
+            state = state.list,
+            isRoot = isRoot,
+            onBack = onBack,
+            onOpen = onOpen,
+            onLoadMore = viewModel::onLoadMore,
+            onRetry = viewModel::onRetry,
+            controls = {
+                ListChips(state.chips) { viewModel.onChip(it.kind) }
+            },
+        )
+    }
     state.sheet?.let { sheet ->
         ListPicker(sheet, onPick = viewModel::onPick, onDismiss = viewModel::onDismissSheet, onRetry = viewModel::onRetrySheet, onQuery = viewModel::onSheetQuery)
     }

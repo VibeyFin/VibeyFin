@@ -5,5 +5,6 @@ package app.vibeyfin.domain
 object ThemeIds {
     const val DEFAULT: String = "vibeyfin"
 
-    val all: Set<String> = setOf("vibeyfin")
+    /** In the order the picker lists them, the default first. */
+    val all: List<String> = listOf("vibeyfin", "cinematic", "midnight", "crimson", "dusk", "forest", "rose", "ocean", "gold", "lavender", "citrus", "sunset")
 }

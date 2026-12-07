@@ -53,10 +53,11 @@ fun ContinueCard(
     onDetails: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    widthScale: Float = 1f,
 ) {
     val skeleton: Boolean = LocalSkeleton.current
 
-    Column(modifier = modifier.width(VibeyFinTokens.Size.thumbWidth)) {
+    Column(modifier = modifier.width(VibeyFinTokens.Size.thumbWidth * widthScale)) {
         Box(
             Modifier
                 .clip(RoundedCornerShape(VibeyFinTokens.Radius.artwork))

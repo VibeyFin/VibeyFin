@@ -4,6 +4,8 @@ included:
 
 excluded:
   - iosApp/Vendor
+  # Written by ./gradlew generateThemes; it grows with every theme
+  - iosApp/iosApp/App/GeneratedTheme.swift
 
 disabled_rules:
   # As in the Kotlin code, where ktlint and detekt leave the line length alone
