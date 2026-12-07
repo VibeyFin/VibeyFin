@@ -3,6 +3,9 @@ package app.vibeyfin.ui.seerr
 import app.vibeyfin.domain.SeerrConnectResult
 import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.model.RequestState
+import app.vibeyfin.domain.model.SeerrCollectionRef
+import app.vibeyfin.domain.model.SeerrCompany
+import app.vibeyfin.domain.model.SeerrCompanyKind
 import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.testing.FakeSeerr
 import app.vibeyfin.testing.Reply
@@ -93,6 +96,38 @@ class SeerrTitleViewModelTest {
         assertNull(state.cancelRequestId)
         assertEquals("2025 · Movie · Not in your library", state.menuSubtitle)
         assertTrue(state.canRequest)
+    }
+
+    @Test
+    fun aMovieShowsItsCollectionAndStudiosAndAShowItsNetworks() = runTest {
+        connected {
+            onSignedIn("GET", "/api/v1/movie/603") {
+                Reply.json(
+                    movieJson.replace(
+                        "\"credits\"",
+                        "\"collection\":{\"id\":119,\"name\":\"Bridge Collection\",\"posterPath\":\"/c.jpg\"}," +
+                            "\"productionCompanies\":[{\"id\":12,\"name\":\"Harbour Films\",\"logoPath\":\"/l.png\"},{\"id\":13,\"name\":\"Quay\"}],\"credits\"",
+                    ),
+                )
+            }
+            onSignedIn("GET", "/api/v1/tv/19885") { Reply.json(showJson().replace("\"mediaInfo\"", "\"networks\":[{\"id\":49,\"name\":\"Harbour TV\"}],\"mediaInfo\"")) }
+        }
+
+        val movie = viewModel(SeerrMediaType.Movie, 603).await { !it.loading }
+        val show = viewModel(SeerrMediaType.Show, 19885).await { !it.loading }
+
+        assertEquals(SeerrCollectionRef(119, "Bridge Collection", "https://image.tmdb.org/t/p/w342/c.jpg", null), movie.collection)
+        assertEquals(Strings.seerrStudios, movie.companiesTitle)
+        assertEquals(
+            listOf(
+                SeerrCompany(12, "Harbour Films", "https://image.tmdb.org/t/p/w300_filter(duotone,ffffff,bababa)/l.png", SeerrCompanyKind.Studio),
+                SeerrCompany(13, "Quay", null, SeerrCompanyKind.Studio),
+            ),
+            movie.companies,
+        )
+        assertNull(show.collection)
+        assertEquals(Strings.seerrNetworks, show.companiesTitle)
+        assertEquals(listOf(SeerrCompany(49, "Harbour TV", null, SeerrCompanyKind.Network)), show.companies)
     }
 
     @Test

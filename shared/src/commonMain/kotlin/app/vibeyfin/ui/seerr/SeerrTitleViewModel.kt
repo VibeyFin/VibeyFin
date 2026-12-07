@@ -8,9 +8,10 @@ import app.vibeyfin.domain.RequestOutcome
 import app.vibeyfin.domain.SeerrConnection
 import app.vibeyfin.domain.SeerrRepository
 import app.vibeyfin.domain.SeerrState
-import app.vibeyfin.domain.model.QualityOptions
 import app.vibeyfin.domain.model.RequestState
 import app.vibeyfin.domain.model.SeerrCastMember
+import app.vibeyfin.domain.model.SeerrCollectionRef
+import app.vibeyfin.domain.model.SeerrCompany
 import app.vibeyfin.domain.model.SeerrEpisode
 import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrPermissions
@@ -157,6 +158,12 @@ data class SeerrTitleUiState(
     /** A show: the season whose episodes show under the season buttons, and those episodes. */
     val episodes: SeerrEpisodes? = null,
     val cast: List<SeerrCastMember> = emptyList(),
+    /** The collection a movie belongs to: its tile opens the collection's page. */
+    val collection: SeerrCollectionRef? = null,
+    /** "Studios" for a movie, "Networks" for a show. */
+    val companiesTitle: String = "",
+    /** Who made it: each opens its page of titles. */
+    val companies: List<SeerrCompany> = emptyList(),
     val moreLikeThis: List<SeerrTitle> = emptyList(),
     val picker: SeerrSeasonPicker? = null,
     /** A request or a cancel is on its way: its button shows a spinner and ignores taps. */
@@ -198,9 +205,7 @@ class SeerrTitleViewModel(
     private var imdbAsked = false
     private var lastAttempt: RequestAttempt? = null
 
-    // The quality profiles of each tier (false standard, true 4K), read once; null where Seerr has no server for it.
-    private val qualities = mutableMapOf<Boolean, QualityOptions?>()
-    private val qualitiesLoading = mutableSetOf<Boolean>()
+    private val qualities = SeerrQualities(repository, type)
     private var chosenProfile: Int? = null
     private var openedFromEpisode = false
 
@@ -378,18 +383,7 @@ class SeerrTitleViewModel(
 
     private fun episodeActionLabel(season: Int): String? = seasonOf(season)?.let { episodeTap(it).label }
 
-    private fun loadQualities(is4k: Boolean) {
-        if (is4k in qualities || is4k in qualitiesLoading) return
-        qualitiesLoading += is4k
-        refreshPicker()
-        viewModelScope.launch {
-            val result = repository.qualityOptions(type, is4k)
-            qualitiesLoading -= is4k
-            // Only an answer is kept: after a failure the next time the sheet opens asks again (this time Seerr's default is used)
-            if (result is ApiResult.Success) qualities[is4k] = result.value
-            refreshPicker()
-        }
-    }
+    private fun loadQualities(is4k: Boolean): Unit = qualities.load(viewModelScope, is4k, ::refreshPicker)
 
     private fun refreshPicker() {
         content.update { state ->
@@ -398,12 +392,7 @@ class SeerrTitleViewModel(
         }
     }
 
-    // What the request asks for: the chosen profile, or the server's default, on that tier's server; null when there is nothing to choose.
-    private fun qualityChoice(is4k: Boolean): SeerrQuality? {
-        val options = qualities[is4k] ?: return null
-        val profile = chosenProfile ?: options.defaultProfileId ?: return null
-        return SeerrQuality(options.serverId, profile)
-    }
+    private fun qualityChoice(is4k: Boolean): SeerrQuality? = qualities.choice(is4k, chosenProfile)
 
     private fun send(attempt: RequestAttempt) {
         if (content.value.sending) return
@@ -412,29 +401,7 @@ class SeerrTitleViewModel(
         viewModelScope.launch {
             val outcome = repository.request(type, tmdbId, attempt.seasons, attempt.is4k, attempt.quality)
             val name = content.value.title?.title.orEmpty()
-            val notice = when (outcome) {
-                is RequestOutcome.Sent -> SeerrNotice(Strings.seerrRequested(name), SeerrNoticeAction.View, Strings.seerrView)
-
-                is RequestOutcome.QuotaReached -> {
-                    val left = outcome.quota?.forType(type)
-                    val text = if (left != null && left.remaining > 0) {
-                        SeerrMessages.tooManySeasons(left.remaining)
-                    } else {
-                        SeerrMessages.quotaReached(left?.limit, left?.days, movies = type == SeerrMediaType.Movie)
-                    }
-                    SeerrNotice(text, failure = true)
-                }
-
-                RequestOutcome.AlreadyRequested -> SeerrNotice(SeerrMessages.ALREADY_REQUESTED, failure = true)
-
-                RequestOutcome.NotAllowed -> SeerrNotice(SeerrMessages.NOT_ALLOWED, failure = true)
-
-                is RequestOutcome.Failed -> if (outcome.error == ApiError.Network) {
-                    SeerrNotice(SeerrMessages.REQUEST_UNREACHABLE, SeerrNoticeAction.TryAgain, Strings.tryAgain, failure = true)
-                } else {
-                    SeerrNotice(SeerrMessages.REQUEST_FAILED, SeerrNoticeAction.TryAgain, Strings.tryAgain, failure = true)
-                }
-            }
+            val notice = outcome.problemNotice(type) ?: SeerrNotice(Strings.seerrRequested(name), SeerrNoticeAction.View, Strings.seerrView)
             content.update { it.copy(sending = false, picker = null, notice = notice) }
             // What Seerr now says about the title: requested, approved, or already asked for by someone.
             if (outcome is RequestOutcome.Sent || outcome == RequestOutcome.AlreadyRequested) load(showSkeleton = false)
@@ -540,6 +507,9 @@ class SeerrTitleViewModel(
                 SeerrSeasonRow(season.number, season.label(), Strings.seerrEpisodeCount(season.episodeCount), season.year, season.state, Strings.seerrStateLabel(season.state))
             },
             cast = details.cast,
+            collection = details.collection,
+            companiesTitle = if (type == SeerrMediaType.Movie) Strings.seerrStudios else Strings.seerrNetworks,
+            companies = details.companies,
             menuSubtitle = Strings.seerrMenuSubtitle(Strings.seerrTitleMeta(title.year, title.type), title.state),
             menuStatus = Strings.seerrStateLabel(title.state),
             menuStatusDetail = if (title.state == RequestState.NotRequested) null else menuDetail(title.state, latest),
@@ -611,8 +581,6 @@ class SeerrTitleViewModel(
         }
         val count = chosen.size
         val movie = type == SeerrMediaType.Movie
-        val options = qualities[is4k]
-        val selectedProfile = chosenProfile ?: options?.defaultProfileId
         return SeerrSeasonPicker(
             title = if (movie) Strings.seerrRequest else Strings.seerrRequestSeasons,
             subtitle = if (movie) {
@@ -621,8 +589,8 @@ class SeerrTitleViewModel(
                 Strings.seerrPickerSubtitle(details?.title?.title.orEmpty(), details?.seasons.orEmpty().count { it.number != 0 })
             },
             showsSeasons = !movie,
-            qualities = options?.profiles.orEmpty().map { SeerrQualityRow(it.id, it.name ?: Strings.seerrQualityNumber(it.id), selected = it.id == selectedProfile) },
-            qualitiesLoading = is4k in qualitiesLoading,
+            qualities = qualities.rows(is4k, chosenProfile),
+            qualitiesLoading = qualities.isLoading(is4k),
             allMissing = allMissing,
             offer4k = offer4k,
             is4k = is4k,

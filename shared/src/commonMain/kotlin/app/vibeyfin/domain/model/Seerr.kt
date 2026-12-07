@@ -91,6 +91,8 @@ data class SeerrTitle(
     val jellyfinItemId: String?,
     /** When it comes out ("2026-12-12"), for Coming soon. */
     val releaseDate: String? = null,
+    /** Where it stands in 4K. */
+    val state4k: RequestState = RequestState.NotRequested,
 )
 
 /**
@@ -150,6 +152,43 @@ data class SeerrCastMember(
     val photoUrl: String?,
 )
 
+/** The TMDB collection a movie belongs to, as its Seerr page shows it. */
+data class SeerrCollectionRef(
+    val id: Int,
+    val name: String,
+    val posterUrl: String?,
+    val backdropUrl: String?,
+)
+
+/** A collection's Seerr page: its movies, oldest first. */
+data class SeerrCollection(
+    val id: Int,
+    val name: String,
+    val overview: String?,
+    val posterUrl: String?,
+    val backdropUrl: String?,
+    val parts: List<SeerrTitle>,
+)
+
+/** Movies come from studios, shows from networks; each has its own page of titles on Seerr. */
+enum class SeerrCompanyKind { Studio, Network }
+
+/** A studio or a network. [logoUrl] is TMDB's logo, drawn white for the dark theme; null when it has none. */
+data class SeerrCompany(
+    val id: Int,
+    val name: String,
+    val logoUrl: String?,
+    val kind: SeerrCompanyKind,
+)
+
+/** A page of a studio's or a network's titles, with what Seerr says of it. */
+data class SeerrCompanyPage(
+    val company: SeerrCompany,
+    val headquarters: String?,
+    val description: String?,
+    val titles: SeerrPage,
+)
+
 /** A request for a title. [byMe] says whether the signed-in profile asked for it. */
 data class SeerrRequest(
     val id: Int,
@@ -180,6 +219,10 @@ data class SeerrTitleDetails(
     /** Every season, Specials (0) included; empty for a movie. */
     val seasons: List<SeerrSeason>,
     val requests: List<SeerrRequest>,
+    /** The collection a movie belongs to; null for a show and for a movie in none. */
+    val collection: SeerrCollectionRef? = null,
+    /** A movie's studios, a show's networks. */
+    val companies: List<SeerrCompany> = emptyList(),
 )
 
 /** One page of the profile's requests. */

@@ -52,6 +52,15 @@ suspend fun SeerrApi.movieRecommendations(tmdbId: Int): ApiResult<SeerrPageDto<S
 /** `GET /tv/{id}/recommendations`. */
 suspend fun SeerrApi.showRecommendations(tmdbId: Int): ApiResult<SeerrPageDto<SeerrResultDto>> = get("/tv/$tmdbId/recommendations", retry = true)
 
+/** `GET /collection/{id}`: a TMDB collection and its movies. */
+suspend fun SeerrApi.collection(collectionId: Int): ApiResult<SeerrCollectionDto> = get("/collection/$collectionId", retry = true)
+
+/** `GET /discover/movies/studio/{id}`: a studio and a page of its movies. */
+suspend fun SeerrApi.studioTitles(studioId: Int, page: Int = 1): ApiResult<SeerrCompanyPageDto> = get("/discover/movies/studio/$studioId", mapOf("page" to "$page"), retry = true)
+
+/** `GET /discover/tv/network/{id}`: a network and a page of its shows. */
+suspend fun SeerrApi.networkTitles(networkId: Int, page: Int = 1): ApiResult<SeerrCompanyPageDto> = get("/discover/tv/network/$networkId", mapOf("page" to "$page"), retry = true)
+
 /** Percent-encodes everything but RFC 3986's unreserved characters, UTF-8 first, as Seerr's query validator wants. */
 internal fun seerrQueryEncode(value: String): String = buildString {
     for (byte in value.encodeToByteArray()) {

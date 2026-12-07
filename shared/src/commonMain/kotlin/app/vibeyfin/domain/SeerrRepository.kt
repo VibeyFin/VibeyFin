@@ -7,10 +7,12 @@ import app.vibeyfin.data.seerr.QualityChoice
 import app.vibeyfin.data.seerr.SeasonChoice
 import app.vibeyfin.data.seerr.SeerrPageDto
 import app.vibeyfin.data.seerr.SeerrResultDto
+import app.vibeyfin.data.seerr.collection
 import app.vibeyfin.data.seerr.deleteRequest
 import app.vibeyfin.data.seerr.movie
 import app.vibeyfin.data.seerr.movieRatings
 import app.vibeyfin.data.seerr.movieRecommendations
+import app.vibeyfin.data.seerr.networkTitles
 import app.vibeyfin.data.seerr.popularMovies
 import app.vibeyfin.data.seerr.popularShows
 import app.vibeyfin.data.seerr.quota
@@ -23,12 +25,16 @@ import app.vibeyfin.data.seerr.services
 import app.vibeyfin.data.seerr.show
 import app.vibeyfin.data.seerr.showRecommendations
 import app.vibeyfin.data.seerr.showSeason
+import app.vibeyfin.data.seerr.studioTitles
 import app.vibeyfin.data.seerr.trending
 import app.vibeyfin.data.seerr.upcomingMovies
 import app.vibeyfin.data.seerr.upcomingShows
 import app.vibeyfin.domain.model.QualityOptions
 import app.vibeyfin.domain.model.QualityProfile
 import app.vibeyfin.domain.model.RequestQuota
+import app.vibeyfin.domain.model.SeerrCollection
+import app.vibeyfin.domain.model.SeerrCompanyKind
+import app.vibeyfin.domain.model.SeerrCompanyPage
 import app.vibeyfin.domain.model.SeerrEpisode
 import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrPage
@@ -99,6 +105,21 @@ class SeerrRepository(private val seerr: SeerrConnection) {
                     rating = episode.voteAverage?.takeIf { it > 0 },
                 )
             }
+        }
+    }
+
+    /** A TMDB collection with its movies, oldest first. */
+    suspend fun collection(collectionId: Int): ApiResult<SeerrCollection> = seerr.call { api, _ -> api.collection(collectionId).map { it.toCollection() } }
+
+    /** A page of a studio's movies or a network's shows, with what Seerr says of it. A page that doesn't name it is a bad response. */
+    suspend fun company(kind: SeerrCompanyKind, companyId: Int, page: Int = 1): ApiResult<SeerrCompanyPage> = seerr.call { api, _ ->
+        val result = when (kind) {
+            SeerrCompanyKind.Studio -> api.studioTitles(companyId, page)
+            SeerrCompanyKind.Network -> api.networkTitles(companyId, page)
+        }
+        when (result) {
+            is ApiResult.Failure -> result
+            is ApiResult.Success -> result.value.toCompanyPage(kind)?.let { ApiResult.Success(it) } ?: ApiResult.Failure(ApiError.BadResponse)
         }
     }
 

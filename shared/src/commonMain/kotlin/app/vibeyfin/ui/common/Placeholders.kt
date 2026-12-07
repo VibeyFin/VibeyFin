@@ -20,6 +20,7 @@ import app.vibeyfin.domain.model.SeerrTitleDetails
 import app.vibeyfin.domain.model.Server
 import app.vibeyfin.ui.home.ContinueCard
 import app.vibeyfin.ui.home.MediaRow
+import app.vibeyfin.ui.seerr.SeerrPrimary
 import app.vibeyfin.ui.servers.ServerRow
 import app.vibeyfin.ui.subtitles.SubtitleResultRow
 
@@ -80,6 +81,9 @@ object Placeholders {
     val library: MediaItem = mediaItem(id = "placeholder-library", kind = ItemKind.Library, aspectRatio = MediaAspect.WIDE)
 
     val seerrTitle: SeerrTitle = seerrTitle(0)
+
+    /** A Seerr page's primary button, for the collection page's skeleton. */
+    val seerrPrimary: SeerrPrimary = SeerrPrimary(label = LONG_TITLE, enabled = true)
 
     val seerrEpisode: SeerrEpisode = SeerrEpisode(
         season = SEASON_NUMBER,
