@@ -171,6 +171,7 @@ struct HeroDetailsView: View {
     let downloads: DownloadActions
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.seerrRequestMore) private var seerrRequestMore
 
     var body: some View {
         VStack(alignment: centered ? .center : .leading, spacing: Space.s3) {
@@ -215,6 +216,9 @@ struct HeroDetailsView: View {
                     .skeleton()
             }
             actions
+            if let seerrRequestMore {
+                SeerrRequestMoreButton(model: seerrRequestMore)
+            }
         }
         .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     }

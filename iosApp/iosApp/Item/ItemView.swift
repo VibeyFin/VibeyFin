@@ -6,6 +6,7 @@ import Shared
 /// hero is the backdrop at 16:9 with the details in a left column.
 struct ItemView: View {
     @StateObject private var model: ItemObservable
+    @State private var seerrRequest: SeerrTitleObservable?
     @Environment(\.playerSession) private var player
     @State private var scrollOffset: CGFloat = 0
     @State private var searchingSubtitles = false
@@ -68,6 +69,18 @@ struct ItemView: View {
         }
         .animation(.easeInOut(duration: 0.16), value: model.state?.item?.id)
         .onAppear { model.start() }
+        .onChange(of: model.state?.requestSeasonsOf?.int32Value, initial: true) { _, tmdbId in
+            guard seerrRequest == nil, let tmdbId else { return }
+            let request = SeerrTitleObservable(type: .show, tmdbId: tmdbId)
+            request.start()
+            seerrRequest = request
+        }
+        .environment(\.seerrRequestMore, seerrRequest)
+        .background {
+            if let seerrRequest {
+                SeerrRequestMoreSheet(model: seerrRequest, onNotice: { model.notice($0) })
+            }
+        }
         .failureBanner(
             model.state?.actionMessage,
             onRetry: { model.retryAction() },

@@ -281,9 +281,15 @@ private struct SeerrSeasonsView: View {
             margin: margin,
             placeholder: Placeholders.shared.seerrEpisode,
             onRetry: { model.retryEpisodes() },
-            row: { SeerrEpisodeRowView(episode: $0) },
-            card: { SeerrEpisodeCardView(episode: $0, width: $1) }
+            row: { episode in tappable(episode, action: list?.action) { SeerrEpisodeRowView(episode: episode) } },
+            card: { episode, width in tappable(episode, action: list?.action) { SeerrEpisodeCardView(episode: episode, width: width) } }
         )
+    }
+
+    private func tappable(_ episode: SeerrEpisode, action: String?, @ViewBuilder label: () -> some View) -> some View {
+        Button { model.episode(episode.season) } label: { label() }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityHint(action ?? "")
     }
 }
 
