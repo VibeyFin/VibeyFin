@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,8 @@ import app.vibeyfin.app.downloads.RemoveConfirmDialog
 import app.vibeyfin.app.downloads.rememberDownloadNotificationPermission
 import app.vibeyfin.app.navigation.LocalBottomBarPadding
 import app.vibeyfin.app.navigation.sharedPoster
+import app.vibeyfin.app.seerr.LocalRequestMoreSeasons
+import app.vibeyfin.app.seerr.rememberRequestMoreSeasons
 import app.vibeyfin.app.subtitles.SubtitleDeleteSheet
 import app.vibeyfin.app.subtitles.SubtitleSearch
 import app.vibeyfin.app.theme.VibeyFinTokens
@@ -98,40 +101,43 @@ fun ItemRoute(
     )
 
     val ensureNotifications = rememberDownloadNotificationPermission()
+    val requestMoreSeasons = state.requestSeasonsOf?.let { rememberRequestMoreSeasons(it, viewModel::onNotice) }
 
-    ItemScreen(
-        state = state,
-        onBack = onBack,
-        onPlay = { startOver -> onPlay(state.playTarget?.id ?: itemId, startOver) },
-        onPlayEpisode = { episodeId -> onPlay(episodeId, false) },
-        onOpen = onOpen,
-        onOpenSeries = onOpenSeries,
-        onOpenPerson = onOpenPerson,
-        onToggleFavorite = viewModel::onToggleFavorite,
-        onRetry = viewModel::onRetry,
-        onTogglePlayed = viewModel::onTogglePlayed,
-        onToggleSeasonPlayed = viewModel::onToggleSeasonPlayed,
-        onToggleEpisodePlayed = viewModel::onToggleEpisodePlayed,
-        onSelectSeason = viewModel::onSelectSeason,
-        onRetrySimilar = viewModel::onRetrySimilar,
-        onRetryCollections = viewModel::onRetryCollections,
-        onRetryExtras = viewModel::onRetryExtras,
-        onRetrySeasons = viewModel::onRetrySeasons,
-        onRetryEpisodes = viewModel::onRetryEpisodes,
-        onRetryAction = viewModel::onRetryAction,
-        onDismissMessage = viewModel::onDismissMessage,
-        subtitles = SubtitleActions(onSearch = { searchingSubtitles = true }, onDelete = { deletingSubtitles = true }),
-        onDismissNotice = viewModel::onDismissNotice,
-        downloads = DownloadCallbacks(
-            onDownload = viewModel::onDownload,
-            onDownloadEpisode = viewModel::onDownloadEpisode,
-            onAction = viewModel::onDownloadAction,
-            onDownloadSeries = viewModel::onDownloadSeries,
-            onDownloadSeason = viewModel::onDownloadSeason,
-            onRemoveSeries = viewModel::onRemoveSeriesDownloads,
-        ),
-        onOpenSeerr = onOpenSeerr,
-    )
+    CompositionLocalProvider(LocalRequestMoreSeasons provides requestMoreSeasons) {
+        ItemScreen(
+            state = state,
+            onBack = onBack,
+            onPlay = { startOver -> onPlay(state.playTarget?.id ?: itemId, startOver) },
+            onPlayEpisode = { episodeId -> onPlay(episodeId, false) },
+            onOpen = onOpen,
+            onOpenSeries = onOpenSeries,
+            onOpenPerson = onOpenPerson,
+            onToggleFavorite = viewModel::onToggleFavorite,
+            onRetry = viewModel::onRetry,
+            onTogglePlayed = viewModel::onTogglePlayed,
+            onToggleSeasonPlayed = viewModel::onToggleSeasonPlayed,
+            onToggleEpisodePlayed = viewModel::onToggleEpisodePlayed,
+            onSelectSeason = viewModel::onSelectSeason,
+            onRetrySimilar = viewModel::onRetrySimilar,
+            onRetryCollections = viewModel::onRetryCollections,
+            onRetryExtras = viewModel::onRetryExtras,
+            onRetrySeasons = viewModel::onRetrySeasons,
+            onRetryEpisodes = viewModel::onRetryEpisodes,
+            onRetryAction = viewModel::onRetryAction,
+            onDismissMessage = viewModel::onDismissMessage,
+            subtitles = SubtitleActions(onSearch = { searchingSubtitles = true }, onDelete = { deletingSubtitles = true }),
+            onDismissNotice = viewModel::onDismissNotice,
+            downloads = DownloadCallbacks(
+                onDownload = viewModel::onDownload,
+                onDownloadEpisode = viewModel::onDownloadEpisode,
+                onAction = viewModel::onDownloadAction,
+                onDownloadSeries = viewModel::onDownloadSeries,
+                onDownloadSeason = viewModel::onDownloadSeason,
+                onRemoveSeries = viewModel::onRemoveSeriesDownloads,
+            ),
+            onOpenSeerr = onOpenSeerr,
+        )
+    }
 
     state.downloadPrompt?.let { prompt ->
         DownloadConfirmDialog(

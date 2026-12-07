@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,6 +82,7 @@ import app.vibeyfin.app.downloads.DownloadActionMenuItem
 import app.vibeyfin.app.downloads.DownloadBadgeIcon
 import app.vibeyfin.app.downloads.rememberDownloadNotificationPermission
 import app.vibeyfin.app.navigation.LocalOpenTrailerUrl
+import app.vibeyfin.app.seerr.LocalRequestMoreSeasons
 import app.vibeyfin.app.theme.BrandDisplay
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.domain.model.ItemKind
@@ -248,6 +251,14 @@ fun HeroDetails(
         }
 
         ActionButtons(state, onToggleFavorite, onPlayTrailer, onTogglePlayed, onToggleSeasonPlayed, downloads)
+
+        LocalRequestMoreSeasons.current?.let { requestMore ->
+            TextButton(onClick = requestMore, colors = ButtonDefaults.textButtonColors(contentColor = VibeyFinTokens.Colors.ink)) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(Strings.seerrRequestMoreSeasons, maxLines = 1)
+            }
+        }
     }
 }
 

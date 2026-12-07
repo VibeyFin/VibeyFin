@@ -3,6 +3,7 @@ package app.vibeyfin.app.seerr
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,6 +75,7 @@ import app.vibeyfin.app.components.Skeleton
 import app.vibeyfin.app.components.Text
 import app.vibeyfin.app.components.bleed
 import app.vibeyfin.app.components.skeleton
+import app.vibeyfin.app.components.unlessSkeleton
 import app.vibeyfin.app.item.ActionButton
 import app.vibeyfin.app.item.ActionRow
 import app.vibeyfin.app.item.EPISODE_ASPECT
@@ -131,7 +133,7 @@ fun SeerrTitleRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val openTrailer = LocalOpenTrailerUrl.current
     val actions: SeerrTitleActions = remember(viewModel) {
-        SeerrTitleActions(viewModel::onRequest, viewModel::onRequest4k, viewModel::onCancelRequest, viewModel::onSelectSeason, viewModel::onRetryEpisodes)
+        SeerrTitleActions(viewModel::onRequest, viewModel::onRequest4k, viewModel::onCancelRequest, viewModel::onSelectSeason, viewModel::onRetryEpisodes, viewModel::onEpisode)
     }
 
     LaunchedEffect(state.openItem) {
@@ -214,7 +216,7 @@ private fun SeerrTitlePage(
     val picture = title.backdropUrl ?: title.posterUrl
     val sections: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = margin, vertical = VibeyFinTokens.Space.s5), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5)) {
-            if (state.seasons.isNotEmpty()) SeasonsAndEpisodes(state, wide, margin, actions.onSelectSeason, actions.onRetryEpisodes)
+            if (state.seasons.isNotEmpty()) SeasonsAndEpisodes(state, wide, margin, actions)
             if (state.cast.isNotEmpty()) CastRow(state.cast, margin)
             if (state.moreLikeThis.isNotEmpty()) MoreLikeThis(state.moreLikeThis, margin, onOpenItem, onOpenSeerr)
             Spacer(Modifier.height(VibeyFinTokens.Space.s5))
@@ -352,14 +354,14 @@ internal fun StatusLine(text: String, state: RequestState) {
 }
 
 // As on a library show's page: a row of season buttons, the chosen season's state, then its episodes as the library lays them out: rows
-// down the page on a phone, cards with their text on the still in a row on a tablet. Seerr's episodes don't play: these are for looking at what you'd be asking for.
+// down the page on a phone, cards with their text on the still in a row on a tablet. Seerr's episodes don't play: tapping one asks for its season.
 @Composable
-private fun SeasonsAndEpisodes(state: SeerrTitleUiState, wide: Boolean, margin: Dp, onSelect: (Int) -> Unit, onRetry: () -> Unit) {
+private fun SeasonsAndEpisodes(state: SeerrTitleUiState, wide: Boolean, margin: Dp, actions: SeerrTitleActions) {
     val chosen = state.episodes?.season
     val episodes = state.episodes
 
     Column(verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
-        SeasonChipsRow(state.seasons.map { SeasonChip(it.number, it.name) }, chosen, margin, onSelect)
+        SeasonChipsRow(state.seasons.map { SeasonChip(it.number, it.name) }, chosen, margin, actions.onSelectSeason)
         EpisodeListArea(
             seasonKey = chosen,
             seasonIndex = state.seasons.indexOfFirst { it.number == chosen },
@@ -370,9 +372,9 @@ private fun SeasonsAndEpisodes(state: SeerrTitleUiState, wide: Boolean, margin: 
             margin = margin,
             focusKey = null,
             placeholder = Placeholders.seerrEpisode,
-            onRetry = onRetry,
-            row = { SeerrEpisodeRow(it) },
-            card = { episode, width -> SeerrEpisodeCard(episode, width) },
+            onRetry = actions.onRetryEpisodes,
+            row = { SeerrEpisodeRow(it, episodes?.action, actions.onEpisode) },
+            card = { episode, width -> SeerrEpisodeCard(episode, width, episodes?.action, actions.onEpisode) },
         )
     }
 }
@@ -380,10 +382,10 @@ private fun SeasonsAndEpisodes(state: SeerrTitleUiState, wide: Boolean, margin: 
 // An episode on a phone, laid out as the library's row: its still on the left, the tag, title, rating and air date, and two lines of
 // synopsis. It doesn't play
 @Composable
-private fun SeerrEpisodeRow(episode: SeerrEpisode) {
+private fun SeerrEpisodeRow(episode: SeerrEpisode, action: String?, onEpisode: (Int) -> Unit) {
     val shape = RoundedCornerShape(VibeyFinTokens.Radius.artwork)
 
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
+    Row(Modifier.fillMaxWidth().episodeTap(episode, action, onEpisode).semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
         Box(Modifier.width(EPISODE_ROW_PICTURE).aspectRatio(EPISODE_ASPECT).clip(shape).border(1.dp, VibeyFinTokens.Colors.surface3, shape)) {
             Artwork(url = episode.stillUrl, title = episode.title, aspectRatio = EPISODE_ASPECT, modifier = Modifier.fillMaxSize())
         }
@@ -408,11 +410,11 @@ private fun SeerrEpisodeRow(episode: SeerrEpisode) {
 }
 
 @Composable
-private fun SeerrEpisodeCard(episode: SeerrEpisode, width: Dp) {
+private fun SeerrEpisodeCard(episode: SeerrEpisode, width: Dp, action: String?, onEpisode: (Int) -> Unit) {
     val shape = RoundedCornerShape(VibeyFinTokens.Radius.artwork)
 
     Box(
-        Modifier.width(width).aspectRatio(EPISODE_ASPECT).clip(shape).border(1.dp, VibeyFinTokens.Colors.surface3, shape)
+        Modifier.width(width).aspectRatio(EPISODE_ASPECT).clip(shape).border(1.dp, VibeyFinTokens.Colors.surface3, shape).episodeTap(episode, action, onEpisode)
             .semantics(mergeDescendants = true) { },
     ) {
         Artwork(url = episode.stillUrl, title = episode.title, aspectRatio = EPISODE_ASPECT, modifier = Modifier.fillMaxSize())
@@ -433,6 +435,9 @@ private fun SeerrEpisodeCard(episode: SeerrEpisode, width: Dp) {
         }
     }
 }
+
+@Composable
+private fun Modifier.episodeTap(episode: SeerrEpisode, action: String?, onEpisode: (Int) -> Unit): Modifier = unlessSkeleton { clickable(role = Role.Button, onClickLabel = action) { onEpisode(episode.season) } }
 
 @Composable
 private fun CastRow(cast: List<SeerrCastMember>, margin: Dp) {
@@ -515,9 +520,10 @@ private class SeerrTitleActions(
     val onCancelRequest: () -> Unit,
     val onSelectSeason: (Int) -> Unit,
     val onRetryEpisodes: () -> Unit,
+    val onEpisode: (season: Int) -> Unit,
 ) {
     companion object {
-        val None: SeerrTitleActions = SeerrTitleActions({}, {}, {}, {}, {})
+        val None: SeerrTitleActions = SeerrTitleActions({}, {}, {}, {}, {}, {})
     }
 }
 
