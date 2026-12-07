@@ -10,12 +10,15 @@ import app.vibeyfin.ui.seerr.SeerrTitleViewModel
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** "Request more seasons" on a library show's page; null while Seerr has no season of it left to ask for. */
-val LocalRequestMoreSeasons = compositionLocalOf<(() -> Unit)?> { null }
+/** "Request more seasons" beside Play: a skeleton while Seerr is asked ([loading]), then [onRequest]. */
+class RequestMoreSeasons(val loading: Boolean, val onRequest: () -> Unit)
 
-/** Hosts Seerr's request sheet for a library show; returns null while it has no season left to ask for. */
+/** "Request more seasons" on a library show's page; null once Seerr has no season of it left to ask for. */
+val LocalRequestMoreSeasons = compositionLocalOf<RequestMoreSeasons?> { null }
+
+/** Hosts Seerr's request sheet for a library show. */
 @Composable
-fun rememberRequestMoreSeasons(tmdbId: Int, onNotice: (String) -> Unit): (() -> Unit)? {
+fun rememberRequestMoreSeasons(tmdbId: Int, onNotice: (String) -> Unit): RequestMoreSeasons? {
     val viewModel: SeerrTitleViewModel = koinViewModel(key = "seerr-request-$tmdbId", parameters = { parametersOf(SeerrMediaType.Show, tmdbId) })
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -39,5 +42,9 @@ fun rememberRequestMoreSeasons(tmdbId: Int, onNotice: (String) -> Unit): (() -> 
         )
     }
 
-    return if (state.canRequest) viewModel::onRequest else null
+    return when {
+        state.loading -> RequestMoreSeasons(loading = true, onRequest = {})
+        state.canRequest -> RequestMoreSeasons(loading = false, onRequest = viewModel::onRequest)
+        else -> null
+    }
 }

@@ -8,18 +8,28 @@ extension EnvironmentValues {
 
 struct SeerrRequestMoreButton: View {
     @ObservedObject var model: SeerrTitleObservable
+    let width: CGFloat
 
     var body: some View {
-        if model.state?.canRequest == true {
-            Button { model.request() } label: {
-                Label(Strings.shared.seerrRequestMoreSeasons.titleCased(), systemImage: "plus")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableButtonStyle())
+        // Beside Play, which stays the one white button; a skeleton of itself while Seerr is asked.
+        if model.state?.loading ?? true {
+            button.skeleton()
+        } else if model.state?.canRequest == true {
+            button
         }
+    }
+
+    private var button: some View {
+        Button { model.request() } label: {
+            Image(systemName: "plus").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(Brand.lineStrong)
+        .foregroundStyle(.primary)
+        .frame(width: width)
+        .accessibilityLabel(Strings.shared.seerrRequestMoreSeasons)
     }
 }
 

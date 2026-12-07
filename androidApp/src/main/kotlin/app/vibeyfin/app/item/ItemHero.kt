@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import app.vibeyfin.R
 import app.vibeyfin.app.components.Artwork
 import app.vibeyfin.app.components.LocalSkeleton
+import app.vibeyfin.app.components.Skeleton
 import app.vibeyfin.app.components.SkeletonBlock
 import app.vibeyfin.app.components.Text
 import app.vibeyfin.app.components.VibeyFinMenu
@@ -83,6 +86,7 @@ import app.vibeyfin.app.downloads.DownloadBadgeIcon
 import app.vibeyfin.app.downloads.rememberDownloadNotificationPermission
 import app.vibeyfin.app.navigation.LocalOpenTrailerUrl
 import app.vibeyfin.app.seerr.LocalRequestMoreSeasons
+import app.vibeyfin.app.seerr.RequestMoreSeasons
 import app.vibeyfin.app.theme.BrandDisplay
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.domain.model.ItemKind
@@ -245,20 +249,12 @@ fun HeroDetails(
 
         // A show's Play waits for its next episode: a gray button of the same size holds its place, so it does not pop in
         if (state.canPlay) {
-            PlayButtons(state.playLabel, state.canStartOver, onPlay, fullWidth = true)
+            PlayButtons(state.playLabel, state.canStartOver, onPlay, fullWidth = true, requestMore = LocalRequestMoreSeasons.current)
         } else if (state.playLoading) {
             SkeletonBlock(Modifier.fillMaxWidth().height(VibeyFinTokens.Size.buttonLarge), shape = RoundedCornerShape(50))
         }
 
         ActionButtons(state, onToggleFavorite, onPlayTrailer, onTogglePlayed, onToggleSeasonPlayed, downloads)
-
-        LocalRequestMoreSeasons.current?.let { requestMore ->
-            TextButton(onClick = requestMore, colors = ButtonDefaults.textButtonColors(contentColor = VibeyFinTokens.Colors.ink)) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(Strings.seerrRequestMoreSeasons, maxLines = 1)
-            }
-        }
     }
 }
 
@@ -507,12 +503,21 @@ internal fun Overview(text: String) {
 }
 
 @Composable
-private fun PlayButtons(label: String, canStartOver: Boolean, onPlay: (startOver: Boolean) -> Unit, fullWidth: Boolean) {
+private fun PlayButtons(label: String, canStartOver: Boolean, onPlay: (startOver: Boolean) -> Unit, fullWidth: Boolean, requestMore: RequestMoreSeasons? = null) {
     Row(horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3), modifier = if (fullWidth) Modifier.fillMaxWidth() else Modifier) {
-        Button(onClick = { onPlay(false) }, modifier = (if (fullWidth) Modifier.weight(1f) else Modifier.widthIn(min = 200.dp)).height(VibeyFinTokens.Size.buttonLarge).skeleton(RoundedCornerShape(50))) {
+        val playWeight = if (requestMore != null) PLAY_SHARE else 1f
+
+        Button(onClick = { onPlay(false) }, modifier = (if (fullWidth) Modifier.weight(playWeight) else Modifier.widthIn(min = 200.dp)).height(VibeyFinTokens.Size.buttonLarge).skeleton(RoundedCornerShape(50))) {
             Icon(painter = painterResource(R.drawable.ic_play), contentDescription = null)
             Spacer(Modifier.width(VibeyFinTokens.Space.s2))
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+
+        // Play stays the one white button; the request beside it is a tonal plus
+        requestMore?.let { request ->
+            Box(Modifier.weight(1f).height(VibeyFinTokens.Size.buttonLarge)) {
+                if (request.loading) Skeleton(Modifier.fillMaxSize()) { RequestMoreButton(request) } else RequestMoreButton(request)
+            }
         }
 
         if (canStartOver) {
@@ -522,3 +527,13 @@ private fun PlayButtons(label: String, canStartOver: Boolean, onPlay: (startOver
         }
     }
 }
+
+@Composable
+private fun RequestMoreButton(request: RequestMoreSeasons) {
+    FilledTonalButton(onClick = request.onRequest, enabled = !request.loading, contentPadding = PaddingValues(0.dp), modifier = Modifier.fillMaxSize().skeleton(RoundedCornerShape(50))) {
+        Icon(Icons.Filled.Add, contentDescription = Strings.seerrRequestMoreSeasons)
+    }
+}
+
+// Play beside the request plus: four parts to its one
+private const val PLAY_SHARE = 4f
