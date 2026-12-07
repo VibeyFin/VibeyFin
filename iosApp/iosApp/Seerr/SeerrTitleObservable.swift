@@ -3,7 +3,7 @@ import Shared
 
 /// Lets SwiftUI watch a Seerr title (its page, its poster menu, the season picker) and send it events. `SeerrTitleModel` calls back
 /// on the main thread.
-final class SeerrTitleObservable: ObservableObject {
+final class SeerrTitleObservable: ObservableObject, SeerrPickerActions {
     /// Nil until the shared ViewModel reports its first state.
     @Published private(set) var state: SeerrTitleUiState?
 

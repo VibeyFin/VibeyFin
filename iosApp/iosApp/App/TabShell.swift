@@ -15,6 +15,10 @@ enum TabRoute: Hashable {
     case filtered(kind: CategoryPage, id: String?, name: String?, gridScale: Float = 1)
     /// The Seerr page of a title that isn't in the library, by TMDB id.
     case seerrTitle(type: SeerrMediaType, tmdbId: Int32)
+    /// A TMDB collection's Seerr page; `name` and `imageHint` show before it is read.
+    case seerrCollection(collectionId: Int32, name: String, imageHint: String?)
+    /// A studio's or network's Seerr page.
+    case seerrCompany(kind: SeerrCompanyKind, companyId: Int32)
     /// A Seerr discover list's See all.
     case seerrList(kind: SeerrListKind)
     /// The profile's Seerr requests.
@@ -462,8 +466,14 @@ struct TabShell: View {
                     if !path.wrappedValue.isEmpty { path.wrappedValue.removeLast() }
                     path.wrappedValue.append(.item(itemId: itemId))
                 },
-                onOpenSeerr: { openSeerr($0, in: path) }
+                onOpenSeerr: { openSeerr($0, in: path) },
+                onOpenCollection: { path.wrappedValue.append(.seerrCollection(collectionId: $0.id, name: $0.name, imageHint: $0.backdropUrl ?? $0.posterUrl)) },
+                onOpenCompany: { path.wrappedValue.append(.seerrCompany(kind: $0.kind, companyId: $0.id)) }
             )
+        case .seerrCollection(let collectionId, let name, let imageHint):
+            SeerrCollectionView(collectionId: collectionId, name: name, imageHint: imageHint, onOpen: { openSeerr($0, in: path) })
+        case .seerrCompany(let kind, let companyId):
+            SeerrCompanyView(kind: kind, companyId: companyId, onOpen: { openSeerr($0, in: path) })
         case .seerrList(let kind):
             SeerrListView(kind: kind, onOpen: { openSeerr($0, in: path) })
         case .myRequests:
@@ -507,7 +517,7 @@ struct TabShell: View {
                 FilteredListView(filter: filter, onOpen: { open($0, in: path) }, onExit: onExit)
                     .environment(\.gridScale, CGFloat(gridScale))
             }
-        case .seerrTitle, .seerrList, .myRequests:
+        case .seerrTitle, .seerrCollection, .seerrCompany, .seerrList, .myRequests:
             seerrDestination(route, in: path)
         }
     }

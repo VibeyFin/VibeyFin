@@ -47,7 +47,8 @@ final class SkeletonParityTests: XCTestCase {
 
     func testASeerrPosterSkeletonIsAsTallAsARealTile() {
         let title: SeerrTitle = SeerrTitle(
-            tmdbId: 1, type: .movie, title: "Dune", year: KotlinInt(value: 2021), posterUrl: nil, backdropUrl: nil, overview: nil, state: .notrequested, jellyfinItemId: nil, releaseDate: nil
+            tmdbId: 1, type: .movie, title: "Dune", year: KotlinInt(value: 2021), posterUrl: nil, backdropUrl: nil, overview: nil, state: .notrequested, jellyfinItemId: nil, releaseDate: nil,
+            state4k: .notrequested
         )
 
         assertSameHeight(SeerrPosterTile(title: title), SeerrPosterTile(title: Placeholders.shared.seerrTitle).skeleton(), width: 112)

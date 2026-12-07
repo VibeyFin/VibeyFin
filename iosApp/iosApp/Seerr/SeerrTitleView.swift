@@ -7,16 +7,27 @@ struct SeerrTitleView: View {
     @StateObject private var model: SeerrTitleObservable
     let onOpenItem: (String) -> Void
     let onOpenSeerr: (SeerrTitle) -> Void
+    let onOpenCollection: (SeerrCollectionRef) -> Void
+    let onOpenCompany: (SeerrCompany) -> Void
 
     @State private var scrollOffset: CGFloat = 0
     @State private var notice: SeerrNotice?
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.openURL) private var openURL
 
-    init(type: SeerrMediaType, tmdbId: Int32, onOpenItem: @escaping (String) -> Void, onOpenSeerr: @escaping (SeerrTitle) -> Void) {
+    init(
+        type: SeerrMediaType,
+        tmdbId: Int32,
+        onOpenItem: @escaping (String) -> Void,
+        onOpenSeerr: @escaping (SeerrTitle) -> Void,
+        onOpenCollection: @escaping (SeerrCollectionRef) -> Void,
+        onOpenCompany: @escaping (SeerrCompany) -> Void
+    ) {
         _model = StateObject(wrappedValue: SeerrTitleObservable(type: type, tmdbId: tmdbId))
         self.onOpenItem = onOpenItem
         self.onOpenSeerr = onOpenSeerr
+        self.onOpenCollection = onOpenCollection
+        self.onOpenCompany = onOpenCompany
     }
 
     private var wide: Bool { sizeClass == .regular }
@@ -150,21 +161,10 @@ struct SeerrTitleView: View {
         .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     }
 
-    /// With nothing to do the button stays, disabled, so the page doesn't jump.
     private func primaryButton(_ state: SeerrTitleUiState, _ primary: SeerrPrimary, centered: Bool) -> some View {
-        PrimaryButton(action: { model.request() }) {
-            // A plus and the words; with nothing to do, the state's own symbol and its name.
-            if state.sending && state.picker == nil {
-                PrimaryButtonSpinner()
-            } else {
-                HStack(spacing: Space.s2) {
-                    if primary.enabled { Image(systemName: "plus") } else { SeerrStateSymbol(state: state.state) }
-                    Text(primary.label.titleCased()).lineLimit(1)
-                }
-            }
+        SeerrPrimaryButtonView(primary: primary, sending: state.sending && state.picker == nil, centered: centered, quietSymbol: { SeerrStateSymbol(state: state.state) }) {
+            model.request()
         }
-        .disabled(!primary.enabled)
-        .frame(maxWidth: centered ? .infinity : 260)
     }
 
     /// The actions under the primary button, in the library page's row: Trailer (only when there is one), Request in 4K and Cancel
@@ -196,6 +196,12 @@ struct SeerrTitleView: View {
                     margin: margin
                 )
             }
+            if let collection = state.collection {
+                SeerrCollectionSection(collection: collection, width: wide ? 168 : 112, onOpen: onOpenCollection)
+            }
+            if !state.companies.isEmpty {
+                SeerrCompaniesRow(title: state.companiesTitle, companies: state.companies, margin: margin, onOpen: onOpenCompany)
+            }
             if !state.moreLikeThis.isEmpty {
                 VStack(alignment: .leading, spacing: Space.s3) {
                     Text(Strings.shared.seerrMoreLikeThis.titleCased()).sectionTitle().lineLimit(1).accessibilityAddTraits(.isHeader).screenMargin()
@@ -215,6 +221,103 @@ struct SeerrTitleView: View {
         }
         .screenMargin()
         .padding(.vertical, Space.s5)
+    }
+}
+
+/// The collection a movie belongs to, as the library's Collections row shows one: its poster and name.
+private struct SeerrCollectionSection: View {
+    let collection: SeerrCollectionRef
+    let width: CGFloat
+    let onOpen: (SeerrCollectionRef) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s3) {
+            Text(Strings.shared.seerrCollection.titleCased()).sectionTitle().lineLimit(1).accessibilityAddTraits(.isHeader)
+            Button { onOpen(collection) } label: {
+                VStack(alignment: .leading, spacing: Space.s2) {
+                    Artwork(url: collection.posterUrl ?? collection.backdropUrl, title: collection.name, aspectRatio: CGFloat(MediaAspect.shared.POSTER), blurHash: nil)
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous))
+                    Text(collection.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2, reservesSpace: true)
+                }
+                .frame(width: width)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(collection.name)
+            .accessibilityAddTraits(.isButton)
+        }
+    }
+}
+
+/// Studios or networks: each its logo on a quiet card (its name where TMDB has no logo), opening its page of titles.
+private struct SeerrCompaniesRow: View {
+    let title: String
+    let companies: [SeerrCompany]
+    let margin: CGFloat
+    let onOpen: (SeerrCompany) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s3) {
+            Text(title.titleCased()).sectionTitle().lineLimit(1).accessibilityAddTraits(.isHeader).screenMargin()
+            HorizontalRow {
+                LazyHStack(spacing: Space.s3) {
+                    ForEach(companies, id: \.id) { company in
+                        Button { onOpen(company) } label: { card(company) }
+                            .buttonStyle(PressableButtonStyle())
+                            .accessibilityLabel(company.name)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, -margin)
+    }
+
+    private func card(_ company: SeerrCompany) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous).fill(Brand.surface2)
+            if let url = company.logoUrl.flatMap({ URL(string: $0) }) {
+                AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: { Color.clear }
+                    .padding(Space.s3)
+            } else {
+                Text(company.name)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .padding(.horizontal, Space.s2)
+            }
+        }
+        .frame(width: 136, height: 64)
+    }
+}
+
+/// A Seerr page's one primary button: a plus and the words. With nothing to do it stays, disabled, with its quiet symbol, so the page
+/// doesn't jump.
+struct SeerrPrimaryButtonView<Quiet: View>: View {
+    let primary: SeerrPrimary
+    let sending: Bool
+    let centered: Bool
+    @ViewBuilder let quietSymbol: () -> Quiet
+    let action: () -> Void
+
+    var body: some View {
+        PrimaryButton(action: action) {
+            if sending {
+                PrimaryButtonSpinner()
+            } else {
+                HStack(spacing: Space.s2) {
+                    if primary.enabled { Image(systemName: "plus") } else { quietSymbol() }
+                    Text(primary.label.titleCased()).lineLimit(1)
+                }
+            }
+        }
+        .disabled(!primary.enabled)
+        .frame(maxWidth: centered ? .infinity : 260)
     }
 }
 
