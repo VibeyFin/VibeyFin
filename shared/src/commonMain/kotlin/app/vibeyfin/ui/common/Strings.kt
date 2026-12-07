@@ -1531,6 +1531,20 @@ object Strings {
     val seerrRequest: String get() = text("seerr_request")
     val seerrRequestSeasons: String get() = text("seerr_request_seasons")
     val seerrRequestAgain: String get() = text("seerr_request_again")
+
+    /** On a library show's page, while Seerr has seasons of it nobody asked for. */
+    val seerrRequestMoreSeasons: String get() = text("seerr_request_more_seasons")
+
+    /** In the request sheet opened from an episode. */
+    val seerrPickerWholeSeason: String get() = text("seerr_picker_whole_season")
+
+    /** What tapping an episode on a show's Seerr page does, for screen readers. */
+    val seerrEpisodeActionRequest: String get() = text("seerr_episode_action_request")
+    val seerrEpisodeActionStatus: String get() = text("seerr_episode_action_status")
+
+    /** Where a tapped episode's season stands: "Series 2 · Approved". */
+    fun seerrSeasonStatus(season: String, state: String): String = text("seerr_season_status", "season" to season, "state" to state)
+
     val seerrRequest4k: String get() = text("seerr_request_4k")
 
     /** Under Request in 4K in the poster menu. */

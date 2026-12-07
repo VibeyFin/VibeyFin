@@ -21,6 +21,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 
 // "More like this" on a library page, with Seerr's recommendations the library doesn't have mixed in.
@@ -68,6 +69,26 @@ class ItemSeerrSimilarTest {
         val state = viewModel().await { tiles -> tiles.similarTiles.any { it is SimilarTile.Seerr } && tiles.similarTiles.any { it is SimilarTile.Library } }
 
         assertEquals(listOf("jf-a", "jf-b", "seerr-Movie-11", "jf-c", "seerr-Movie-13"), state.similarTiles.map { it.key })
+    }
+
+    @Test
+    fun aShowSeerrKnowsCanAskForItsMissingSeasons() = runTest {
+        val jellyfin = app.signedIn()
+        jellyfin.on("GET", "/Items", Reply.json(movie.replace("\"Type\":\"Movie\"", "\"Type\":\"Series\"")))
+        val seerr = FakeSeerr(app.jellyfin.server("http://seerr:5055"), jellyfin)
+        seerr.onSignedIn("GET", "/api/v1/tv/603/recommendations") { Reply.json(recommendations) }
+        withContext(Dispatchers.Default) { withTimeout(5.seconds) { app.seerr.state.first { it == SeerrState.NotSet } } }
+        assertEquals(SeerrConnectResult.Connected, app.seerr.connect("http://seerr:5055"))
+
+        assertEquals(603, viewModel().await { it.requestSeasonsOf != null }.requestSeasonsOf)
+    }
+
+    @Test
+    fun withoutSeerrAShowOffersNoSeasonsToRequest() = runTest {
+        val jellyfin = app.signedIn()
+        jellyfin.on("GET", "/Items", Reply.json(movie.replace("\"Type\":\"Movie\"", "\"Type\":\"Series\"")))
+
+        assertNull(viewModel().await { !it.loading }.requestSeasonsOf)
     }
 
     @Test

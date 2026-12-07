@@ -13,6 +13,7 @@ import app.vibeyfin.domain.model.RequestState
 import app.vibeyfin.domain.model.SeerrCastMember
 import app.vibeyfin.domain.model.SeerrEpisode
 import app.vibeyfin.domain.model.SeerrMediaType
+import app.vibeyfin.domain.model.SeerrPermissions
 import app.vibeyfin.domain.model.SeerrQuality
 import app.vibeyfin.domain.model.SeerrRequest
 import app.vibeyfin.domain.model.SeerrSeason
@@ -38,6 +39,17 @@ private data class RequestAttempt(val seasons: SeerrSeasons?, val is4k: Boolean,
 
 /** The page's one primary button. [enabled] false is the quiet button that holds the state, so the page doesn't jump. */
 data class SeerrPrimary(val label: String, val enabled: Boolean)
+
+/** What tapping an episode does. Seerr asks for whole seasons, so it follows the episode's season. */
+private enum class EpisodeTap {
+    Request,
+    ShowStatus,
+    NotAllowed,
+    ;
+
+    /** For screen readers. */
+    val label: String get() = if (this == Request) Strings.seerrEpisodeActionRequest else Strings.seerrEpisodeActionStatus
+}
 
 /** A season on a show's Seerr page, with where it stands. Not tappable. */
 data class SeerrSeasonRow(
@@ -89,6 +101,8 @@ data class SeerrSeasonPicker(
     val offer4k: Boolean,
     val is4k: Boolean,
     val seasons: List<SeerrPickerSeason>,
+    /** Opened from an episode: says Seerr asks for the whole season. */
+    val note: String? = null,
     /** "Request 2 seasons". */
     val confirmLabel: String,
     val canConfirm: Boolean,
@@ -110,6 +124,8 @@ data class SeerrEpisodes(
     val episodes: List<SeerrEpisode> = emptyList(),
     val loading: Boolean = true,
     val message: String? = null,
+    /** What tapping one of these episodes does, for screen readers: "Request this season". */
+    val action: String? = null,
 )
 
 data class SeerrTitleUiState(
@@ -186,6 +202,7 @@ class SeerrTitleViewModel(
     private val qualities = mutableMapOf<Boolean, QualityOptions?>()
     private val qualitiesLoading = mutableSetOf<Boolean>()
     private var chosenProfile: Int? = null
+    private var openedFromEpisode = false
 
     val uiState: StateFlow<SeerrTitleUiState> = combine(content, titleError, episodeError, Texts.language) { state, title, episode, _ ->
         state.localized(title, episode)
@@ -199,6 +216,16 @@ class SeerrTitleViewModel(
     fun onSelectSeason(number: Int) {
         if (content.value.episodes?.season == number) return
         loadEpisodes(number)
+    }
+
+    // A show Seerr links to the library opens the library's page instead, so a season here has no library page to open.
+    fun onEpisode(season: Int) {
+        val tapped = seasonOf(season) ?: return
+        when (episodeTap(tapped)) {
+            EpisodeTap.Request -> request(is4k = false, chosen = setOf(season))
+            EpisodeTap.ShowStatus -> content.update { it.copy(notice = SeerrNotice(Strings.seerrSeasonStatus(tapped.label(), Strings.seerrStateLabel(tapped.state).orEmpty()))) }
+            EpisodeTap.NotAllowed -> content.update { it.copy(notice = SeerrNotice(SeerrMessages.NOT_ALLOWED, failure = true)) }
+        }
     }
 
     /** Try again after a season's episodes couldn't be read. */
@@ -232,7 +259,7 @@ class SeerrTitleViewModel(
     fun onRetry() = load(showSkeleton = true)
 
     /** The primary button, or Request in the poster menu: a movie is asked for at once, a show opens the season picker. */
-    fun onRequest() = request(is4k = false)
+    fun onRequest() = request(is4k = defaultSeasons(is4k = false).isEmpty() && offersShow4k())
 
     /** "Request in 4K": a movie at once; a show's picker opens on 4K. */
     fun onRequest4k() = request(is4k = true)
@@ -253,6 +280,7 @@ class SeerrTitleViewModel(
     /** Standard or 4K. The qualities on offer are that tier's server's. */
     fun onPickerQuality(is4k: Boolean) {
         chosenProfile = null
+        openedFromEpisode = false
         content.update { it.copy(picker = picker(is4k, defaultSeasons(is4k), allMissing = true)) }
         loadQualities(is4k)
     }
@@ -312,17 +340,43 @@ class SeerrTitleViewModel(
         content.update { it.copy(openItem = null) }
     }
 
-    private fun request(is4k: Boolean) {
+    // [chosen]: the one season an episode asked for; null for every missing season.
+    private fun request(is4k: Boolean, chosen: Set<Int>? = null) {
         if (content.value.sending || details == null) return
-        val choosesQuality = (seerr.state.value as? SeerrState.Ready)?.user?.permissions?.canChooseQuality == true
+        val choosesQuality = permissions()?.canChooseQuality == true
+        val missing = defaultSeasons(is4k)
+        val seasons = chosen ?: missing
         if (type == SeerrMediaType.Movie && !choosesQuality) {
             send(RequestAttempt(null, is4k, null))
         } else {
             chosenProfile = null
-            content.update { it.copy(picker = picker(is4k, defaultSeasons(is4k), allMissing = true)) }
+            openedFromEpisode = chosen != null
+            content.update { it.copy(picker = picker(is4k, seasons, allMissing = seasons == missing)) }
             if (choosesQuality) loadQualities(is4k)
         }
     }
+
+    private fun permissions(): SeerrPermissions? = (seerr.state.value as? SeerrState.Ready)?.user?.permissions
+
+    private fun mayRequest(): Boolean = permissions()?.canRequest(type) != false
+
+    // A show's 4K is chosen in the picker, so it counts towards Request whenever this Seerr and profile have it.
+    private fun offersShow4k(): Boolean {
+        val ready = seerr.state.value as? SeerrState.Ready ?: return false
+        return type == SeerrMediaType.Show && ready.features.has4k(type) && ready.user.permissions.canRequest4k(type)
+    }
+
+    private fun seasonOf(number: Int): SeerrSeason? = details?.seasons?.firstOrNull { it.number == number }
+
+    private fun hasMissingSeasons(): Boolean = defaultSeasons(is4k = false).isNotEmpty() || (offersShow4k() && defaultSeasons(is4k = true).isNotEmpty())
+
+    private fun episodeTap(season: SeerrSeason): EpisodeTap = when {
+        requestable(is4k = false).none { it.number == season.number } -> EpisodeTap.ShowStatus
+        mayRequest() -> EpisodeTap.Request
+        else -> EpisodeTap.NotAllowed
+    }
+
+    private fun episodeActionLabel(season: Int): String? = seasonOf(season)?.let { episodeTap(it).label }
 
     private fun loadQualities(is4k: Boolean) {
         if (is4k in qualities || is4k in qualitiesLoading) return
@@ -445,7 +499,11 @@ class SeerrTitleViewModel(
         return shown.copy(
             message = titleFailure?.let(SeerrMessages::forError),
             episodes = shown.episodes?.let { season ->
-                season.copy(episodes = season.episodes.map { it.namedForShow() }, message = episodeFailure?.let(SeerrMessages::forError))
+                season.copy(
+                    episodes = season.episodes.map { it.namedForShow() },
+                    message = episodeFailure?.let(SeerrMessages::forError),
+                    action = episodeActionLabel(season.season),
+                )
             },
             picker = shown.picker?.let { rebuilt(it) },
         )
@@ -457,7 +515,7 @@ class SeerrTitleViewModel(
         val title = details.title
         val ready = seerr.state.value as? SeerrState.Ready
         val permissions = ready?.user?.permissions
-        val mayRequest = permissions?.canRequest(type) != false
+        val mayRequest = mayRequest()
         val offer4k = ready != null && ready.features.has4k(type) && permissions?.canRequest4k(type) == true &&
             (details.state4k == RequestState.NotRequested || details.state4k == RequestState.Declined)
         val latest = details.requests.filter { !it.is4k }.maxByOrNull { it.id }
@@ -474,7 +532,7 @@ class SeerrTitleViewModel(
             state = title.state,
             status4k = details.state4k.takeIf { it != RequestState.NotRequested }
                 ?.let { Strings.seerr4kLine(Strings.seerrStatusLine(it, latest4k?.byMe == true, latest4k?.takeIf { request -> !request.byMe }?.requestedBy)) },
-            primary = primary(title.state, mayRequest, missing = defaultSeasons(is4k = false).isNotEmpty()),
+            primary = primary(title.state, mayRequest, missing = hasMissingSeasons()),
             trailerUrl = details.trailerUrl,
             offer4k = offer4k && type == SeerrMediaType.Movie,
             cancelRequestId = details.requests.filter { it.byMe && it.pendingApproval }.maxByOrNull { it.id }?.id,
@@ -485,7 +543,7 @@ class SeerrTitleViewModel(
             menuSubtitle = Strings.seerrMenuSubtitle(Strings.seerrTitleMeta(title.year, title.type), title.state),
             menuStatus = Strings.seerrStateLabel(title.state),
             menuStatusDetail = if (title.state == RequestState.NotRequested) null else menuDetail(title.state, latest),
-            canRequest = mayRequest && primary(title.state, mayRequest = true, missing = defaultSeasons(is4k = false).isNotEmpty()).enabled,
+            canRequest = mayRequest && primary(title.state, mayRequest = true, missing = hasMissingSeasons()).enabled,
             // The picker keeps 4K open after a reload only if it is still offered
             picker = picker?.takeIf { !it.is4k || offer4k },
         )
@@ -569,6 +627,7 @@ class SeerrTitleViewModel(
             offer4k = offer4k,
             is4k = is4k,
             seasons = seasons,
+            note = if (openedFromEpisode && !movie) Strings.seerrPickerWholeSeason else null,
             confirmLabel = if (movie) Strings.seerrRequest else Strings.seerrRequestSeasonCount(count),
             canConfirm = movie || count > 0,
         )

@@ -19,6 +19,8 @@ class SeerrTitleModel(type: SeerrMediaType, tmdbId: Int) {
 
     fun onRetryEpisodes() = host.viewModel.onRetryEpisodes()
 
+    fun onEpisode(season: Int) = host.viewModel.onEpisode(season)
+
     fun onRequest() = host.viewModel.onRequest()
 
     fun onRequest4k() = host.viewModel.onRequest4k()
