@@ -9,8 +9,6 @@ struct PersonView: View {
     let onOpen: (MediaItem) -> Void
     let onExit: (HomeExit) -> Void
 
-    private let wideTileWidth: CGFloat = 168
-
     init(personId: String, onOpen: @escaping (MediaItem) -> Void, onExit: @escaping (HomeExit) -> Void) {
         _model = StateObject(wrappedValue: PersonObservable(personId: personId))
         self.onOpen = onOpen
@@ -18,25 +16,14 @@ struct PersonView: View {
     }
 
     var body: some View {
-        ZStack {
-            Brand.bg.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: Space.s4) {
-                    if let state = model.state {
-                        content(state)
-                    } else {
-                        skeleton
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Space.s5)
+        ProfilePageLayout(title: model.state?.person?.name ?? "") {
+            if let state = model.state {
+                content(state)
+            } else {
+                skeleton
             }
         }
         .onAppear { model.start() }
-        .backMenuTitle(model.state?.person?.name ?? "")
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .toolbarRole(.editor)
         .onChange(of: model.state?.exit != nil) { _, hasExit in
             if hasExit, let exit = model.state?.exit { onExit(exit) }
         }
@@ -77,11 +64,11 @@ struct PersonView: View {
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                 if row.loading {
-                    SkeletonGrid(minimumWidth: wideTileWidth) { PosterSkeletonTile() }
+                    SkeletonGrid(minimumWidth: posterMinimumWidth(wide: true)) { PosterSkeletonTile() }
                 } else if let message = row.message {
                     LoadErrorView(message: message, onRetry: { model.retry() })
                 } else {
-                    ArtworkGrid(items: row.items, minimumWidth: wideTileWidth, onOpen: onOpen)
+                    ArtworkGrid(items: row.items, minimumWidth: posterMinimumWidth(wide: true), onOpen: onOpen)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

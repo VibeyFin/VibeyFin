@@ -26,8 +26,7 @@ final class SeerrCompanyObservable: ObservableObject {
     deinit { model.close() }
 }
 
-/// A studio's or network's page, laid out as a person's: its logo in the round picture, its name and facts, then its titles as a
-/// grid that loads more as it scrolls.
+/// A studio's or network's page, drawn as a person's: its logo, name and facts, then its titles, loading more as they scroll.
 struct SeerrCompanyView: View {
     @StateObject private var model: SeerrCompanyObservable
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -39,29 +38,19 @@ struct SeerrCompanyView: View {
     }
 
     private var wide: Bool { sizeClass == .regular }
-    private var minimumWidth: CGFloat { wide ? 168 : 130 }
 
     var body: some View {
-        ZStack {
-            Brand.bg.ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.s4) {
-                    if let state = model.state, !state.loading {
-                        content(state)
-                    } else {
-                        skeleton
-                    }
+        ProfilePageLayout(title: model.state?.company?.name ?? "") {
+            Group {
+                if let state = model.state, !state.loading {
+                    content(state)
+                } else {
+                    skeleton
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .screenMargin()
-                .padding(.vertical, Space.s5)
             }
+            .screenMargin()
         }
         .onAppear { model.start() }
-        .backMenuTitle(model.state?.company?.name ?? "")
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .toolbarRole(.editor)
     }
 
     @ViewBuilder
@@ -72,16 +61,18 @@ struct SeerrCompanyView: View {
             if let empty = state.emptyText {
                 Text(empty).font(.body).foregroundStyle(.secondary)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: Space.s3, alignment: .top)], alignment: .leading, spacing: Space.s4) {
-                ForEach(Array(state.titles.enumerated()), id: \.element) { index, title in
-                    SeerrTileButton(title: title, onOpen: onOpen)
-                        .onAppear { if index >= state.titles.count - 6 { model.loadMore() } }
-                }
+            TileGrid(
+                items: state.titles,
+                id: \.self,
+                minimumWidth: posterMinimumWidth(wide: wide),
+                onNearEnd: { if state.hasMore { model.loadMore() } },
+                tile: { SeerrTileButton(title: $0, onOpen: onOpen) }
+            )
+            if state.loadingMore {
+                LoadingIndicator()
             }
             if state.loadMoreFailed {
                 LoadErrorView(message: Strings.shared.loadMoreFailed, onRetry: { model.retry() })
-            } else if state.loadingMore {
-                ProgressView().frame(maxWidth: .infinity)
             }
         } else {
             LoadErrorView(message: state.message ?? "", onRetry: { model.retry() })
@@ -92,7 +83,7 @@ struct SeerrCompanyView: View {
         let person: Person = Placeholders.shared.person
         return VStack(alignment: .leading, spacing: Space.s4) {
             ProfileHeaderView(name: person.name, imageUrl: nil, facts: [Strings.shared.seerrStudio], about: person.overview, aboutMissing: nil, wide: wide)
-            SkeletonGrid(minimumWidth: minimumWidth) { SeerrPosterTile(title: Placeholders.shared.seerrTitle) }
+            SkeletonGrid(minimumWidth: posterMinimumWidth(wide: wide)) { SeerrPosterTile(title: Placeholders.shared.seerrTitle) }
         }
         .skeleton()
     }

@@ -241,12 +241,31 @@ extension EnvironmentValues {
     @Entry var gridScale: CGFloat = 1
 }
 
-/// A grid of tiles; each opens through `onOpen`. Tiles near the end tell `onNearEnd` they appeared.
+/// The smallest poster in a grid of titles: larger on a tablet.
+func posterMinimumWidth(wide: Bool) -> CGFloat { wide ? 168 : 130 }
+
+/// A grid of library tiles; each opens through `onOpen`. Tiles near the end tell `onNearEnd` they appeared.
 struct ArtworkGrid: View {
     let items: [MediaItem]
     let minimumWidth: CGFloat
     let onOpen: (MediaItem) -> Void
     var onNearEnd: () -> Void = {}
+
+    var body: some View {
+        TileGrid(items: items, id: \.id, minimumWidth: minimumWidth, onNearEnd: onNearEnd) { item in
+            Button { onOpen(item) } label: { ArtworkTile(item: item) }
+                .tileButton(item)
+        }
+    }
+}
+
+/// A grid of any tiles, drawn by `tile`. Tiles near the end tell `onNearEnd` they appeared.
+struct TileGrid<Item, ID: Hashable, Tile: View>: View {
+    let items: [Item]
+    let id: KeyPath<Item, ID>
+    let minimumWidth: CGFloat
+    var onNearEnd: () -> Void = {}
+    @ViewBuilder let tile: (Item) -> Tile
     /// Ask for the next page when one of this many last items scrolls into view.
     private let loadAhead = 6
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -258,15 +277,14 @@ struct ArtworkGrid: View {
             alignment: .leading,
             spacing: Space.s4
         ) {
-            ForEach(items, id: \.id) { item in
-                Button { onOpen(item) } label: { ArtworkTile(item: item) }
-                    .tileButton(item)
+            ForEach(items, id: id) { item in
+                tile(item)
                     .onAppear {
-                        if items.suffix(loadAhead).contains(where: { $0.id == item.id }) { onNearEnd() }
+                        if items.suffix(loadAhead).contains(where: { $0[keyPath: id] == item[keyPath: id] }) { onNearEnd() }
                     }
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: items.map(\.id))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: items.map { $0[keyPath: id] })
     }
 }
 

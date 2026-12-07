@@ -37,7 +37,7 @@ struct ChildrenView: View {
                     pictureUrl: collection.backdropUrl ?? collection.posterUrl,
                     blurHash: collection.backdropUrl != nil ? collection.backdropBlurHash : collection.posterBlurHash,
                     wide: wide,
-                    header: { CollectionHeaderView(title: collection.title, facts: collectionFacts, overview: collection.overview, centered: $0) },
+                    header: { CollectionHeaderView(title: collection.title, facts: model.state?.collectionFacts ?? [], overview: collection.overview, centered: $0) },
                     content: { listBody }
                 )
             } else {
@@ -103,12 +103,6 @@ struct ChildrenView: View {
         }
     }
 
-    /// How many titles the collection holds, once it is read.
-    private var collectionFacts: [String] {
-        let count = model.state?.items.count ?? 0
-        return count > 0 ? [Strings.shared.collectionTitles(count: Int32(count))] : []
-    }
-
     private func seasonDownloadRow(_ state: ChildrenUiState) -> some View {
         HStack(spacing: Space.s3) {
             Button { model.downloadSeason() } label: {
@@ -154,8 +148,8 @@ struct ChildrenView: View {
             if state.collection != nil {
                 // A collection's members under sub-headings: its movies, then its shows, then whatever else it holds.
                 ForEach(state.collectionGroups, id: \.title) { group in
-                    Text(group.title).font(.title3.weight(.semibold))
-                    ArtworkGrid(items: group.items, minimumWidth: wide ? 168 : 130, onOpen: onOpen, onNearEnd: {})
+                    collectionGroupTitle(group.title)
+                    ArtworkGrid(items: group.items, minimumWidth: posterMinimumWidth(wide: wide), onOpen: onOpen, onNearEnd: {})
                 }
             } else {
                 ArtworkGrid(
@@ -176,4 +170,9 @@ struct ChildrenView: View {
             }
         }
     }
+}
+
+/// The heading over one group of a collection's titles, the library's or a Seerr one's.
+func collectionGroupTitle(_ title: String) -> some View {
+    Text(title).font(.title3.weight(.semibold))
 }

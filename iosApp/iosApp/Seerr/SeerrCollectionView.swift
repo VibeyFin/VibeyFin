@@ -36,8 +36,7 @@ final class SeerrCollectionObservable: ObservableObject, SeerrPickerActions {
     deinit { model.close() }
 }
 
-/// A collection's Seerr page, as the library's collection page: the picture behind the header, then its movies in a poster grid
-/// with their Seerr state, and one button that asks for the missing ones. `name` and `imageHint` show before the collection is read.
+/// A collection's Seerr page, drawn as the library's: its header, one button for the missing movies, then the movies with their Seerr state.
 struct SeerrCollectionView: View {
     @StateObject private var model: SeerrCollectionObservable
     @State private var notice: SeerrNotice?
@@ -100,7 +99,7 @@ struct SeerrCollectionView: View {
 
     @ViewBuilder
     private var content: some View {
-        let minimumWidth: CGFloat = wide ? 168 : 130
+        let minimumWidth: CGFloat = posterMinimumWidth(wide: wide)
         VStack(alignment: .leading, spacing: Space.s4) {
             if let state = model.state, !state.loading {
                 if let message = state.message {
@@ -111,15 +110,13 @@ struct SeerrCollectionView: View {
                             model.requestMissing()
                         }
                     }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: Space.s3, alignment: .top)], alignment: .leading, spacing: Space.s4) {
-                        ForEach(state.parts, id: \.self) { part in
-                            SeerrTileButton(title: part, onOpen: onOpen)
-                        }
-                    }
+                    collectionGroupTitle(state.partsTitle)
+                    TileGrid(items: state.parts, id: \.self, minimumWidth: minimumWidth, tile: { SeerrTileButton(title: $0, onOpen: onOpen) })
                 }
             } else {
                 SeerrPrimaryButtonView(primary: Placeholders.shared.seerrPrimary, sending: false, centered: !wide, quietSymbol: { Image(systemName: "checkmark") }, action: {})
                     .skeleton()
+                collectionGroupTitle(Strings.shared.collectionMovies)
                 SkeletonGrid(minimumWidth: minimumWidth) { SeerrPosterTile(title: Placeholders.shared.seerrTitle) }
             }
         }
