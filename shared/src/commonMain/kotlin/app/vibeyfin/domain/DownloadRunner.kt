@@ -402,10 +402,14 @@ class DownloadRunner(
                 ExternalTransferRequest(base, address.first, address.second, row.itemId, part, allowsMobile(row)),
                 stop,
             ) { reached, size ->
+                val arrived = reached - done
                 total = size ?: known
-                throttle.advance(reached, total, count = reached - done)
+                // Before the report suspends: the transfer can end while it does.
                 done = maxOf(done, reached)
+                throttle.advance(done, total, arrived)
             }
+            // The last callback may never come, and what finished has all of it.
+            if (result == ExternalTransferResult.Finished) done = maxOf(done, total ?: done)
             throttle.flush(done, total)
             speeds.clear(base)
             return when (result) {
