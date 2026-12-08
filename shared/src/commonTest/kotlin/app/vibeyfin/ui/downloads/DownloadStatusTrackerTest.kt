@@ -3,6 +3,7 @@ package app.vibeyfin.ui.downloads
 import app.vibeyfin.domain.DownloadRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class DownloadStatusTrackerTest {
     private val tracker = DownloadStatusTracker()
@@ -71,7 +72,17 @@ class DownloadStatusTrackerTest {
 
         assertBar(0.5, start)
         assertBar(0.75, later)
-        assertBar(1.0, end)
+        assertBar(0.975, end)
+    }
+
+    @Test
+    fun aVideoQueuedAfterTheLastOneFinishedStillMovesTheBar() {
+        val finished = tracker.update(progress("Heat", done = 100, total = 100))
+
+        val start = tracker.update(progress("Ronin", done = 0, total = 100))
+        val later = tracker.update(progress("Ronin", done = 50, total = 100))
+
+        assertTrue(later.queueDone > start.queueDone, "${finished.queueDone} ${start.queueDone} ${later.queueDone}")
     }
 
     @Test

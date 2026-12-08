@@ -5,6 +5,9 @@ import app.vibeyfin.ui.common.Strings
 
 private const val BAR_UNITS: Long = 1_000_000_000
 
+// Never all of what is left: more may be queued, and a full bar could not move again.
+private const val MAX_SHARE: Double = 0.9
+
 /** What the system shows: a title and second line for the download in hand, and how far along the whole queue is for the bar. */
 class DownloadStatus(val title: String, val subtitle: String, val queueDone: Long, val queueTotal: Long)
 
@@ -58,7 +61,7 @@ class DownloadStatusTracker {
 
     private fun advanceBar(doneBytes: Long, totalBytes: Long) {
         if (doneBytes <= shownBytes) return
-        val share: Double = (doneBytes - shownBytes).toDouble() / (totalBytes - shownBytes)
+        val share: Double = ((doneBytes - shownBytes).toDouble() / (totalBytes - shownBytes)).coerceAtMost(MAX_SHARE)
         barPosition += ((BAR_UNITS - barPosition) * share).toLong()
         shownBytes = doneBytes
     }
