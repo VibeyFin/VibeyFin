@@ -302,6 +302,7 @@ struct TabShell: View {
         stack($searchPath) {
             SearchView(
                 onOpenSeerr: { openSeerr($0, in: $searchPath) },
+                onOpenCompany: { openSeerrCompany($0, in: $searchPath) },
                 onOpenResult: { result in
                     // Offline there is no page to open: what was found is on the device, so it plays (a show opens its downloads).
                     if offline {
@@ -421,6 +422,10 @@ struct TabShell: View {
     }
 
     /// Details (or View) from a Seerr poster's menu: opens in the tab on screen.
+    private func openSeerrCompany(_ company: SeerrCompany, in path: Binding<[TabRoute]>) {
+        path.wrappedValue.append(.seerrCompany(kind: company.kind, companyId: company.id))
+    }
+
     private func openSeerrFromMenu(_ title: SeerrTitle) {
         switch selection {
         case .home: openSeerr(title, in: $homePath)
@@ -468,7 +473,7 @@ struct TabShell: View {
                 },
                 onOpenSeerr: { openSeerr($0, in: path) },
                 onOpenCollection: { path.wrappedValue.append(.seerrCollection(collectionId: $0.id, name: $0.name, imageHint: $0.backdropUrl ?? $0.posterUrl)) },
-                onOpenCompany: { path.wrappedValue.append(.seerrCompany(kind: $0.kind, companyId: $0.id)) }
+                onOpenCompany: { openSeerrCompany($0, in: path) }
             )
         case .seerrCollection(let collectionId, let name, let imageHint):
             SeerrCollectionView(collectionId: collectionId, name: name, imageHint: imageHint, onOpen: { openSeerr($0, in: path) })

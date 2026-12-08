@@ -255,7 +255,7 @@ private struct SeerrCollectionSection: View {
 }
 
 /// Studios or networks: each its logo on a quiet card (its name where TMDB has no logo), opening its page of titles.
-private struct SeerrCompaniesRow: View {
+struct SeerrCompaniesRow: View {
     let title: String
     let companies: [SeerrCompany]
     let margin: CGFloat
