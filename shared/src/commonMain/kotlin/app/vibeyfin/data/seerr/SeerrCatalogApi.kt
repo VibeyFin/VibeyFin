@@ -19,6 +19,14 @@ suspend fun SeerrApi.search(term: String, page: Int = 1): ApiResult<SeerrPageDto
     parameter("page", page)
 }
 
+/** `GET /search/company?query=`: production companies on TMDB, encoded as [search] encodes its query. */
+suspend fun SeerrApi.searchCompanies(term: String): ApiResult<SeerrCompanySearchDto> = execute({ it.body() }, retry = true) {
+    method = HttpMethod.Get
+    url(endpoint("/search/company"))
+    url.encodedParameters.append("query", seerrQueryEncode(term))
+    parameter("page", 1)
+}
+
 /** `GET /discover/trending`: movies, shows and people trending on TMDB today. */
 suspend fun SeerrApi.trending(page: Int = 1): ApiResult<SeerrPageDto<SeerrResultDto>> = get("/discover/trending", mapOf("page" to "$page"), retry = true)
 

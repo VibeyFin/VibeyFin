@@ -211,6 +211,19 @@ data class SeerrCompanyDto(
     val logoPath: String? = null,
 )
 
+/** `GET /search/company`: TMDB's own answer, which Seerr passes through as is, so its names are snake_case. */
+@Serializable
+data class SeerrCompanySearchDto(
+    val results: List<SeerrCompanySearchResultDto> = emptyList(),
+)
+
+@Serializable
+data class SeerrCompanySearchResultDto(
+    val id: Int,
+    val name: String? = null,
+    @SerialName("logo_path") val logoPath: String? = null,
+)
+
 /** `GET /collection/{id}`: the collection and its movies, each with what Seerr knows of it. */
 @Serializable
 data class SeerrCollectionDto(

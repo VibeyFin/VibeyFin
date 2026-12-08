@@ -28,6 +28,7 @@ import app.vibeyfin.ui.common.sessionEnded
 import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.seerr.SeerrMessages
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,7 +87,7 @@ data class SearchUiState(
 
     /**
      * The "Not in your library" group as the filter lists it, always after the library's groups; null when it doesn't show. Movies and
-     * Shows narrow it to that kind; Episodes, People and Collections hide it. A group with nothing in it doesn't show.
+     * Shows narrow it to that kind of title, without studios; Episodes, People and Collections hide it. A group with nothing in it doesn't show.
      */
     val seerrGroup: SeerrSearch?
         get() {
@@ -99,8 +100,8 @@ data class SearchUiState(
                 SearchFilter.Episodes, SearchFilter.People, SearchFilter.Collections -> return null
             }
             if (found !is SeerrSearch.Found) return found
-            val titles = if (type == null) found.titles else found.titles.filter { it.type == type }
-            return titles.takeIf { it.isNotEmpty() }?.let(SeerrSearch::Found)
+            val shown = if (type == null) found else SeerrSearch.Found(found.titles.filter { it.type == type })
+            return shown.takeIf { it.titles.isNotEmpty() || it.studios.isNotEmpty() }
         }
 
     /** The library found nothing, but Seerr's group shows: a line says so above it (issue #14). */
@@ -298,10 +299,16 @@ class SearchViewModel(
         }
         content.update { it.copy(seerr = SeerrSearch.Searching) }
         failures.update { it.copy(seerr = null) }
-        when (val result = seerrRepository.search(term)) {
+        val (result, studios) = coroutineScope {
+            val titles = async { seerrRepository.search(term) }
+            val studios = async { seerrRepository.searchStudios(term) }
+            titles.await() to studios.await()
+        }
+        when (result) {
             is ApiResult.Success -> {
-                // A title Seerr knows is in the library is already among the library's groups.
-                val found = SeerrSearch.Found(result.value.titles.filter { it.notInLibrary() }.distinctBy { it.type to it.tmdbId })
+                // A title Seerr knows is in the library is already among the library's groups; studios that didn't come leave the titles be.
+                val titles = result.value.titles.filter { it.notInLibrary() }.distinctBy { it.type to it.tmdbId }
+                val found = SeerrSearch.Found(titles, (studios as? ApiResult.Success)?.value.orEmpty())
                 content.update { it.copy(seerr = found) }
             }
 

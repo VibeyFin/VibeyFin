@@ -20,6 +20,7 @@ import app.vibeyfin.data.seerr.requestMovie
 import app.vibeyfin.data.seerr.requestShow
 import app.vibeyfin.data.seerr.requests
 import app.vibeyfin.data.seerr.search
+import app.vibeyfin.data.seerr.searchCompanies
 import app.vibeyfin.data.seerr.service
 import app.vibeyfin.data.seerr.services
 import app.vibeyfin.data.seerr.show
@@ -33,6 +34,7 @@ import app.vibeyfin.domain.model.QualityOptions
 import app.vibeyfin.domain.model.QualityProfile
 import app.vibeyfin.domain.model.RequestQuota
 import app.vibeyfin.domain.model.SeerrCollection
+import app.vibeyfin.domain.model.SeerrCompany
 import app.vibeyfin.domain.model.SeerrCompanyKind
 import app.vibeyfin.domain.model.SeerrCompanyPage
 import app.vibeyfin.domain.model.SeerrEpisode
@@ -70,6 +72,9 @@ sealed interface RequestOutcome {
  */
 class SeerrRepository(private val seerr: SeerrConnection) {
     suspend fun search(term: String, page: Int = 1): ApiResult<SeerrPage> = seerr.call { api, _ -> api.search(term, page).map { it.toPage() } }
+
+    /** Studios named as [term], for search; Seerr can't search networks. */
+    suspend fun searchStudios(term: String): ApiResult<List<SeerrCompany>> = seerr.call { api, _ -> api.searchCompanies(term).map { it.toStudios(term) } }
 
     suspend fun discover(list: DiscoverList, page: Int = 1): ApiResult<SeerrPage> = seerr.call { api, _ ->
         when (list) {
