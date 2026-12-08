@@ -1556,6 +1556,7 @@ object Strings {
     val seerrCollection: String get() = text("seerr_collection")
     val seerrStudios: String get() = text("seerr_studios")
     val seerrNetworks: String get() = text("seerr_networks")
+    val seerrNetworksAndStudios: String get() = text("seerr_networks_and_studios")
     val seerrStudio: String get() = text("seerr_studio")
     val seerrNetwork: String get() = text("seerr_network")
 

@@ -117,7 +117,7 @@ class SeerrTitleViewModelTest {
         val show = viewModel(SeerrMediaType.Show, 19885).await { !it.loading }
 
         assertEquals(SeerrCollectionRef(119, "Bridge Collection", "https://image.tmdb.org/t/p/w342/c.jpg", null), movie.collection)
-        assertEquals(Strings.seerrStudios, movie.companiesTitle)
+        assertEquals("Studios", movie.companiesTitle)
         assertEquals(
             listOf(
                 SeerrCompany(12, "Harbour Films", "https://image.tmdb.org/t/p/w300_filter(duotone,ffffff,bababa)/l.png", SeerrCompanyKind.Studio),
@@ -126,7 +126,7 @@ class SeerrTitleViewModelTest {
             movie.companies,
         )
         assertNull(show.collection)
-        assertEquals(Strings.seerrNetworks, show.companiesTitle)
+        assertEquals("Networks", show.companiesTitle)
         assertEquals(listOf(SeerrCompany(49, "Harbour TV", null, SeerrCompanyKind.Network)), show.companies)
     }
 

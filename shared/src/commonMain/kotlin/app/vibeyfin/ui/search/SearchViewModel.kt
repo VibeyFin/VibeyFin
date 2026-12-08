@@ -133,7 +133,7 @@ data class SearchUiState(
             SearchFilter.Episodes to Strings.searchEpisodes,
             SearchFilter.People to Strings.searchPeople,
             SearchFilter.Collections to Strings.searchCollections,
-            SearchFilter.Studios to Strings.seerrStudios,
+            SearchFilter.Studios to Strings.seerrNetworksAndStudios,
             SearchFilter.NotInLibrary to Strings.seerrNotInLibraryChip,
         )
             // What is downloaded is movies and episodes; the rest has nothing to find offline.

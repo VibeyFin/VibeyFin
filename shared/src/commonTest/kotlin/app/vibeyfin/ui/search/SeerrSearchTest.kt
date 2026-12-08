@@ -222,11 +222,12 @@ class SeerrSearchTest {
         val (_, seerr) = signedInWithSeerr(hints(hint("m1", "Harbour", "Movie")))
         seerr.onSignedIn("GET", "/api/v1/search/company") { Reply.json(seerrStudios) }
         val viewModel = viewModel()
-        val chips = viewModel.typed("harbour").chips.map { it.filter }
+        val chips = viewModel.typed("harbour").chips
 
         val studios = viewModel.filtered(SearchFilter.Studios)
 
-        assertEquals(listOf(SearchFilter.Collections, SearchFilter.Studios, SearchFilter.NotInLibrary), chips.takeLast(3))
+        assertEquals(listOf(SearchFilter.Collections, SearchFilter.Studios, SearchFilter.NotInLibrary), chips.takeLast(3).map { it.filter })
+        assertEquals("Networks and studios", chips.single { it.filter == SearchFilter.Studios }.label)
         assertTrue(studios.visibleGroups.isEmpty())
         val found = assertIs<SeerrSearch.Found>(studios.seerrGroup)
         assertTrue(found.titles.isEmpty())

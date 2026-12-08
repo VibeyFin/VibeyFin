@@ -433,7 +433,7 @@ private fun SearchFilter.label(): String = when (this) {
     SearchFilter.Episodes -> Strings.searchEpisodes
     SearchFilter.People -> Strings.searchPeople
     SearchFilter.Collections -> Strings.searchCollections
-    SearchFilter.Studios -> Strings.seerrStudios
+    SearchFilter.Studios -> Strings.seerrNetworksAndStudios
     SearchFilter.NotInLibrary -> Strings.seerrNotInLibraryChip
 }
 

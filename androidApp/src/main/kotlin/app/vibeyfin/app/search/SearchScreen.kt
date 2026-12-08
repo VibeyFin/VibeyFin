@@ -330,7 +330,7 @@ private fun Results(
 
         state.seerrGroup?.let { seerr -> seerrGroup(seerr, titled = !state.filter.needsSeerr, onSeerrRetry, onOpenSeerr, seerrLongPress) }
         (state.seerrGroup as? SeerrSearch.Found)?.studios?.takeIf { it.isNotEmpty() }?.let { studios ->
-            fullWidth("seerr-studios") { CompaniesRow(Strings.seerrStudios, studios, margin, onOpenCompany) }
+            fullWidth("seerr-studios") { CompaniesRow(Strings.seerrNetworksAndStudios, studios, margin, onOpenCompany) }
         }
 
         item(key = "bottom", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(VibeyFinTokens.Space.s5)) }

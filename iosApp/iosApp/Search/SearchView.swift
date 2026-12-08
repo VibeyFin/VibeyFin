@@ -201,7 +201,7 @@ struct SearchView: View {
                     }
                 }
                 if !found.studios.isEmpty {
-                    SeerrCompaniesRow(title: Strings.shared.seerrStudios, companies: found.studios, margin: 0) { company in
+                    SeerrCompaniesRow(title: Strings.shared.seerrNetworksAndStudios, companies: found.studios, margin: 0) { company in
                         model.resultOpened()
                         onOpenCompany(company)
                     }

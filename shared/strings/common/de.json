@@ -604,6 +604,7 @@
     "seerr_collection":"Sammlung",
     "seerr_studios":"Studios",
     "seerr_networks":"Sender",
+    "seerr_networks_and_studios":"Sender und Studios",
     "seerr_studio":"Studio",
     "seerr_network":"Sender",
     "seerr_company_empty":"Seerr hat keine Titel von {{name}}.",

@@ -607,6 +607,7 @@
     "seerr_collection":"Collection",
     "seerr_studios":"Studios",
     "seerr_networks":"Networks",
+    "seerr_networks_and_studios":"Networks and studios",
     "seerr_studio":"Studio",
     "seerr_network":"Network",
     "seerr_company_empty":"Seerr has no titles from {{name}}.",
