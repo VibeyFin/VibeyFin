@@ -107,6 +107,7 @@ import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.domain.model.ProfileRef
 import app.vibeyfin.domain.model.SearchKind
+import app.vibeyfin.domain.model.SeerrCompany
 import app.vibeyfin.domain.model.SeerrCompanyKind
 import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrTitle
@@ -398,7 +399,7 @@ private fun NavGraphBuilder.details(navController: NavHostController, leave: (Ho
             onOpenItem = { itemId -> navController.navigate(Item(itemId)) { popUpTo<SeerrPage> { inclusive = true } } },
             onOpenSeerr = navController::openSeerr,
             onOpenCollection = { navController.navigate(SeerrCollectionPage(it.id, it.name, it.backdropUrl ?: it.posterUrl)) },
-            onOpenCompany = { navController.navigate(SeerrCompanyPage(it.id, it.kind.name)) },
+            onOpenCompany = navController::openSeerrCompany,
         )
     }
 
@@ -485,11 +486,6 @@ private fun TileMenuHost(tileMenu: TileMenuViewModel, navController: NavHostCont
     }
 
     menu.removePrompt?.let { RemoveConfirmDialog(it, onConfirm = tileMenu::onConfirmRemove, onDismiss = tileMenu::onDismissRemoval) }
-}
-
-/** A Seerr title: the library's page when the library has it, otherwise Seerr's. */
-internal fun NavHostController.openSeerr(title: SeerrTitle) {
-    title.jellyfinItemId?.let { navigate(Item(it)) } ?: navigate(SeerrPage(title.tmdbId, if (title.type == SeerrMediaType.Show) "tv" else "movie"))
 }
 
 // The Seerr poster menu, over the whole app; what a request came to shows in the snackbar under it
@@ -681,6 +677,7 @@ private fun NavGraphBuilder.tabGraphs(
 
             SearchRoute(
                 onOpenSeerr = navController::openSeerr,
+                onOpenCompany = navController::openSeerrCompany,
                 onOpenResult = { result ->
                     navController.navigate(
                         when {

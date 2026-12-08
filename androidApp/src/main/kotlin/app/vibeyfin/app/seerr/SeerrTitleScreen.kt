@@ -495,7 +495,7 @@ private fun CollectionSection(collection: SeerrCollectionRef, onOpen: (SeerrColl
 }
 
 @Composable
-private fun CompaniesRow(title: String, companies: List<SeerrCompany>, margin: Dp, onOpen: (SeerrCompany) -> Unit) {
+internal fun CompaniesRow(title: String, companies: List<SeerrCompany>, margin: Dp, onOpen: (SeerrCompany) -> Unit) {
     val shape = RoundedCornerShape(VibeyFinTokens.Radius.artwork)
 
     Column(verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
