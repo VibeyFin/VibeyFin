@@ -166,7 +166,7 @@ struct SearchView: View {
                     }
                 }
                 if let seerr = state.seerrGroup {
-                    seerrGroup(seerr, titled: state.filter != .notinlibrary)
+                    seerrGroup(seerr, titled: !state.filter.needsSeerr)
                 }
             }
             .screenMargin()

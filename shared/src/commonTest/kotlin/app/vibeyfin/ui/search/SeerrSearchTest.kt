@@ -218,6 +218,35 @@ class SeerrSearchTest {
     }
 
     @Test
+    fun theStudiosFilterListsOnlyTheStudiosSeerrFound() = runTest {
+        val (_, seerr) = signedInWithSeerr(hints(hint("m1", "Harbour", "Movie")))
+        seerr.onSignedIn("GET", "/api/v1/search/company") { Reply.json(seerrStudios) }
+        val viewModel = viewModel()
+        val chips = viewModel.typed("harbour").chips.map { it.filter }
+
+        val studios = viewModel.filtered(SearchFilter.Studios)
+
+        assertEquals(listOf(SearchFilter.Collections, SearchFilter.Studios, SearchFilter.NotInLibrary), chips.takeLast(3))
+        assertTrue(studios.visibleGroups.isEmpty())
+        val found = assertIs<SeerrSearch.Found>(studios.seerrGroup)
+        assertTrue(found.titles.isEmpty())
+        assertEquals(listOf(12, 3402), found.studios.map { it.id })
+        assertFalse(studios.libraryNoMatch)
+    }
+
+    @Test
+    fun theStudiosFilterWithNoStudioFoundSaysNothingMatched() = runTest {
+        signedInWithSeerr(hints(hint("m1", "Harbour", "Movie")))
+        val viewModel = viewModel()
+        viewModel.typed("harbour")
+
+        val studios = viewModel.filtered(SearchFilter.Studios)
+
+        assertNull(studios.seerrGroup)
+        assertTrue(studios.noResults)
+    }
+
+    @Test
     fun aStudioSearchThatFailsLeavesTheTitlesAsTheyAre() = runTest {
         val (_, seerr) = signedInWithSeerr()
         seerr.onSignedIn("GET", "/api/v1/search/company") { Reply.status(HttpStatusCode.InternalServerError) }
@@ -275,7 +304,7 @@ class SeerrSearchTest {
         val state = withContext(Dispatchers.Default) { withTimeout(5.seconds) { viewModel.uiState.first { !it.seerrReady } } }
         assertNull(state.seerrGroup)
         assertEquals(SearchFilter.All, state.filter)
-        assertFalse(state.chips.any { it.filter == SearchFilter.NotInLibrary })
+        assertFalse(state.chips.any { it.filter == SearchFilter.NotInLibrary || it.filter == SearchFilter.Studios })
         assertEquals(1, state.visibleGroups.size)
     }
 

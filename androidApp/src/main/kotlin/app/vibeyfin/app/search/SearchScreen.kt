@@ -328,7 +328,7 @@ private fun Results(
             }
         }
 
-        state.seerrGroup?.let { seerr -> seerrGroup(seerr, titled = state.filter != SearchFilter.NotInLibrary, onSeerrRetry, onOpenSeerr, seerrLongPress) }
+        state.seerrGroup?.let { seerr -> seerrGroup(seerr, titled = !state.filter.needsSeerr, onSeerrRetry, onOpenSeerr, seerrLongPress) }
         (state.seerrGroup as? SeerrSearch.Found)?.studios?.takeIf { it.isNotEmpty() }?.let { studios ->
             fullWidth("seerr-studios") { CompaniesRow(Strings.seerrStudios, studios, margin, onOpenCompany) }
         }

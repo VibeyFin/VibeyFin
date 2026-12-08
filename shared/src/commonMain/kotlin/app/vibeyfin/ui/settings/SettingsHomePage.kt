@@ -409,7 +409,7 @@ fun librarySearchPage(v: SettingsValues): SettingsPage = SettingsPage(
                     SettingKey.SearchStartFilter,
                     Strings.searchStart,
                     value = v.home.searchStart.ordinal,
-                    options = SearchFilter.entries.filter { it != SearchFilter.NotInLibrary }.map { SettingOption(it.ordinal, it.label()) },
+                    options = SearchFilter.entries.filter { !it.needsSeerr }.map { SettingOption(it.ordinal, it.label()) },
                     visible = v.hasProfile,
                 ),
                 ToggleItem(SettingKey.KeepSearchHistory, Strings.keepSearchHistory, Strings.keepSearchHistoryHelp, checked = v.home.keepSearchHistory, visible = v.hasProfile),
@@ -433,6 +433,7 @@ private fun SearchFilter.label(): String = when (this) {
     SearchFilter.Episodes -> Strings.searchEpisodes
     SearchFilter.People -> Strings.searchPeople
     SearchFilter.Collections -> Strings.searchCollections
+    SearchFilter.Studios -> Strings.seerrStudios
     SearchFilter.NotInLibrary -> Strings.seerrNotInLibraryChip
 }
 
