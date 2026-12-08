@@ -127,16 +127,18 @@ class DownloadRunner(
     }
 
     private suspend fun drain(patience: Duration, onProgress: suspend (Progress) -> Unit): Next {
-        val started = timeSource.markNow()
+        var waited = Duration.ZERO
         var failures = 0
 
         /** Waits for [reason] to pass; false when the patience is used up and the run should end. */
         suspend fun stall(reason: Next, waiting: Waiting, title: String): Boolean {
-            val left = patience - started.elapsedNow()
+            val left = patience - waited
             if (left <= Duration.ZERO) return false
             onProgress(Progress("", title, 0, null, 0, waiting))
             val backoff = (RETRY_BACKOFF * (1 shl failures.coerceAtMost(MAX_BACKOFF_STEPS))).coerceAtMost(left)
+            val stalledAt = timeSource.markNow()
             withTimeoutOrNull(left) { awaitChange(reason, backoff) }
+            waited += stalledAt.elapsedNow()
             // Looks again whether something changed or the wait ran out; with no patience left the next stall ends the run.
             return true
         }
