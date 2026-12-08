@@ -372,6 +372,9 @@ Collections, studios and networks (issue #96) need no media of their own: open a
 1978, TMDB 923, is in the Living Dead Collection; New Line Cinema, studio 12, makes The Lord of the Rings), and a show's network from its page
 (HBO, network 49, from Game of Thrones). `GET /collection/{id}` sends its `parts` unsorted, each with `mediaInfo` only once Seerr knows the
 movie; `GET /discover/movies/studio/{id}` and `/discover/tv/network/{id}` send the company as `studio` or `network` beside the page.
+Search's Studios row asks `GET /search/company?query=`, which Seerr passes through from TMDB as is (snake_case: `logo_path`,
+`total_pages`) and matches loosely ("a24" also finds "A25"); "new line" finds New Line Cinema (12). Seerr 3.5.1 has no collection or
+network search.
 
 What Seerr 3.5.1 was seen to do (checked while writing plan 20):
 
