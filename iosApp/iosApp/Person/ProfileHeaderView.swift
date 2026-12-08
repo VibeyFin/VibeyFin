@@ -33,6 +33,7 @@ struct ProfileHeaderView: View {
                 portrait
                 details(alignment: .center).padding(.top, Space.s2)
             }
+            .frame(maxWidth: .infinity)
         }
     }
 
