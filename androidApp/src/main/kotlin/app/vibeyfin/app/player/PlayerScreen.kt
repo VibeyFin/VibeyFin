@@ -60,7 +60,7 @@ fun PlayerRoute(
     val cast: PlayerCast? = rememberPlayerCast()
     val casting: Boolean = cast != null && state.castDevice != null
     // The TV's player while casting, the phone's otherwise
-    val inUse: Player = if (casting) checkNotNull(cast).remote else player
+    val activePlayer: Player = if (casting) checkNotNull(cast).remote else player
 
     LeaveEffects(state, chrome, window, turn, onExit, onBack)
 
@@ -68,28 +68,28 @@ fun PlayerRoute(
         if (!chrome.leaving) {
             chrome.leaving = true
 
-            viewModel.onClosed(inUse.currentPosition)
+            viewModel.onClosed(activePlayer.currentPosition)
 
             // Stopping now lets the decoder be released while the screen slides away, so releasing
             // the player at the end, which waits for that, is quick. The last frame stays up.
             player.stop()
-            if (casting) inUse.stop()
+            if (casting) activePlayer.stop()
         }
     }
 
     BackHandler(onBack = close)
 
-    ReleasePlayerEffect(player, inUse, viewModel)
-    PlayerEventsEffect(inUse, viewModel, clock, state.stillWatching, openedAt)
+    ReleasePlayerEffect(player, activePlayer, viewModel)
+    PlayerEventsEffect(activePlayer, viewModel, clock, state.stillWatching, openedAt)
     CastSessionEffect(cast, viewModel, clock)
     OpenStreamEffect(player, cast, http, state, viewModel, openedAt)
-    TrackSelectionEffects(player, cast, inUse, state)
-    PendingSeekEffect(state.pendingSeekMs, inUse, clock, viewModel)
-    PositionTickerEffect(inUse, viewModel, clock, rememberStatsFeed(player, viewModel, stream?.id, state.showDiagnostics))
-    StillWatchingPauseEffect(state.stillWatching, inUse)
+    TrackSelectionEffects(player, cast, activePlayer, state)
+    PendingSeekEffect(state.pendingSeekMs, activePlayer, clock, viewModel)
+    PositionTickerEffect(activePlayer, viewModel, clock, rememberStatsFeed(player, viewModel, stream?.id, state.showDiagnostics))
+    StillWatchingPauseEffect(state.stillWatching, activePlayer)
     PauseWhenBackgroundedEffect(player, casting, viewModel)
     PlayerScreenRestEffect(state, window, chrome, viewModel)
-    rememberPlayerSession(inUse, casting, state.skipBackSeconds, state.skipForwardSeconds)
+    rememberPlayerSession(activePlayer, casting, state.skipBackSeconds, state.skipForwardSeconds)
 
     // A new stream (the next episode) takes the track sheet with it: it listed the old one's tracks
     LaunchedEffect(stream?.id) { chrome.closeSheets() }
@@ -147,7 +147,7 @@ fun PlayerRoute(
     PlayerContent(
         state = state,
         player = player,
-        inUse = inUse,
+        activePlayer = activePlayer,
         cast = cast,
         clock = clock,
         chrome = chrome,

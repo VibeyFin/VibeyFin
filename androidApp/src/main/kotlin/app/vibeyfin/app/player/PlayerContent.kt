@@ -53,7 +53,7 @@ private const val UP_NEXT_START_SCALE = 0.92f
 internal fun PlayerContent(
     state: PlaybackUiState,
     player: ExoPlayer,
-    inUse: Player,
+    activePlayer: Player,
     cast: PlayerCast?,
     clock: PlaybackClock,
     chrome: PlayerChrome,
@@ -105,7 +105,7 @@ internal fun PlayerContent(
 
         if (overlaysShown) {
             SeekIndicator(state.skipRun)
-            ControlsLayer(state, inUse, cast, clock, chrome, pip, viewModel, trickplay, playable, seeking, onClose)
+            ControlsLayer(state, activePlayer, cast, clock, chrome, pip, viewModel, trickplay, playable, seeking, onClose)
             StatusOverlays(state, chrome, seeking, viewModel)
         }
 

@@ -75,6 +75,9 @@ internal fun PlayerEventsEffect(player: Player, viewModel: PlaybackViewModel, cl
             }
         }
 
+        // The player taken over (the TV's on a cast) may already be playing, and says so only when that changes
+        clock.playing = player.playWhenReady
+        clock.buffering = player.playbackState == Player.STATE_BUFFERING
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
@@ -82,8 +85,8 @@ internal fun PlayerEventsEffect(player: Player, viewModel: PlaybackViewModel, cl
 
 // Covers a screen that goes away without the close button, such as the activity being destroyed
 @Composable
-internal fun ReleasePlayerEffect(player: ExoPlayer, inUse: Player, viewModel: PlaybackViewModel) {
-    val currentPlayer by rememberUpdatedState(inUse)
+internal fun ReleasePlayerEffect(player: ExoPlayer, activePlayer: Player, viewModel: PlaybackViewModel) {
+    val currentPlayer by rememberUpdatedState(activePlayer)
 
     DisposableEffect(player) {
         onDispose {
@@ -180,7 +183,7 @@ internal fun TrickplayPrefetchEffect(tiles: TrickplayTiles?, clock: PlaybackCloc
 // Audio and subtitles: show what the state says is selected, now and whenever either changes. The
 // player's own tracks only exist once it has read the file, so it also runs when those change.
 @Composable
-internal fun TrackSelectionEffects(player: ExoPlayer, cast: PlayerCast?, inUse: Player, state: PlaybackUiState) {
+internal fun TrackSelectionEffects(player: ExoPlayer, cast: PlayerCast?, activePlayer: Player, state: PlaybackUiState) {
     val stream = state.stream
     var playerTracks by remember { mutableIntStateOf(0) }
 
@@ -204,7 +207,7 @@ internal fun TrackSelectionEffects(player: ExoPlayer, cast: PlayerCast?, inUse: 
     }
 
     // The chosen speed, now and for each stream the player opens
-    LaunchedEffect(stream?.id, state.speed, inUse) { inUse.setPlaybackSpeed(state.speed) }
+    LaunchedEffect(stream?.id, state.speed, activePlayer) { activePlayer.setPlaybackSpeed(state.speed) }
 }
 
 // What the player measures goes to the shared code, only while the overlay is on and only when it changed.
