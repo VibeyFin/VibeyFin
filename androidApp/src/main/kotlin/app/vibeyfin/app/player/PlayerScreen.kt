@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,14 +14,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultHttpDataSource
 import app.vibeyfin.ui.home.HomeExit
+import app.vibeyfin.ui.playback.PlaybackFailure
 import app.vibeyfin.ui.playback.PlaybackUiState
 import app.vibeyfin.ui.playback.PlaybackViewModel
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-private const val MS_PER_SECOND = 1_000L
+internal const val MS_PER_SECOND = 1_000L
 
 internal const val POSITION_TICK_MS = 500L
 
@@ -54,6 +57,10 @@ fun PlayerRoute(
     val http = remember { DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(CONNECT_TIMEOUT_MS) }
     val player = rememberPlayer(context, http, state.bufferAheadSeconds, hasStream = state.stream != null)
     val stream = state.stream
+    val cast: PlayerCast? = rememberPlayerCast()
+    val casting: Boolean = cast != null && state.castDevice != null
+    // The TV's player while casting, the phone's otherwise
+    val inUse: Player = if (casting) checkNotNull(cast).remote else player
 
     LeaveEffects(state, chrome, window, turn, onExit, onBack)
 
@@ -61,25 +68,28 @@ fun PlayerRoute(
         if (!chrome.leaving) {
             chrome.leaving = true
 
-            viewModel.onClosed(player.currentPosition)
+            viewModel.onClosed(inUse.currentPosition)
 
             // Stopping now lets the decoder be released while the screen slides away, so releasing
             // the player at the end, which waits for that, is quick. The last frame stays up.
             player.stop()
+            if (casting) inUse.stop()
         }
     }
 
     BackHandler(onBack = close)
 
-    PlayerEventsEffect(player, viewModel, clock, state.stillWatching, openedAt)
-    OpenStreamEffect(player, http, state, viewModel, openedAt)
-    TrackSelectionEffects(player, state)
-    PendingSeekEffect(state.pendingSeekMs, player, clock, viewModel)
-    PositionTickerEffect(player, viewModel, clock, rememberStatsFeed(player, viewModel, stream?.id, state.showDiagnostics))
-    StillWatchingPauseEffect(state.stillWatching, player)
-    PauseWhenBackgroundedEffect(player, viewModel)
+    ReleasePlayerEffect(player, inUse, viewModel)
+    PlayerEventsEffect(inUse, viewModel, clock, state.stillWatching, openedAt)
+    CastSessionEffect(cast, viewModel, clock)
+    OpenStreamEffect(player, cast, http, state, viewModel, openedAt)
+    TrackSelectionEffects(player, cast, inUse, state)
+    PendingSeekEffect(state.pendingSeekMs, inUse, clock, viewModel)
+    PositionTickerEffect(inUse, viewModel, clock, rememberStatsFeed(player, viewModel, stream?.id, state.showDiagnostics))
+    StillWatchingPauseEffect(state.stillWatching, inUse)
+    PauseWhenBackgroundedEffect(player, casting, viewModel)
     PlayerScreenRestEffect(state, window, chrome, viewModel)
-    rememberPlayerSession(player)
+    rememberPlayerSession(inUse, casting, state.skipBackSeconds, state.skipForwardSeconds)
 
     // A new stream (the next episode) takes the track sheet with it: it listed the old one's tracks
     LaunchedEffect(stream?.id) { chrome.closeSheets() }
@@ -93,7 +103,7 @@ fun PlayerRoute(
     // as before instead.
     val pip = rememberPlayerPip(
         sourceRect = screenBounds?.let { videoRect(it, videoRatio) },
-        enabled = state.pictureInPicture && state.stream != null && state.message == null && !chrome.leaving && clock.playing && !state.stillWatching,
+        enabled = state.pictureInPicture && state.stream != null && state.message == null && !chrome.leaving && clock.playing && !state.stillWatching && !casting,
         aspectRatio = videoRatio,
         onEntered = { viewModel.onEnteredPictureInPicture(player.currentPosition) },
         onLeft = { closed ->
@@ -115,7 +125,7 @@ fun PlayerRoute(
 
     val screenReaderOn = remember(context) { context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true }
 
-    ControlsAutoHideEffect(chrome, clock.playing, screenReaderOn, hideAfterMs = state.controlsHideSeconds * MS_PER_SECOND)
+    ControlsAutoHideEffect(chrome, clock.playing, screenReaderOn, casting, hideAfterMs = state.controlsHideSeconds * MS_PER_SECOND)
 
     val subtitleStyle = remember(
         state.captionsFollowSystem,
@@ -137,6 +147,8 @@ fun PlayerRoute(
     PlayerContent(
         state = state,
         player = player,
+        inUse = inUse,
+        cast = cast,
         clock = clock,
         chrome = chrome,
         turn = turn,
@@ -151,6 +163,26 @@ fun PlayerRoute(
         onClose = close,
         onBoundsChanged = { screenBounds = it },
     )
+}
+
+// A session that starts or ends moves the video from the last position the player in use reported
+@Composable
+private fun CastSessionEffect(cast: PlayerCast?, viewModel: PlaybackViewModel, clock: PlaybackClock) {
+    val device: String? = cast?.connectedDevice
+
+    DisposableEffect(cast) {
+        cast?.onReceiverIdle(
+            finished = { viewModel.onEnded(clock.durationMs) },
+            failed = { viewModel.onFailed(PlaybackFailure.Unsupported) },
+        )
+        onDispose {}
+    }
+
+    LaunchedEffect(device, cast) {
+        if (cast == null) return@LaunchedEffect
+
+        if (device != null) viewModel.onCastStarted(device, clock.positionMs) else viewModel.onCastEnded(clock.positionMs)
+    }
 }
 
 // The session ended, or the video finished: the screen leaves
