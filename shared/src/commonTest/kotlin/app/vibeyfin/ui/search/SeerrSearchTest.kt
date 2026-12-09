@@ -5,6 +5,8 @@ import app.vibeyfin.domain.ProfileSettingDefinitions
 import app.vibeyfin.domain.SeerrConnectResult
 import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.model.RequestState
+import app.vibeyfin.domain.model.SeerrCompany
+import app.vibeyfin.domain.model.SeerrCompanyKind
 import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.testing.FakeSeerr
 import app.vibeyfin.testing.FakeServer
@@ -178,6 +180,85 @@ class SeerrSearchTest {
         assertEquals(libraryCalls, app.jellyfin.requestsTo("GET", "/Search/Hints").size)
     }
 
+    // TMDB's company search, which Seerr passes through as is: snake_case, and loosely matched.
+    private val seerrStudios = """{"page":1,"total_pages":1,"total_results":3,"results":[
+        {"id":3402,"name":"Harbour Television","logo_path":null,"origin_country":"US"},
+        {"id":7,"name":"Harbor Pictures","logo_path":"/p.png"},
+        {"id":12,"name":"Harbour Films","logo_path":"/h.png"}]}"""
+
+    @Test
+    fun studiosSeerrFindsShowInTheirOwnRowThoseWithALogoFirstAndOnlyThoseNamedAsSearched() = runTest {
+        val (_, seerr) = signedInWithSeerr()
+        seerr.onSignedIn("GET", "/api/v1/search/company") { Reply.json(seerrStudios) }
+        val viewModel = viewModel()
+
+        val found = assertIs<SeerrSearch.Found>(viewModel.typed("harbour").seerrGroup)
+
+        assertEquals(listOf(12, 3402), found.studios.map { it.id })
+        assertEquals(SeerrCompany(12, "Harbour Films", "https://image.tmdb.org/t/p/w300_filter(duotone,ffffff,bababa)/h.png", SeerrCompanyKind.Studio), found.studios.first())
+        assertNull(found.studios.last().logoUrl)
+        assertEquals("query=harbour&page=1", app.jellyfin.requestsTo("GET", "/api/v1/search/company").single().encodedQuery)
+        assertEquals(2, found.titles.size)
+    }
+
+    @Test
+    fun studiosAloneStillShowTheGroupAndTheMoviesAndShowsFiltersLeaveThemOut() = runTest {
+        val (_, seerr) = signedInWithSeerr()
+        seerr.onSignedIn("GET", "/api/v1/search") { Reply.json("""{"page":1,"totalPages":1,"totalResults":0,"results":[]}""") }
+        seerr.onSignedIn("GET", "/api/v1/search/company") { Reply.json(seerrStudios) }
+        val viewModel = viewModel()
+
+        val state = viewModel.typed("harbour")
+
+        assertEquals(2, assertIs<SeerrSearch.Found>(state.seerrGroup).studios.size)
+        assertFalse(state.noResults)
+        assertNull(viewModel.filtered(SearchFilter.Movies).seerrGroup)
+        assertNull(viewModel.filtered(SearchFilter.Shows).seerrGroup)
+        assertEquals(2, assertIs<SeerrSearch.Found>(viewModel.filtered(SearchFilter.NotInLibrary).seerrGroup).studios.size)
+    }
+
+    @Test
+    fun theStudiosFilterListsOnlyTheStudiosSeerrFound() = runTest {
+        val (_, seerr) = signedInWithSeerr(hints(hint("m1", "Harbour", "Movie")))
+        seerr.onSignedIn("GET", "/api/v1/search/company") { Reply.json(seerrStudios) }
+        val viewModel = viewModel()
+        val chips = viewModel.typed("harbour").chips
+
+        val studios = viewModel.filtered(SearchFilter.Studios)
+
+        assertEquals(listOf(SearchFilter.Collections, SearchFilter.Studios, SearchFilter.NotInLibrary), chips.takeLast(3).map { it.filter })
+        assertEquals("Networks and studios", chips.single { it.filter == SearchFilter.Studios }.label)
+        assertTrue(studios.visibleGroups.isEmpty())
+        val found = assertIs<SeerrSearch.Found>(studios.seerrGroup)
+        assertTrue(found.titles.isEmpty())
+        assertEquals(listOf(12, 3402), found.studios.map { it.id })
+        assertFalse(studios.libraryNoMatch)
+    }
+
+    @Test
+    fun theStudiosFilterWithNoStudioFoundSaysNothingMatched() = runTest {
+        signedInWithSeerr(hints(hint("m1", "Harbour", "Movie")))
+        val viewModel = viewModel()
+        viewModel.typed("harbour")
+
+        val studios = viewModel.filtered(SearchFilter.Studios)
+
+        assertNull(studios.seerrGroup)
+        assertTrue(studios.noResults)
+    }
+
+    @Test
+    fun aStudioSearchThatFailsLeavesTheTitlesAsTheyAre() = runTest {
+        val (_, seerr) = signedInWithSeerr()
+        seerr.onSignedIn("GET", "/api/v1/search/company") { Reply.status(HttpStatusCode.InternalServerError) }
+        val viewModel = viewModel()
+
+        val found = assertIs<SeerrSearch.Found>(viewModel.typed("harbour").seerrGroup)
+
+        assertEquals(2, found.titles.size)
+        assertTrue(found.studios.isEmpty())
+    }
+
     @Test
     fun theFiltersNarrowSeerrsGroupToo() = runTest {
         signedInWithSeerr(hints(hint("m1", "Harbour", "Movie")))
@@ -224,7 +305,7 @@ class SeerrSearchTest {
         val state = withContext(Dispatchers.Default) { withTimeout(5.seconds) { viewModel.uiState.first { !it.seerrReady } } }
         assertNull(state.seerrGroup)
         assertEquals(SearchFilter.All, state.filter)
-        assertFalse(state.chips.any { it.filter == SearchFilter.NotInLibrary })
+        assertFalse(state.chips.any { it.filter == SearchFilter.NotInLibrary || it.filter == SearchFilter.Studios })
         assertEquals(1, state.visibleGroups.size)
     }
 

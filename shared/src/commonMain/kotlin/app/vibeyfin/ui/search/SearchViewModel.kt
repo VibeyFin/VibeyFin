@@ -28,6 +28,7 @@ import app.vibeyfin.ui.common.sessionEnded
 import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.seerr.SeerrMessages
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,8 +41,21 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Which matches the page lists: everything, one kind, or only what Seerr found that isn't in the library. */
-enum class SearchFilter { All, Movies, Shows, Episodes, People, Collections, NotInLibrary }
+/** Which matches the page lists: everything, one kind, the studios Seerr found, or only what Seerr found that isn't in the library. */
+enum class SearchFilter {
+    All,
+    Movies,
+    Shows,
+    Episodes,
+    People,
+    Collections,
+    Studios,
+    NotInLibrary,
+    ;
+
+    /** Only Seerr answers it, so it is offered only while Seerr is signed in. */
+    val needsSeerr: Boolean get() = this == Studios || this == NotInLibrary
+}
 
 /** One filter button, ready to draw. */
 data class SearchChip(val filter: SearchFilter, val label: String, val selected: Boolean)
@@ -76,36 +90,36 @@ data class SearchUiState(
     /** The field is empty: the page invites a search. */
     val showsPrompt: Boolean get() = query.isBlank()
 
-    /** The library's groups the chosen filter lists; none under "Not in library". */
+    /** The library's groups the chosen filter lists; none under "Studios" or "Not in library". */
     val visibleGroups: List<SearchGroup>
         get() = when (filter) {
             SearchFilter.All -> groups
-            SearchFilter.NotInLibrary -> emptyList()
+            SearchFilter.Studios, SearchFilter.NotInLibrary -> emptyList()
             else -> groups.filter { it.kind == filter.kind }
         }
 
     /**
      * The "Not in your library" group as the filter lists it, always after the library's groups; null when it doesn't show. Movies and
-     * Shows narrow it to that kind; Episodes, People and Collections hide it. A group with nothing in it doesn't show.
+     * Shows narrow it to that kind of title, without studios, and Studios to the studios alone; Episodes, People and Collections hide it. A group with nothing in it doesn't show.
      */
     val seerrGroup: SeerrSearch?
         get() {
             val found = seerr ?: return null
             if (showsPrompt) return null
-            val type = when (filter) {
-                SearchFilter.All, SearchFilter.NotInLibrary -> null
-                SearchFilter.Movies -> SeerrMediaType.Movie
-                SearchFilter.Shows -> SeerrMediaType.Show
-                SearchFilter.Episodes, SearchFilter.People, SearchFilter.Collections -> return null
-            }
+            if (filter == SearchFilter.Episodes || filter == SearchFilter.People || filter == SearchFilter.Collections) return null
             if (found !is SeerrSearch.Found) return found
-            val titles = if (type == null) found.titles else found.titles.filter { it.type == type }
-            return titles.takeIf { it.isNotEmpty() }?.let(SeerrSearch::Found)
+            val shown = when (filter) {
+                SearchFilter.Movies -> SeerrSearch.Found(found.titles.filter { it.type == SeerrMediaType.Movie })
+                SearchFilter.Shows -> SeerrSearch.Found(found.titles.filter { it.type == SeerrMediaType.Show })
+                SearchFilter.Studios -> SeerrSearch.Found(titles = emptyList(), studios = found.studios)
+                else -> found
+            }
+            return shown.takeIf { it.titles.isNotEmpty() || it.studios.isNotEmpty() }
         }
 
     /** The library found nothing, but Seerr's group shows: a line says so above it (issue #14). */
     val libraryNoMatch: Boolean
-        get() = filter != SearchFilter.NotInLibrary && answered && visibleGroups.isEmpty() && seerrGroup != null
+        get() = !filter.needsSeerr && answered && visibleGroups.isEmpty() && seerrGroup != null
 
     // A search came back for what is typed, without a failure.
     private val answered: Boolean get() = !showsPrompt && !loading && message == null && searched.isNotEmpty()
@@ -119,11 +133,12 @@ data class SearchUiState(
             SearchFilter.Episodes to Strings.searchEpisodes,
             SearchFilter.People to Strings.searchPeople,
             SearchFilter.Collections to Strings.searchCollections,
+            SearchFilter.Studios to Strings.seerrNetworksAndStudios,
             SearchFilter.NotInLibrary to Strings.seerrNotInLibraryChip,
         )
             // What is downloaded is movies and episodes; the rest has nothing to find offline.
             .filter { (filter, _) -> !offline || filter == SearchFilter.All || filter == SearchFilter.Movies || filter == SearchFilter.Episodes }
-            .filter { (filter, _) -> filter != SearchFilter.NotInLibrary || (seerrReady && !offline) }
+            .filter { (filter, _) -> !filter.needsSeerr || (seerrReady && !offline) }
             .map { (filter, label) -> SearchChip(filter, label, selected = filter == this.filter) }
 
     /** A search came back and held nothing in what the filter lists, in the library or from Seerr. */
@@ -150,9 +165,9 @@ class SearchViewModel(
     private var seerrJob: Job? = null
     private val seerrState: StateFlow<SeerrState> = seerr.state
 
-    // The filter a new search starts on: the profile's choice; "Not in library" needs Seerr, so it is never one
+    // The filter a new search starts on: the profile's choice; a filter that needs Seerr is never one
     private val startFilter: StateFlow<SearchFilter> = profileSettings.observe(ProfileSettingDefinitions.SearchStartFilter)
-        .map { name -> SearchFilter.entries.firstOrNull { it.name == name && it != SearchFilter.NotInLibrary } ?: SearchFilter.All }
+        .map { name -> SearchFilter.entries.firstOrNull { it.name == name && !it.needsSeerr } ?: SearchFilter.All }
         .stateIn(viewModelScope, SharingStarted.Eagerly, SearchFilter.All)
 
     private val keepsHistory: StateFlow<Boolean> = profileSettings.observe(ProfileSettingDefinitions.KeepSearchHistory).map { it != false }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
@@ -176,7 +191,7 @@ class SearchViewModel(
             seerr = (failed.seerr?.let { SeerrSearch.Failed(SeerrMessages.forError(it)) } ?: content.seerr).takeIf { ready },
             message = failed.search?.let { LoadMessages.forError(it) },
             groups = content.groups.map { it.copy(title = it.kind.groupTitle()) },
-            filter = if (!ready && content.filter == SearchFilter.NotInLibrary) SearchFilter.All else content.filter,
+            filter = if (!ready && content.filter.needsSeerr) SearchFilter.All else content.filter,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState(offline = offlineMode.isOffline.value))
 
@@ -298,10 +313,16 @@ class SearchViewModel(
         }
         content.update { it.copy(seerr = SeerrSearch.Searching) }
         failures.update { it.copy(seerr = null) }
-        when (val result = seerrRepository.search(term)) {
+        val (result, studios) = coroutineScope {
+            val titles = async { seerrRepository.search(term) }
+            val studios = async { seerrRepository.searchStudios(term) }
+            titles.await() to studios.await()
+        }
+        when (result) {
             is ApiResult.Success -> {
-                // A title Seerr knows is in the library is already among the library's groups.
-                val found = SeerrSearch.Found(result.value.titles.filter { it.notInLibrary() }.distinctBy { it.type to it.tmdbId })
+                // A title Seerr knows is in the library is already among the library's groups; studios that didn't come leave the titles be.
+                val titles = result.value.titles.filter { it.notInLibrary() }.distinctBy { it.type to it.tmdbId }
+                val found = SeerrSearch.Found(titles, (studios as? ApiResult.Success)?.value.orEmpty())
                 content.update { it.copy(seerr = found) }
             }
 
@@ -341,5 +362,5 @@ private val SearchFilter.kind: SearchKind
         SearchFilter.Episodes -> SearchKind.Episode
         SearchFilter.People -> SearchKind.Person
         SearchFilter.Collections -> SearchKind.Collection
-        SearchFilter.All, SearchFilter.NotInLibrary -> error("$this lists no one kind of the library's")
+        SearchFilter.All, SearchFilter.Studios, SearchFilter.NotInLibrary -> error("$this lists no one kind of the library's")
     }

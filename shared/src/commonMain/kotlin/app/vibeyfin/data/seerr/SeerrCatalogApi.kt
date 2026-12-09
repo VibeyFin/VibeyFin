@@ -19,6 +19,14 @@ suspend fun SeerrApi.search(term: String, page: Int = 1): ApiResult<SeerrPageDto
     parameter("page", page)
 }
 
+/** `GET /search/company?query=`: production companies on TMDB, encoded as [search] encodes its query. */
+suspend fun SeerrApi.searchCompanies(term: String): ApiResult<SeerrCompanySearchDto> = execute({ it.body() }, retry = true) {
+    method = HttpMethod.Get
+    url(endpoint("/search/company"))
+    url.encodedParameters.append("query", seerrQueryEncode(term))
+    parameter("page", 1)
+}
+
 /** `GET /discover/trending`: movies, shows and people trending on TMDB today. */
 suspend fun SeerrApi.trending(page: Int = 1): ApiResult<SeerrPageDto<SeerrResultDto>> = get("/discover/trending", mapOf("page" to "$page"), retry = true)
 
@@ -51,6 +59,15 @@ suspend fun SeerrApi.movieRecommendations(tmdbId: Int): ApiResult<SeerrPageDto<S
 
 /** `GET /tv/{id}/recommendations`. */
 suspend fun SeerrApi.showRecommendations(tmdbId: Int): ApiResult<SeerrPageDto<SeerrResultDto>> = get("/tv/$tmdbId/recommendations", retry = true)
+
+/** `GET /collection/{id}`: a TMDB collection and its movies. */
+suspend fun SeerrApi.collection(collectionId: Int): ApiResult<SeerrCollectionDto> = get("/collection/$collectionId", retry = true)
+
+/** `GET /discover/movies/studio/{id}`: a studio and a page of its movies. */
+suspend fun SeerrApi.studioTitles(studioId: Int, page: Int = 1): ApiResult<SeerrCompanyPageDto> = get("/discover/movies/studio/$studioId", mapOf("page" to "$page"), retry = true)
+
+/** `GET /discover/tv/network/{id}`: a network and a page of its shows. */
+suspend fun SeerrApi.networkTitles(networkId: Int, page: Int = 1): ApiResult<SeerrCompanyPageDto> = get("/discover/tv/network/$networkId", mapOf("page" to "$page"), retry = true)
 
 /** Percent-encodes everything but RFC 3986's unreserved characters, UTF-8 first, as Seerr's query validator wants. */
 internal fun seerrQueryEncode(value: String): String = buildString {

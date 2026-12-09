@@ -1551,6 +1551,31 @@ object Strings {
     val seerrRequest4kQuota: String get() = text("seerr_request_4k_quota")
     val seerrCancelRequest: String get() = text("seerr_cancel_request")
     val seerrMoreLikeThis: String get() = text("seerr_more_like_this")
+
+    /** The Seerr title page's section for the collection a movie belongs to. */
+    val seerrCollection: String get() = text("seerr_collection")
+    val seerrStudios: String get() = text("seerr_studios")
+    val seerrNetworks: String get() = text("seerr_networks")
+    val seerrNetworksAndStudios: String get() = text("seerr_networks_and_studios")
+    val seerrStudio: String get() = text("seerr_studio")
+    val seerrNetwork: String get() = text("seerr_network")
+
+    /** A studio's or network's page when Seerr lists nothing for it. */
+    fun seerrCompanyEmpty(name: String): String = text("seerr_company_empty", "name" to name)
+
+    /** A Seerr collection's facts: how many of its movies the library has. */
+    fun seerrCollectionInLibrary(count: Int): String = plural("seerr_collection_in_library", count)
+
+    /** A Seerr collection's primary button. */
+    fun seerrRequestMissingMovies(count: Int): String = plural("seerr_request_missing_movies", count)
+
+    /** A Seerr collection's quiet button once every movie is in the library or asked for. */
+    val seerrCollectionNothingMissing: String get() = text("seerr_collection_nothing_missing")
+
+    fun seerrRequestMovieCount(count: Int): String = plural("seerr_request_movie_count", count)
+
+    fun seerrRequestedMovies(count: Int): String = plural("seerr_requested_movies", count)
+
     val seerrAllMissingSeasons: String get() = text("seerr_all_missing_seasons")
     val seerrQuality: String get() = text("seerr_quality")
     val seerrStandard: String get() = text("seerr_standard")

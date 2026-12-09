@@ -103,6 +103,8 @@ import app.vibeyfin.app.theme.screenMargin
 import app.vibeyfin.domain.model.MediaAspect
 import app.vibeyfin.domain.model.RequestState
 import app.vibeyfin.domain.model.SeerrCastMember
+import app.vibeyfin.domain.model.SeerrCollectionRef
+import app.vibeyfin.domain.model.SeerrCompany
 import app.vibeyfin.domain.model.SeerrEpisode
 import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrTitle
@@ -128,6 +130,8 @@ fun SeerrTitleRoute(
     onBack: () -> Unit,
     onOpenItem: (String) -> Unit,
     onOpenSeerr: (SeerrTitle) -> Unit,
+    onOpenCollection: (SeerrCollectionRef) -> Unit,
+    onOpenCompany: (SeerrCompany) -> Unit,
     viewModel: SeerrTitleViewModel = koinViewModel(parameters = { parametersOf(type, tmdbId) }),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -159,14 +163,14 @@ fun SeerrTitleRoute(
             val margin = detailMargin(wide)
 
             when {
-                state.loading && state.title == null -> Skeleton(Modifier.fillMaxSize()) { SeerrTitlePage(remember { placeholderState() }, wide, maxWidth, maxHeight, margin, SeerrTitleActions.None, openTrailer = {}, onOpenItem = {}, onOpenSeerr = {}) }
+                state.loading && state.title == null -> Skeleton(Modifier.fillMaxSize()) { SeerrTitlePage(remember { placeholderState() }, wide, maxWidth, maxHeight, margin, SeerrTitleActions.None, openTrailer = {}, onOpenItem = {}, onOpenSeerr = {}, onOpenCollection = {}, onOpenCompany = {}) }
 
                 state.title == null -> Column(Modifier.fillMaxSize().pageInsetsPadding()) {
                     Spacer(Modifier.height(BackButtonSpace))
                     LoadError(state.message.orEmpty(), viewModel::onRetry, Modifier.padding(horizontal = margin))
                 }
 
-                else -> SeerrTitlePage(state, wide, maxWidth, maxHeight, margin, actions, openTrailer, onOpenItem, onOpenSeerr)
+                else -> SeerrTitlePage(state, wide, maxWidth, maxHeight, margin, actions, openTrailer, onOpenItem, onOpenSeerr, onOpenCollection, onOpenCompany)
             }
 
             FloatingBackButton(onBack)
@@ -210,6 +214,8 @@ private fun SeerrTitlePage(
     openTrailer: (String) -> Unit,
     onOpenItem: (String) -> Unit,
     onOpenSeerr: (SeerrTitle) -> Unit,
+    onOpenCollection: (SeerrCollectionRef) -> Unit,
+    onOpenCompany: (SeerrCompany) -> Unit,
 ) {
     val title = state.title ?: return
     val scroll = rememberScrollState()
@@ -218,6 +224,8 @@ private fun SeerrTitlePage(
         Column(Modifier.padding(horizontal = margin, vertical = VibeyFinTokens.Space.s5), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5)) {
             if (state.seasons.isNotEmpty()) SeasonsAndEpisodes(state, wide, margin, actions)
             if (state.cast.isNotEmpty()) CastRow(state.cast, margin)
+            state.collection?.let { CollectionSection(it, onOpenCollection) }
+            if (state.companies.isNotEmpty()) CompaniesRow(state.companiesTitle, state.companies, margin, onOpenCompany)
             if (state.moreLikeThis.isNotEmpty()) MoreLikeThis(state.moreLikeThis, margin, onOpenItem, onOpenSeerr)
             Spacer(Modifier.height(VibeyFinTokens.Space.s5))
         }
@@ -284,28 +292,7 @@ private fun Hero(state: SeerrTitleUiState, centered: Boolean, actions: SeerrTitl
         state.statusDetail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = VibeyFinTokens.Colors.inkMuted, textAlign = align) }
         state.status4k?.let { StatusLine(it, state.state) }
 
-        state.primary?.let { primary ->
-            // With nothing to do the button stays, disabled, so the page doesn't jump
-            Button(
-                onClick = actions.onRequest,
-                enabled = primary.enabled,
-                modifier = Modifier.fillMaxWidth().height(VibeyFinTokens.Size.buttonLarge).skeleton(RoundedCornerShape(50)),
-            ) {
-                if (state.sending && state.picker == null) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                } else if (primary.enabled) {
-                    // A plus and the words
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(primary.label, maxLines = 1)
-                } else {
-                    // Nothing to do: the state's own icon and its name, quiet
-                    Icon(painterResource(stateIconOf(state.state)), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(primary.label, maxLines = 1)
-                }
-            }
-        }
+        state.primary?.let { SeerrPrimaryButton(it, sending = state.sending && state.picker == null, quietIcon = stateIconOf(state.state), onClick = actions.onRequest) }
 
         // Under it, as the library's actions: Trailer, then Request in 4K and Cancel request when they apply
         if (state.trailerUrl != null || state.offer4k || state.cancelRequestId != null) {
@@ -325,6 +312,28 @@ private fun Hero(state: SeerrTitleUiState, centered: Boolean, actions: SeerrTitl
                     ActionButton(Strings.seerrCancelRequest, Strings.seerrCancelRequest, icon = { Icon(Icons.Filled.Close, null, tint = VibeyFinTokens.Colors.ink, modifier = it) }, onClick = actions.onCancelRequest)
                 }
             }
+        }
+    }
+}
+
+/** A Seerr page's one primary button. With nothing to do it stays, disabled, with [quietIcon], so the page doesn't jump. */
+@Composable
+internal fun SeerrPrimaryButton(primary: SeerrPrimary, sending: Boolean, quietIcon: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        enabled = primary.enabled,
+        modifier = modifier.fillMaxWidth().height(VibeyFinTokens.Size.buttonLarge).skeleton(RoundedCornerShape(50)),
+    ) {
+        if (sending) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+        } else {
+            if (primary.enabled) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            } else {
+                Icon(painterResource(quietIcon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            }
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(primary.label, maxLines = 1)
         }
     }
 }
@@ -466,6 +475,62 @@ private fun CastRow(cast: List<SeerrCastMember>, margin: Dp) {
     }
 }
 
+@Composable
+private fun CollectionSection(collection: SeerrCollectionRef, onOpen: (SeerrCollectionRef) -> Unit) {
+    val width = if (isTabletWidth()) POSTER_WIDE else VibeyFinTokens.Size.posterWidth
+
+    Column(verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
+        SectionTitle(Strings.seerrCollection, maxLines = 1, modifier = Modifier.semantics { heading() })
+        Column(
+            Modifier.width(width).clip(RoundedCornerShape(VibeyFinTokens.Radius.m3Md)).unlessSkeleton { clickable(role = Role.Button) { onOpen(collection) } }
+                .semantics(mergeDescendants = true) { },
+            verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2),
+        ) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(VibeyFinTokens.Radius.artwork))) {
+                Artwork(url = collection.posterUrl ?: collection.backdropUrl, title = collection.name, aspectRatio = MediaAspect.POSTER, modifier = Modifier.fillMaxWidth())
+            }
+            Text(collection.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+internal fun CompaniesRow(title: String, companies: List<SeerrCompany>, margin: Dp, onOpen: (SeerrCompany) -> Unit) {
+    val shape = RoundedCornerShape(VibeyFinTokens.Radius.artwork)
+
+    Column(verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
+        SectionTitle(title, maxLines = 1, modifier = Modifier.semantics { heading() })
+        LazyRow(
+            modifier = Modifier.bleed(margin),
+            contentPadding = PaddingValues(horizontal = margin),
+            horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
+        ) {
+            items(companies, key = { it.id }) { company ->
+                Box(
+                    Modifier.size(COMPANY_CARD_WIDTH, COMPANY_CARD_HEIGHT).clip(shape).background(VibeyFinTokens.Colors.surface2)
+                        .unlessSkeleton { clickable(role = Role.Button) { onOpen(company) } }
+                        .semantics(mergeDescendants = true) { contentDescription = company.name },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (company.logoUrl != null) {
+                        AsyncImage(model = company.logoUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(VibeyFinTokens.Space.s3))
+                    } else {
+                        Text(
+                            company.name,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = VibeyFinTokens.Colors.ink,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = VibeyFinTokens.Space.s2),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MoreLikeThis(titles: List<SeerrTitle>, margin: Dp, onOpenItem: (String) -> Unit, onOpenSeerr: (SeerrTitle) -> Unit) {
@@ -512,6 +577,8 @@ private const val FIRST_SCREEN_CLEAR = 0.3f
 private val CAST_TILE = 88.dp
 private val CAST_TILE_WIDE = 112.dp
 private val POSTER_WIDE = 168.dp
+private val COMPANY_CARD_WIDTH = 136.dp
+private val COMPANY_CARD_HEIGHT = 64.dp
 
 /** What the page's buttons do; [None] for the placeholder page, which does nothing. */
 private class SeerrTitleActions(

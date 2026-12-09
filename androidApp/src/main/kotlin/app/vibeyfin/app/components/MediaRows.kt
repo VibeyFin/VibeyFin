@@ -120,25 +120,31 @@ fun MediaRowSection(
 
                 RowPhase.Failed -> LoadError(row.message ?: "", onRetry)
 
-                RowPhase.Ready -> LazyRow(
-                    state = rememberRowStateKeepingStart(tiles.firstOrNull()?.id),
-                    modifier = Modifier.bleed(margin),
-                    contentPadding = PaddingValues(horizontal = margin),
-                    horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
-                ) {
-                    items(tiles, key = { it.id }, contentType = { "poster" }) { item ->
-                        ArtworkTile(
-                            item,
-                            onClick = { onOpen(item) },
-                            modifier = Modifier.animateItem().width(cardWidth),
-                            captionLines = if (look.titles) POSTER_CAPTION_LINES else 0,
-                            picture = item.cardPicture(look.artwork),
-                            marks = look.marks(item, downloadedIds),
-                        )
-                    }
+                RowPhase.Ready -> TileRow(tiles, key = { it.id }, margin = margin) { item, tileModifier ->
+                    ArtworkTile(
+                        item,
+                        onClick = { onOpen(item) },
+                        modifier = tileModifier.width(cardWidth),
+                        captionLines = if (look.titles) POSTER_CAPTION_LINES else 0,
+                        picture = item.cardPicture(look.artwork),
+                        marks = look.marks(item, downloadedIds),
+                    )
                 }
             }
         }
+    }
+}
+
+/** A row's tiles, running under the screen's margin and scrolling sideways; [tile] draws each with the modifier it is given. */
+@Composable
+fun <T : Any> TileRow(items: List<T>, key: (T) -> Any, margin: Dp, tile: @Composable (T, Modifier) -> Unit) {
+    LazyRow(
+        state = rememberRowStateKeepingStart(items.firstOrNull()?.let(key)),
+        modifier = Modifier.bleed(margin),
+        contentPadding = PaddingValues(horizontal = margin),
+        horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
+    ) {
+        items(items, key = key, contentType = { "poster" }) { item -> tile(item, Modifier.animateItem()) }
     }
 }
 

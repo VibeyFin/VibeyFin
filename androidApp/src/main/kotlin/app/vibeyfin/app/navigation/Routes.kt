@@ -110,6 +110,14 @@ internal fun FilteredList.toFilter(): HomeFilter = when (kind) {
 @Serializable
 data class SeerrPage(val tmdbId: Int, val mediaType: String)
 
+/** A TMDB collection's Seerr page; [name] and [imageHint] put its header up before it is read. */
+@Serializable
+data class SeerrCollectionPage(val collectionId: Int, val name: String, val imageHint: String? = null)
+
+/** A studio's or network's Seerr page; [kind] is a `SeerrCompanyKind` name. */
+@Serializable
+data class SeerrCompanyPage(val companyId: Int, val kind: String)
+
 /** A Seerr discover list's See all page; [kind] is a `SeerrListKind` name. */
 @Serializable
 data class SeerrList(val kind: String)

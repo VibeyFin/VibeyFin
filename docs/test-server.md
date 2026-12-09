@@ -365,8 +365,16 @@ with `lockdata` so Jellyfin never looks anything up:
 
 | Fixture | Path under `media/` | What it is | Needed by |
 | --- | --- | --- | --- |
-| `seerr-movie` | `movies/Night of the Living Dead (1968)/` | 3 s clip, `<tmdbid>10331</tmdbid>` (public domain). Seerr shows it as available (`mediaInfo.status` 5, `jellyfinMediaId` the Jellyfin item) | A Seerr title that is in the library: it opens the Jellyfin item, and search leaves it out of "Not in your library" |
+| `seerr-movie` | `movies/Night of the Living Dead (1968)/` | 3 s clip, `<tmdbid>10331</tmdbid>` (public domain). Seerr shows it as available (`mediaInfo.status` 5, `jellyfinMediaId` the Jellyfin item) | A Seerr title that is in the library: it opens the Jellyfin item, and search leaves it out of "Not in your library". Also the one movie of TMDB's "Living Dead Collection" (261590) the library has, so that collection's Seerr page (issue #96) reads "4 movies · 1 in your library" and offers "Request 3 missing movies" |
 | `seerr-show-e01` to `-e03` | `shows/Sherlock/Season 01/Sherlock S01E01.mkv` to `E03` | 3 s clips, the show with `<tmdbid>19885</tmdbid>`, only season 1 (all three of its episodes) | A partly available show: season 1 available, seasons 2 to 4 requestable, Specials off |
+
+Collections, studios and networks (issue #96) need no media of their own: open a movie in a collection from Seerr search (Dawn of the Dead
+1978, TMDB 923, is in the Living Dead Collection; New Line Cinema, studio 12, makes The Lord of the Rings), and a show's network from its page
+(HBO, network 49, from Game of Thrones). `GET /collection/{id}` sends its `parts` unsorted, each with `mediaInfo` only once Seerr knows the
+movie; `GET /discover/movies/studio/{id}` and `/discover/tv/network/{id}` send the company as `studio` or `network` beside the page.
+Search's Studios row asks `GET /search/company?query=`, which Seerr passes through from TMDB as is (snake_case: `logo_path`,
+`total_pages`) and matches loosely ("a24" also finds "A25"); "new line" finds New Line Cinema (12). Seerr 3.5.1 has no collection or
+network search.
 
 What Seerr 3.5.1 was seen to do (checked while writing plan 20):
 

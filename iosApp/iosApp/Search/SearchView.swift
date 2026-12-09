@@ -11,6 +11,8 @@ struct SearchView: View {
 
     /// A Seerr title was tapped: its Seerr page, or the library's when the library has it.
     var onOpenSeerr: (SeerrTitle) -> Void = { _ in }
+    /// A studio Seerr found was tapped: its page of titles.
+    var onOpenCompany: (SeerrCompany) -> Void = { _ in }
     let onOpenResult: (SearchResult) -> Void
     let onExit: (HomeExit) -> Void
 
@@ -164,7 +166,7 @@ struct SearchView: View {
                     }
                 }
                 if let seerr = state.seerrGroup {
-                    seerrGroup(seerr, titled: state.filter != .notinlibrary)
+                    seerrGroup(seerr, titled: !state.filter.needsSeerr)
                 }
             }
             .screenMargin()
@@ -197,6 +199,14 @@ struct SearchView: View {
                         } label: { SeerrPosterTile(title: title) }
                             .seerrTileButton(title)
                     }
+                }
+                if !found.studios.isEmpty {
+                    SeerrCompaniesRow(title: Strings.shared.seerrNetworksAndStudios, companies: found.studios, margin: 0) { company in
+                        model.resultOpened()
+                        onOpenCompany(company)
+                    }
+                    .screenMarginBleed()
+                    .padding(.top, Space.s3)
                 }
             } else {
                 SkeletonGrid(minimumWidth: 110) { SeerrPosterTile(title: Placeholders.shared.seerrTitle) }

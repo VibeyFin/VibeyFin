@@ -75,4 +75,69 @@ class SeerrApiTest {
         assertEquals(ApiResult.Failure(ApiError.Unauthorized), result)
         assertEquals(emptyList(), reported)
     }
+
+    @Test
+    fun aMovieNamesItsCollectionAndStudiosAndAShowItsNetworks() = runTest {
+        seerr.on(
+            "GET",
+            "/api/v1/movie/120",
+            Reply.json(
+                """{"id":120,"collection":{"id":119,"name":"The Ring Collection","posterPath":"/p.jpg","backdropPath":"/b.jpg"},
+            "productionCompanies":[{"id":12,"name":"New Line Cinema","originCountry":"US","logoPath":"/l.png"},{"id":11,"name":"WingNut Films","logoPath":null}]}""",
+            ),
+        )
+        seerr.on("GET", "/api/v1/tv/1399", Reply.json("""{"id":1399,"networks":[{"id":49,"name":"HBO","originCountry":"US","logoPath":"/h.png"}]}"""))
+        val api = network.seerrFactory.create("http://seerr:5055")
+
+        val movie = assertIs<ApiResult.Success<SeerrMovieDto>>(api.movie(120)).value
+        val show = assertIs<ApiResult.Success<SeerrTvDto>>(api.show(1399)).value
+
+        assertEquals(SeerrCollectionRefDto(119, "The Ring Collection", "/p.jpg", "/b.jpg"), movie.collection)
+        assertEquals(listOf(SeerrCompanyDto(12, "New Line Cinema", "/l.png"), SeerrCompanyDto(11, "WingNut Films", null)), movie.productionCompanies)
+        assertEquals(listOf(SeerrCompanyDto(49, "HBO", "/h.png")), show.networks)
+    }
+
+    @Test
+    fun aCollectionComesWithItsMoviesAndAStudioOrNetworkWithAPageOfItsTitles() = runTest {
+        seerr.on(
+            "GET",
+            "/api/v1/collection/119",
+            Reply.json(
+                """{"id":119,"name":"The Ring Collection","overview":"Three films.","posterPath":"/p.jpg","backdropPath":"/b.jpg",
+            "parts":[{"id":121,"mediaType":"movie","title":"Two","releaseDate":"2002-12-18"},{"id":120,"mediaType":"movie","title":"One","releaseDate":"2001-12-18","mediaInfo":{"status":5}}]}""",
+            ),
+        )
+        seerr.on(
+            "GET",
+            "/api/v1/discover/movies/studio/12",
+            Reply.json(
+                """{"page":2,"totalPages":23,"totalResults":444,
+            "studio":{"id":12,"name":"New Line Cinema","originCountry":"US","description":"","headquarters":"Burbank, California","logoPath":"/l.png"},
+            "results":[{"id":120,"mediaType":"movie","title":"One"}]}""",
+            ),
+        )
+        seerr.on(
+            "GET",
+            "/api/v1/discover/tv/network/49",
+            Reply.json(
+                """{"page":1,"totalPages":20,"network":{"id":49,"name":"HBO","headquarters":"New York City, New York","logoPath":"/h.png"},
+            "results":[{"id":1399,"mediaType":"tv","name":"Thrones"}]}""",
+            ),
+        )
+        val api = network.seerrFactory.create("http://seerr:5055")
+
+        val collection = assertIs<ApiResult.Success<SeerrCollectionDto>>(api.collection(119)).value
+        val studio = assertIs<ApiResult.Success<SeerrCompanyPageDto>>(api.studioTitles(12, page = 2)).value
+        val channel = assertIs<ApiResult.Success<SeerrCompanyPageDto>>(api.networkTitles(49)).value
+
+        assertEquals(listOf(121, 120), collection.parts.map { it.id })
+        assertEquals("Three films.", collection.overview)
+        assertEquals(5, collection.parts[1].mediaInfo?.status)
+        assertEquals("2", network.requestsTo("GET", "/api/v1/discover/movies/studio/12").single().query["page"])
+        assertEquals(SeerrCompanyDetailsDto(12, "New Line Cinema", "/l.png", "Burbank, California", ""), studio.studio)
+        assertEquals(23, studio.totalPages)
+        assertEquals(listOf(120), studio.results.map { it.id })
+        assertEquals("HBO", channel.network?.name)
+        assertEquals(listOf("Thrones"), channel.results.map { it.name })
+    }
 }

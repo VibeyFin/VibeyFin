@@ -18,6 +18,8 @@ import app.vibeyfin.ui.profile.ProfileMenuViewModel
 import app.vibeyfin.ui.quickconnect.ApproveQuickConnectViewModel
 import app.vibeyfin.ui.search.SearchViewModel
 import app.vibeyfin.ui.seerr.MyRequestsViewModel
+import app.vibeyfin.ui.seerr.SeerrCollectionViewModel
+import app.vibeyfin.ui.seerr.SeerrCompanyViewModel
 import app.vibeyfin.ui.seerr.SeerrHomeViewModel
 import app.vibeyfin.ui.seerr.SeerrListViewModel
 import app.vibeyfin.ui.seerr.SeerrSettingsViewModel
@@ -76,5 +78,7 @@ fun appModule() = module {
     viewModel { params -> SeerrTitleViewModel(params.get(), params.get(), get(), get(), get()) }
     viewModel { SeerrHomeViewModel(get(), get(), get()) }
     viewModel { params -> SeerrListViewModel(params.get(), get()) }
+    viewModel { params -> SeerrCollectionViewModel(params.get(), get(), get()) }
+    viewModel { params -> SeerrCompanyViewModel(params.get(), params.get(), get()) }
     viewModel { MyRequestsViewModel(get(), get()) }
 }

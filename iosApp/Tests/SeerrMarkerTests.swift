@@ -33,7 +33,7 @@ final class SeerrMarkerTests: XCTestCase {
     private static func title(_ tmdbId: Int32) -> SeerrTitle {
         SeerrTitle(
             tmdbId: tmdbId, type: .movie, title: "Harbour Bridge", year: KotlinInt(int: 2025), posterUrl: nil, backdropUrl: nil, overview: nil,
-            state: .notrequested, jellyfinItemId: nil, releaseDate: nil
+            state: .notrequested, jellyfinItemId: nil, releaseDate: nil, state4k: .notrequested
         )
     }
 }

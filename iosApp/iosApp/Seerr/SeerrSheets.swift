@@ -1,12 +1,21 @@
 import SwiftUI
 import Shared
 
+/// What the request sheet sends back: a title's page, its poster menu, or a collection's page.
+protocol SeerrPickerActions: AnyObject {
+    func pickerConfirm()
+    func pickerQuality(_ is4k: Bool)
+    func pickerProfile(_ id: Int32)
+    func pickerAllMissing(_ on: Bool)
+    func pickerSeason(_ number: Int32)
+}
+
 /// The request sheet a Request opens (a show's season picker, or a movie's quality choice): its title, the choices that apply (4K,
 /// quality, All missing seasons), one row per season with a tick, and one action button saying what will be asked for.
 struct SeerrSeasonPickerView: View {
     let picker: SeerrSeasonPicker
     let sending: Bool
-    @ObservedObject var model: SeerrTitleObservable
+    let model: any SeerrPickerActions
 
     var body: some View {
         ScrollView {

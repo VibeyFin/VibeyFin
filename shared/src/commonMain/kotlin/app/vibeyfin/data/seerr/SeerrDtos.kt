@@ -188,7 +188,71 @@ data class SeerrMovieDto(
     val credits: SeerrCreditsDto? = null,
     val relatedVideos: List<SeerrVideoDto> = emptyList(),
     val releases: SeerrReleasesDto? = null,
+    /** TMDB's `belongs_to_collection`. */
+    val collection: SeerrCollectionRefDto? = null,
+    val productionCompanies: List<SeerrCompanyDto> = emptyList(),
     val mediaInfo: SeerrMediaInfoDto? = null,
+)
+
+/** The collection a movie belongs to, as `GET /movie/{id}` names it. */
+@Serializable
+data class SeerrCollectionRefDto(
+    val id: Int,
+    val name: String? = null,
+    val posterPath: String? = null,
+    val backdropPath: String? = null,
+)
+
+/** A production company or a TV network. */
+@Serializable
+data class SeerrCompanyDto(
+    val id: Int,
+    val name: String? = null,
+    val logoPath: String? = null,
+)
+
+/** `GET /search/company`: TMDB's own answer, which Seerr passes through as is, so its names are snake_case. */
+@Serializable
+data class SeerrCompanySearchDto(
+    val results: List<SeerrCompanySearchResultDto> = emptyList(),
+)
+
+@Serializable
+data class SeerrCompanySearchResultDto(
+    val id: Int,
+    val name: String? = null,
+    @SerialName("logo_path") val logoPath: String? = null,
+)
+
+/** `GET /collection/{id}`: the collection and its movies, each with what Seerr knows of it. */
+@Serializable
+data class SeerrCollectionDto(
+    val id: Int,
+    val name: String? = null,
+    val overview: String? = null,
+    val posterPath: String? = null,
+    val backdropPath: String? = null,
+    val parts: List<SeerrResultDto> = emptyList(),
+)
+
+/** A studio or a network as its discover page describes it. */
+@Serializable
+data class SeerrCompanyDetailsDto(
+    val id: Int,
+    val name: String? = null,
+    val logoPath: String? = null,
+    val headquarters: String? = null,
+    val description: String? = null,
+)
+
+/** `GET /discover/movies/studio/{id}` (with [studio]) or `/discover/tv/network/{id}` (with [network]): one page of its titles. */
+@Serializable
+data class SeerrCompanyPageDto(
+    val page: Int = 1,
+    val totalPages: Int = 1,
+    val studio: SeerrCompanyDetailsDto? = null,
+    val network: SeerrCompanyDetailsDto? = null,
+    val results: List<SeerrResultDto> = emptyList(),
 )
 
 @Serializable
@@ -219,6 +283,7 @@ data class SeerrTvDto(
     val credits: SeerrCreditsDto? = null,
     val relatedVideos: List<SeerrVideoDto> = emptyList(),
     val contentRatings: SeerrContentRatingsDto? = null,
+    val networks: List<SeerrCompanyDto> = emptyList(),
     val mediaInfo: SeerrMediaInfoDto? = null,
 )
 

@@ -51,10 +51,14 @@ import app.vibeyfin.app.components.ArtworkTile
 import app.vibeyfin.app.components.BackButtonSpace
 import app.vibeyfin.app.components.FloatingBackButton
 import app.vibeyfin.app.components.LoadError
+import app.vibeyfin.app.components.LoadMoreNearEnd
 import app.vibeyfin.app.components.MediaRowSection
 import app.vibeyfin.app.components.Skeleton
 import app.vibeyfin.app.components.TabHeader
 import app.vibeyfin.app.components.bleed
+import app.vibeyfin.app.components.fullWidth
+import app.vibeyfin.app.components.headerScroll
+import app.vibeyfin.app.components.pagingFooter
 import app.vibeyfin.app.components.placeholderGridCount
 import app.vibeyfin.app.components.placeholderTiles
 import app.vibeyfin.app.downloads.DownloadConfirmDialog
@@ -77,8 +81,6 @@ import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.home.MediaRow
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-
-private const val LOAD_AHEAD = 6
 
 @Composable
 fun ChildrenRoute(
@@ -180,7 +182,7 @@ fun ChildrenScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         if (collectionPage) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "collection") {
+                            fullWidth("collection") {
                                 Box(Modifier.bleed(screenMargin())) { CollectionHeader(title, state.collection, emptyList(), screenMargin(), imageHint) }
                             }
                         } else if (!pinned) {
@@ -191,7 +193,7 @@ fun ChildrenScreen(
                             // A collection's members are rows of posters, so gray rows stand in, not a grid
                             item(span = { GridItemSpan(maxLineSpan) }, key = "members-skeleton") {
                                 Skeleton {
-                                    MediaRowSection(Placeholders.mediaRow(0).copy(loading = true), screenMargin(), onOpen = {}, onSeeAll = null, onRetry = {}, tileWidth = if (wideScreen) 168.dp else 132.dp)
+                                    MediaRowSection(Placeholders.mediaRow(0).copy(loading = true), screenMargin(), onOpen = {}, onSeeAll = null, onRetry = {}, tileWidth = collectionTileWidth(wideScreen))
                                 }
                             }
                         } else {
@@ -307,13 +309,6 @@ private fun ItemGrid(
     var listedFirstId by remember { mutableStateOf(firstId) }
     val margin = screenMargin()
     val wide = LocalConfiguration.current.screenWidthDp >= 600
-    val nearEnd by remember {
-        derivedStateOf {
-            val info = gridState.layoutInfo
-
-            (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - LOAD_AHEAD
-        }
-    }
 
     // A new list (a filter changed) starts at its top. Requested before it is measured, or the grid first follows the old top poster's key, then snaps back
     if (firstId != listedFirstId) {
@@ -321,10 +316,7 @@ private fun ItemGrid(
         gridState.requestScrollToItem(0)
     }
 
-    // Keyed on the count too: a short page can leave the end in view, which needs another page
-    LaunchedEffect(nearEnd, state.items.size, state.hasMore) {
-        if (nearEnd && state.hasMore) onLoadMore()
-    }
+    LoadMoreNearEnd(gridState, state.items.size, state.hasMore, onLoadMore)
 
     LazyVerticalGrid(
         state = gridState,
@@ -337,7 +329,7 @@ private fun ItemGrid(
     ) {
         // A collection opens on its own header, under the status bar, in place of the plain title
         if (collectionPage) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "collection") {
+            fullWidth("collection") {
                 Box(Modifier.bleed(margin)) {
                     CollectionHeader(
                         title,
@@ -345,7 +337,7 @@ private fun ItemGrid(
                         facts = state.collectionFacts,
                         margin = margin,
                         imageHint = imageHint,
-                        scrolled = { if (gridState.firstVisibleItemIndex == 0) gridState.firstVisibleItemScrollOffset else 0 },
+                        scrolled = gridState.headerScroll(),
                     )
                 }
             }
@@ -380,7 +372,7 @@ private fun ItemGrid(
                         onOpen = onOpen,
                         onSeeAll = null,
                         onRetry = {},
-                        tileWidth = if (wide) 168.dp else 132.dp,
+                        tileWidth = collectionTileWidth(wide),
                     )
                 }
             }
@@ -388,21 +380,8 @@ private fun ItemGrid(
             items(state.items.distinctBy { it.id }, key = { it.id }) { item -> ItemCell(item, listView, onOpen, Modifier.animateItem()) }
         }
 
-        if (state.loadingMore) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "loading-more") {
-                Box(Modifier.fillMaxWidth().padding(VibeyFinTokens.Space.s4), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-
-        if (state.loadMoreFailed) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "load-more-failed") {
-                LoadError(Strings.loadMoreFailed, onRetry)
-            }
-        }
-
-        item(span = { GridItemSpan(maxLineSpan) }, key = "bottom-space") { Spacer(Modifier.height(VibeyFinTokens.Space.s5)) }
+        pagingFooter(state.loadingMore, state.loadMoreFailed, onRetry)
+        fullWidth("bottom-space") { Spacer(Modifier.height(VibeyFinTokens.Space.s5)) }
     }
 }
 
@@ -414,3 +393,6 @@ private fun ItemCell(item: MediaItem, listView: Boolean, onOpen: (MediaItem) -> 
         ArtworkTile(item, onClick = { onOpen(item) }, modifier = modifier)
     }
 }
+
+/** A collection page's row tiles: larger on a tablet, as on the person page. */
+fun collectionTileWidth(wide: Boolean): Dp = if (wide) 168.dp else 132.dp

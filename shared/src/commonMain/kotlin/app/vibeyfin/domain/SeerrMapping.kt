@@ -14,6 +14,7 @@ import app.vibeyfin.domain.model.QuotaLeft
 import app.vibeyfin.domain.model.RequestQuota
 import app.vibeyfin.domain.model.RequestState
 import app.vibeyfin.domain.model.SeerrCastMember
+import app.vibeyfin.domain.model.SeerrCompanyKind
 import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrPermissions
 import app.vibeyfin.domain.model.SeerrRequest
@@ -26,8 +27,8 @@ import kotlin.time.Instant
 // Turns Seerr's DTOs into the models the app uses. Artwork comes from TMDB's image server, as Seerr's own web app loads it.
 
 private const val TMDB_IMAGES = "https://image.tmdb.org/t/p"
-private const val POSTER_SIZE = "w342"
-private const val BACKDROP_SIZE = "w1280"
+internal const val POSTER_SIZE = "w342"
+internal const val BACKDROP_SIZE = "w1280"
 private const val PROFILE_SIZE = "w185"
 private const val CERTIFICATION_COUNTRY = "US"
 private const val YEAR_LENGTH = 4
@@ -108,6 +109,7 @@ internal fun SeerrResultDto.toTitle(): SeerrTitle? {
         state = mediaInfo.state(),
         jellyfinItemId = mediaInfo.libraryItemId(),
         releaseDate = date?.takeIf { it.isNotBlank() },
+        state4k = mediaInfo.state(is4k = true),
     )
 }
 
@@ -181,6 +183,8 @@ internal fun SeerrMovieDto.toDetails(meId: Int?): SeerrTitleDetails {
         trailerUrl = relatedVideos.trailerUrl(),
         seasons = emptyList(),
         requests = mediaInfo?.requests.orEmpty().mapNotNull { it.toRequest(meId, SeerrMediaType.Movie) },
+        collection = collection?.toRef(),
+        companies = productionCompanies.mapNotNull { it.toCompany(SeerrCompanyKind.Studio) },
     )
 }
 
@@ -220,6 +224,7 @@ internal fun SeerrTvDto.toDetails(meId: Int?): SeerrTitleDetails {
             )
         },
         requests = requests.mapNotNull { it.toRequest(meId, SeerrMediaType.Show) },
+        companies = networks.mapNotNull { it.toCompany(SeerrCompanyKind.Network) },
     )
 }
 

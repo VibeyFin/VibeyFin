@@ -76,12 +76,14 @@ import app.vibeyfin.app.components.SearchField
 import app.vibeyfin.app.components.SectionTitle
 import app.vibeyfin.app.components.TabHeader
 import app.vibeyfin.app.components.Text
+import app.vibeyfin.app.components.fullWidth
 import app.vibeyfin.app.components.placeholderGridCount
 import app.vibeyfin.app.components.placeholderTiles
 import app.vibeyfin.app.components.skeleton
 import app.vibeyfin.app.navigation.LocalBottomBarPadding
 import app.vibeyfin.app.navigation.LocalSeerrLongPress
 import app.vibeyfin.app.navigation.LocalTileLongPress
+import app.vibeyfin.app.seerr.CompaniesRow
 import app.vibeyfin.app.seerr.SeerrPosterTile
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.pageInsetsPadding
@@ -89,6 +91,7 @@ import app.vibeyfin.app.theme.screenMargin
 import app.vibeyfin.domain.model.MediaAspect
 import app.vibeyfin.domain.model.SearchKind
 import app.vibeyfin.domain.model.SearchResult
+import app.vibeyfin.domain.model.SeerrCompany
 import app.vibeyfin.domain.model.SeerrTitle
 import app.vibeyfin.domain.model.asMediaItem
 import app.vibeyfin.ui.common.Placeholders
@@ -107,6 +110,7 @@ fun SearchRoute(
     onOpenResult: (SearchResult) -> Unit,
     onExit: (HomeExit) -> Unit,
     onOpenSeerr: (SeerrTitle) -> Unit = {},
+    onOpenCompany: (SeerrCompany) -> Unit = {},
     viewModel: SearchViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -134,6 +138,10 @@ fun SearchRoute(
             viewModel.onResultOpened()
             onOpenSeerr(title)
         },
+        onOpenCompany = { company ->
+            viewModel.onResultOpened()
+            onOpenCompany(company)
+        },
     )
 }
 
@@ -148,6 +156,7 @@ fun SearchScreen(
     onSubmit: () -> Unit,
     onSeerrRetry: () -> Unit = {},
     onOpenSeerr: (SeerrTitle) -> Unit = {},
+    onOpenCompany: (SeerrCompany) -> Unit = {},
     onHistoryPicked: (String) -> Unit,
     onHistoryRemoved: (String) -> Unit,
     onHistoryCleared: () -> Unit,
@@ -224,7 +233,7 @@ fun SearchScreen(
                     // The first answer for this text is on its way
                     state.searched.isEmpty() -> ResultPlaceholders(margin)
 
-                    else -> Results(state, margin, onOpenResult, onSeerrRetry, onOpenSeerr)
+                    else -> Results(state, margin, onOpenResult, onSeerrRetry, onOpenSeerr, onOpenCompany)
                 }
             }
         }
@@ -278,7 +287,14 @@ private fun History(history: List<String>, margin: Dp, onPick: (String) -> Unit,
 }
 
 @Composable
-private fun Results(state: SearchUiState, margin: Dp, onOpen: (SearchResult) -> Unit, onSeerrRetry: () -> Unit, onOpenSeerr: (SeerrTitle) -> Unit) {
+private fun Results(
+    state: SearchUiState,
+    margin: Dp,
+    onOpen: (SearchResult) -> Unit,
+    onSeerrRetry: () -> Unit,
+    onOpenSeerr: (SeerrTitle) -> Unit,
+    onOpenCompany: (SeerrCompany) -> Unit,
+) {
     val seerrLongPress = LocalSeerrLongPress.current
 
     // Each group is a grid under its heading: poster tiles, round portraits for people, and rows for episodes.
@@ -312,7 +328,10 @@ private fun Results(state: SearchUiState, margin: Dp, onOpen: (SearchResult) -> 
             }
         }
 
-        state.seerrGroup?.let { seerr -> seerrGroup(seerr, titled = state.filter != SearchFilter.NotInLibrary, onSeerrRetry, onOpenSeerr, seerrLongPress) }
+        state.seerrGroup?.let { seerr -> seerrGroup(seerr, titled = !state.filter.needsSeerr, onSeerrRetry, onOpenSeerr, seerrLongPress) }
+        (state.seerrGroup as? SeerrSearch.Found)?.studios?.takeIf { it.isNotEmpty() }?.let { studios ->
+            fullWidth("seerr-studios") { CompaniesRow(Strings.seerrNetworksAndStudios, studios, margin, onOpenCompany) }
+        }
 
         item(key = "bottom", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(VibeyFinTokens.Space.s5)) }
     }

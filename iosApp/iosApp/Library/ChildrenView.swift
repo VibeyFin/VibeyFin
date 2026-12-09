@@ -4,7 +4,6 @@ import Shared
 /// What is inside a library, folder, series or season. `title` shows while it loads.
 struct ChildrenView: View {
     @StateObject private var model: ChildrenObservable
-    @State private var scrollOffset: CGFloat = 0
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var wide: Bool { sizeClass == .regular }
 
@@ -33,10 +32,14 @@ struct ChildrenView: View {
         ZStack {
             Brand.bg.ignoresSafeArea()
             if let collection = model.state?.collection {
-                GeometryReader { proxy in
-                    if wide { collectionWide(collection, size: proxy.size) } else { collectionPhone(collection, width: proxy.size.width) }
-                }
-                .ignoresSafeArea(edges: .top)
+                CollectionPageLayout(
+                    title: collection.title,
+                    pictureUrl: collection.backdropUrl ?? collection.posterUrl,
+                    blurHash: collection.backdropUrl != nil ? collection.backdropBlurHash : collection.posterBlurHash,
+                    wide: wide,
+                    header: { CollectionHeaderView(title: collection.title, facts: model.state?.collectionFacts ?? [], overview: collection.overview, centered: $0) },
+                    content: { listBody }
+                )
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Space.s4) {
@@ -100,49 +103,6 @@ struct ChildrenView: View {
         }
     }
 
-    /// The picture stays put behind the page and darkens; the title goes up over it and the list covers it, as on an item's page.
-    private func collectionPhone(_ collection: MediaItem, width: CGFloat) -> some View {
-        let backdropHeight: CGFloat = width * 1.5
-        return ZStack(alignment: .top) {
-            PinnedItemBackdrop(item: collection, height: backdropHeight, progress: scrollOffset / max(backdropHeight * ScrollDarkening.darkenOver, 1))
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    ScrollOffsetReader { scrollOffset = max($0, 0) }.frame(height: 0)
-                    CollectionHeaderView(collection: collection, count: Int(model.state?.items.count ?? 0), centered: true)
-                        .screenMargin()
-                        .padding(.bottom, Space.s4)
-                        .frame(minHeight: width * 1.0, alignment: .bottom)
-                    listBody
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .screenMargin()
-                        .padding(.bottom, Space.s5)
-                        .background(Brand.bg)
-                }
-            }
-        }
-    }
-
-    /// The picture fills the screen; the title sits in a column on the left, and the list scrolls up over it while it darkens.
-    private func collectionWide(_ collection: MediaItem, size: CGSize) -> some View {
-        ZStack {
-            WideItemBackdrop(item: collection, progress: scrollOffset / max(size.height * 0.7, 1))
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    ScrollOffsetReader { scrollOffset = max($0, 0) }.frame(height: 0)
-                    Color.clear.frame(height: size.height * 0.3)
-                    CollectionHeaderView(collection: collection, count: Int(model.state?.items.count ?? 0), centered: false)
-                        .frame(maxWidth: min(size.width * 0.46, 520), alignment: .leading)
-                        .screenMargin()
-                        .padding(.bottom, Space.s4)
-                    listBody
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .screenMargin()
-                        .padding(.bottom, Space.s5)
-                }
-            }
-        }
-    }
-
     private func seasonDownloadRow(_ state: ChildrenUiState) -> some View {
         HStack(spacing: Space.s3) {
             Button { model.downloadSeason() } label: {
@@ -188,8 +148,8 @@ struct ChildrenView: View {
             if state.collection != nil {
                 // A collection's members under sub-headings: its movies, then its shows, then whatever else it holds.
                 ForEach(state.collectionGroups, id: \.title) { group in
-                    Text(group.title).font(.title3.weight(.semibold))
-                    ArtworkGrid(items: group.items, minimumWidth: wide ? 168 : 130, onOpen: onOpen, onNearEnd: {})
+                    collectionGroupTitle(group.title)
+                    ArtworkGrid(items: group.items, minimumWidth: posterMinimumWidth(wide: wide), onOpen: onOpen, onNearEnd: {})
                 }
             } else {
                 ArtworkGrid(
@@ -210,4 +170,9 @@ struct ChildrenView: View {
             }
         }
     }
+}
+
+/// The heading over one group of a collection's titles, the library's or a Seerr one's.
+func collectionGroupTitle(_ title: String) -> some View {
+    Text(title).font(.title3.weight(.semibold))
 }
