@@ -32,6 +32,10 @@ so its items have no trickplay:
 names the first episode "Episode 1" and the HDR movie "HDR" because there is no online metadata
 match; the file names are what the scripts own.
 
+## Demos and store screenshots: `open-movies.sh`
+
+`scripts/test-server/open-movies.sh` (run `start.sh` first; opt in, it downloads about 1.5 GB: it reads each film's directory listing on download.blender.org and takes the 720p file) adds the Blender open movies (Big Buck Bunny, Sintel, Tears of Steel; CC BY 3.0, (c) Blender Foundation | www.blender.org) as the library "Open Movies", with a poster and backdrop cut from frames of each film, and a user `demo` (password `vibeyfin-test`) who sees only that library. Demos and store screenshots sign in as `demo`: they show titles we are free to show, because the stores require rights to what a screenshot shows, and none of the fixtures. `admin` sees the library too, next to the fixtures. The listing text credits the films.
+
 ## Search for subtitles
 
 The test server has **no subtitle provider**: the OpenSubtitles plugin needs an account and has a daily limit, so it isn't installed and CI fakes the provider with `MockEngine`. What it can check: `EnableSubtitleManagement` (off by default on the `admin` user) hides or shows the entry, and the search returns `[]`, which is the "nothing found" state. Finding results and adding a real file is checked by hand against a server with a provider. `plain` has no subtitles, for the list with only "Off" and the search row.
