@@ -828,6 +828,8 @@ object Strings {
 
     val settingsAbout: String get() = text("settings_about")
 
+    val settingsPrivacyPolicy: String get() = text("settings_privacy_policy")
+
     // Profile page
     val profilePageTitle: String get() = text("profile_page_title")
     val profileAccountGroup: String get() = text("profile_account_group")

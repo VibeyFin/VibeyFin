@@ -12,6 +12,7 @@ enum class SettingKey {
     AppLanguage,
     ShowStats,
     About,
+    PrivacyPolicy,
     BingeThreshold,
     HomeGenreRows,
     HomeHeroItems,
@@ -235,6 +236,16 @@ data class InfoItem(
     override val title: String,
     override val help: String? = null,
     val value: String,
+    override val visible: Boolean = true,
+    override val enabled: Boolean = true,
+) : SettingItem
+
+/** A row that opens [url] in the system browser. */
+data class ExternalLinkItem(
+    override val key: SettingKey,
+    override val title: String,
+    override val help: String? = null,
+    val url: String,
     override val visible: Boolean = true,
     override val enabled: Boolean = true,
 ) : SettingItem

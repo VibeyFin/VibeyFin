@@ -1,5 +1,6 @@
 package app.vibeyfin.ui.settings
 
+import app.vibeyfin.ui.common.AppLinks
 import app.vibeyfin.ui.common.Strings
 
 /** While a search is typed, the root shows the matching rows of every page, grouped under their path. */
@@ -195,7 +196,10 @@ fun advancedPage(v: SettingsValues): SettingsPage {
             SettingsSection(
                 title = null,
                 footer = null,
-                items = listOf(InfoItem(SettingKey.About, Strings.settingsAbout, value = v.appVersion, visible = v.appVersion.isNotEmpty())),
+                items = listOf(
+                    InfoItem(SettingKey.About, Strings.settingsAbout, value = v.appVersion, visible = v.appVersion.isNotEmpty()),
+                    ExternalLinkItem(SettingKey.PrivacyPolicy, Strings.settingsPrivacyPolicy, url = AppLinks.PRIVACY_POLICY),
+                ),
             ),
         ),
     )

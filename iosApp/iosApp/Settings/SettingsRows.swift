@@ -41,6 +41,7 @@ struct SettingsItemRow: View {
         case let link as LinkItem: linkRow(link)
         case let action as ActionItem: actionRow(action)
         case let info as InfoItem: infoRow(info)
+        case let external as ExternalLinkItem: externalLinkRow(external)
         case let custom as CustomItem: customRow(custom)
         default: EmptyView()
         }
@@ -150,6 +151,22 @@ struct SettingsItemRow: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(SettingsRowPressStyle())
+    }
+
+    @ViewBuilder
+    private func externalLinkRow(_ item: ExternalLinkItem) -> some View {
+        if let url = URL(string: item.url) {
+            Link(destination: url) {
+                HStack {
+                    RowLabel(title: item.title, help: item.help)
+                    Spacer(minLength: Space.s3)
+                    Image(systemName: "arrow.up.right").font(.footnote).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(SettingsRowPressStyle())
+        }
     }
 
     private func infoRow(_ item: InfoItem) -> some View {
