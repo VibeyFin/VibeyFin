@@ -51,6 +51,7 @@ import app.vibeyfin.ui.settings.ActionItem
 import app.vibeyfin.ui.settings.ChoiceItem
 import app.vibeyfin.ui.settings.CustomItem
 import app.vibeyfin.ui.settings.CustomKind
+import app.vibeyfin.ui.settings.ExternalLinkItem
 import app.vibeyfin.ui.settings.InfoItem
 import app.vibeyfin.ui.settings.LinkItem
 import app.vibeyfin.ui.settings.SettingItem
@@ -393,6 +394,8 @@ private fun ItemRow(
         is ActionItem -> ActionRow(item) { onAction(item.key) }
 
         is InfoItem -> InfoRow(item)
+
+        is ExternalLinkItem -> ExternalLinkRow(item)
 
         is CustomItem -> when (item.kind) {
             CustomKind.ProfileHeader -> ProfileHeaderRow(item.title, item.help)
