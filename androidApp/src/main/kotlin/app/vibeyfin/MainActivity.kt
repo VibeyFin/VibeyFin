@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import app.vibeyfin.app.VibeyFinApp
 import app.vibeyfin.app.notifications.NewTitleTap
 import app.vibeyfin.app.notifications.NewTitleTapGate
+import app.vibeyfin.app.player.CastDiscovery
 import app.vibeyfin.data.db.AccountDao
 import app.vibeyfin.i18n.AppLocale
 import app.vibeyfin.ui.notifications.NotificationOpenViewModel
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
         // the extras are also taken off once read, and a Recents relaunch is never read as a tap (NewTitleTap.from).
         if (savedInstanceState == null) openFrom(intent)
 
+        lifecycle.addObserver(CastDiscovery(applicationContext))
         setContent { VibeyFinApp(notificationOpen) }
     }
 

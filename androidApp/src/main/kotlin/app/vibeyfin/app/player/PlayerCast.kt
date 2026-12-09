@@ -20,6 +20,8 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.TrackGroup
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.util.UnstableApi
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
@@ -43,6 +45,31 @@ import com.google.android.gms.common.GoogleApiAvailability
 import com.google.common.collect.ImmutableSet
 
 private const val RECEIVER_APP_ID: String = CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID
+
+private val CAST_ROUTES: MediaRouteSelector = MediaRouteSelector.Builder()
+    .addControlCategory(CastMediaControlIntent.categoryForCast(RECEIVER_APP_ID))
+    .build()
+
+/**
+ * Looks for Cast devices while the app is on screen. Play services takes a few seconds to learn that a TV runs the
+ * receiver, so the player, which opens in less, would otherwise show no Cast button.
+ */
+internal class CastDiscovery(private val context: Context) : DefaultLifecycleObserver {
+    private val routes: MediaRouter.Callback = object : MediaRouter.Callback() {}
+
+    override fun onStart(owner: LifecycleOwner) {
+        if (!castAvailable(context)) return
+
+        Cast.getSingletonInstance(context)
+        MediaRouter.getInstance(context).addCallback(CAST_ROUTES, routes, MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY)
+    }
+
+    override fun onStop(owner: LifecycleOwner) {
+        if (!castAvailable(context)) return
+
+        MediaRouter.getInstance(context).removeCallback(routes)
+    }
+}
 
 /** Read by the Cast framework from the manifest. The player's own media notification and session follow the cast, so the framework's are off. */
 class VibeyFinCastOptions : OptionsProvider {
@@ -71,7 +98,7 @@ internal data class CastDevice(val id: String, val name: String, val description
 @Stable
 internal class PlayerCast(private val context: Context) {
     private val router: MediaRouter = MediaRouter.getInstance(context)
-    private val selector: MediaRouteSelector = MediaRouteSelector.Builder().addControlCategory(CastMediaControlIntent.categoryForCast(RECEIVER_APP_ID)).build()
+    private val selector: MediaRouteSelector = CAST_ROUTES
     private val subtitles: CastSubtitleSelector = CastSubtitleSelector()
 
     /** The receiver's player; it plays only while a session is up. */
