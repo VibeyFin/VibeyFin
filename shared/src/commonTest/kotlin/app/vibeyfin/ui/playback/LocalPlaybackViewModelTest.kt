@@ -10,6 +10,8 @@ import app.vibeyfin.testing.Reply
 import app.vibeyfin.testing.TestApp
 import app.vibeyfin.testing.ViewModelTracker
 import app.vibeyfin.testing.downloaded
+import app.vibeyfin.testing.mediaSourceJson
+import app.vibeyfin.testing.playbackInfoJson
 import app.vibeyfin.ui.common.LoadMessages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -151,6 +153,24 @@ class LocalPlaybackViewModelTest {
         assertEquals(listOf("English", "German"), state.audioTracks.map { it.label })
         assertEquals(listOf(SUBTITLES_OFF, 3), state.subtitleTracks.map { it.index })
         assertEquals(emptyList(), requests(), "not one request (server ${server.address})")
+    }
+
+    @Test
+    fun aDownloadCastPlaysFromTheServerAndComesBackToTheFile() = runTest {
+        val server = signedIn(offline = false)
+        server.on("POST", "/Items/m1/PlaybackInfo", Reply.json(playbackInfoJson(mediaSourceJson())))
+        app.downloaded("m1", "Heat")
+        val model = viewModel()
+        val file = assertNotNull(model.uiState.first { it.stream != null }.stream)
+
+        model.onCastStarted("Living Room TV", 20_000)
+        val cast = assertNotNull(model.uiState.first { it.stream?.cast == true }.stream)
+        model.onCastEnded(50_000)
+        val back = assertNotNull(model.uiState.first { it.stream != null && it.stream?.id != cast.id }.stream)
+
+        assertTrue(cast.url.startsWith("http://nas:8096/Videos/m1/"), cast.url)
+        assertEquals(file.url, back.url)
+        assertEquals(50_000L, back.startPositionMs)
     }
 
     @Test

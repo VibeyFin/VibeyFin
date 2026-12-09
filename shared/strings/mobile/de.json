@@ -1,4 +1,10 @@
 {
+    "cast_button":"Streamen",
+    "cast_connected":"Verbunden",
+    "cast_connecting":"Verbindung wird hergestellt",
+    "cast_to":"Streamen auf",
+    "casting":"Wird gestreamt",
+    "casting_to":"Wird auf {{device}} gestreamt",
     "dim_when_paused_help":"Ist der Player so lange pausiert, wird der Bildschirm abgedunkelt und schaltet sich dann ab, sobald die Bildschirmsperre deines Telefons es zulässt. Tippe, um ihn zurückzuholen. Das Video bleibt an derselben Stelle pausiert.",
     "download":"Download",
     "download_action_description":"{{title}} herunterladen, {{state}}",
@@ -81,6 +87,7 @@
     "season_downloaded_count":"{{done}} von {{total}} heruntergeladen",
     "show_download_line_episodes_one":"1 Folge",
     "show_download_line_episodes_other":"{{count}} Folgen",
+    "stop_casting":"Streamen beenden",
     "storage_limit_gb":"{{gigabytes}} GB",
     "storage_limit_help":"Neue Downloads warten, wenn das Limit erreicht ist. Gilt für dieses Profil.",
     "storage_limit_none":"Kein Limit",
