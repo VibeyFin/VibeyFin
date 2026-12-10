@@ -22,6 +22,7 @@ import app.vibeyfin.ui.seerr.SeerrCollectionViewModel
 import app.vibeyfin.ui.seerr.SeerrCompanyViewModel
 import app.vibeyfin.ui.seerr.SeerrHomeViewModel
 import app.vibeyfin.ui.seerr.SeerrListViewModel
+import app.vibeyfin.ui.seerr.SeerrPersonViewModel
 import app.vibeyfin.ui.seerr.SeerrSettingsViewModel
 import app.vibeyfin.ui.seerr.SeerrTitleViewModel
 import app.vibeyfin.ui.servers.ServerDetailsViewModel
@@ -80,5 +81,6 @@ fun appModule() = module {
     viewModel { params -> SeerrListViewModel(params.get(), get()) }
     viewModel { params -> SeerrCollectionViewModel(params.get(), get(), get()) }
     viewModel { params -> SeerrCompanyViewModel(params.get(), params.get(), get()) }
+    viewModel { params -> SeerrPersonViewModel(params.get(), get(), get()) }
     viewModel { MyRequestsViewModel(get(), get()) }
 }

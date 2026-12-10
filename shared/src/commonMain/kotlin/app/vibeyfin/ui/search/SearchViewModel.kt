@@ -100,21 +100,25 @@ data class SearchUiState(
 
     /**
      * The "Not in your library" group as the filter lists it, always after the library's groups; null when it doesn't show. Movies and
-     * Shows narrow it to that kind of title, without studios, and Studios to the studios alone; Episodes, People and Collections hide it. A group with nothing in it doesn't show.
+     * Shows narrow it to that kind of title, Studios to the studios alone and People to the people alone; Episodes and Collections hide
+     * it. Seerr's people the library found by name are left out. A group with nothing in it doesn't show.
      */
     val seerrGroup: SeerrSearch?
         get() {
             val found = seerr ?: return null
             if (showsPrompt) return null
-            if (filter == SearchFilter.Episodes || filter == SearchFilter.People || filter == SearchFilter.Collections) return null
+            if (filter == SearchFilter.Episodes || filter == SearchFilter.Collections) return null
             if (found !is SeerrSearch.Found) return found
+            val libraryNames = groups.filter { it.kind == SearchKind.Person }.flatMap { group -> group.results.map { it.title.lowercase() } }.toSet()
+            val people = found.people.filterNot { it.name.lowercase() in libraryNames }
             val shown = when (filter) {
                 SearchFilter.Movies -> SeerrSearch.Found(found.titles.filter { it.type == SeerrMediaType.Movie })
                 SearchFilter.Shows -> SeerrSearch.Found(found.titles.filter { it.type == SeerrMediaType.Show })
                 SearchFilter.Studios -> SeerrSearch.Found(titles = emptyList(), studios = found.studios)
-                else -> found
+                SearchFilter.People -> SeerrSearch.Found(titles = emptyList(), people = people)
+                else -> found.copy(people = people)
             }
-            return shown.takeIf { it.titles.isNotEmpty() || it.studios.isNotEmpty() }
+            return shown.takeUnless { it.isEmpty }
         }
 
     /** The library found nothing, but Seerr's group shows: a line says so above it (issue #14). */
@@ -322,7 +326,7 @@ class SearchViewModel(
             is ApiResult.Success -> {
                 // A title Seerr knows is in the library is already among the library's groups; studios that didn't come leave the titles be.
                 val titles = result.value.titles.filter { it.notInLibrary() }.distinctBy { it.type to it.tmdbId }
-                val found = SeerrSearch.Found(titles, (studios as? ApiResult.Success)?.value.orEmpty())
+                val found = SeerrSearch.Found(titles, (studios as? ApiResult.Success)?.value.orEmpty(), result.value.people.distinctBy { it.id })
                 content.update { it.copy(seerr = found) }
             }
 

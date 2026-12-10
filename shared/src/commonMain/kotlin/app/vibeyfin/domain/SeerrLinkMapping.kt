@@ -2,19 +2,26 @@ package app.vibeyfin.domain
 
 import app.vibeyfin.data.seerr.SeerrCollectionDto
 import app.vibeyfin.data.seerr.SeerrCollectionRefDto
+import app.vibeyfin.data.seerr.SeerrCombinedCreditsDto
 import app.vibeyfin.data.seerr.SeerrCompanyDto
 import app.vibeyfin.data.seerr.SeerrCompanyPageDto
 import app.vibeyfin.data.seerr.SeerrCompanySearchDto
+import app.vibeyfin.data.seerr.SeerrPersonDto
 import app.vibeyfin.domain.model.SeerrCollection
 import app.vibeyfin.domain.model.SeerrCollectionRef
 import app.vibeyfin.domain.model.SeerrCompany
 import app.vibeyfin.domain.model.SeerrCompanyKind
 import app.vibeyfin.domain.model.SeerrCompanyPage
+import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrPage
+import app.vibeyfin.domain.model.SeerrPersonCredits
+import app.vibeyfin.domain.model.SeerrPersonDetails
+import app.vibeyfin.domain.model.SeerrTitle
 
 // TMDB's own filter, as Seerr's web app uses it: logos come out white, so a dark logo shows on the dark theme.
 private const val LOGO_SIZE = "w300_filter(duotone,ffffff,bababa)"
 private const val MAX_STUDIOS = 10
+private const val PORTRAIT_SIZE = "h632"
 
 internal fun SeerrCompanyDto.toCompany(kind: SeerrCompanyKind): SeerrCompany? = name?.takeIf { it.isNotBlank() }?.let { SeerrCompany(id, it, tmdbImage(logoPath, LOGO_SIZE), kind) }
 
@@ -50,4 +57,26 @@ internal fun SeerrCompanyPageDto.toCompanyPage(kind: SeerrCompanyKind): SeerrCom
         description = details.description?.takeIf { it.isNotBlank() },
         titles = SeerrPage(results.mapNotNull { it.toTitle() }, page, totalPages),
     )
+}
+
+internal fun SeerrPersonDto.toPersonDetails(): SeerrPersonDetails = SeerrPersonDetails(
+    id = id,
+    name = name.orEmpty(),
+    photoUrl = tmdbImage(profilePath, PORTRAIT_SIZE),
+    biography = biography?.takeIf { it.isNotBlank() },
+    knownFor = knownForDepartment?.takeIf { it.isNotBlank() },
+    birthday = birthday?.takeIf { it.isNotBlank() },
+    deathday = deathday?.takeIf { it.isNotBlank() },
+    birthplace = placeOfBirth?.takeIf { it.isNotBlank() },
+)
+
+/** Cast and crew in one list, each title once, adult titles left out; the most voted on first, the newest first among equals. */
+internal fun SeerrCombinedCreditsDto.toPersonCredits(): SeerrPersonCredits {
+    val titles = (cast + crew)
+        .filterNot { it.adult }
+        .mapNotNull { credit -> credit.toTitle()?.let { it to (credit.voteCount ?: 0) } }
+        .distinctBy { (title, _) -> title.type to title.tmdbId }
+        .sortedWith(compareByDescending<Pair<SeerrTitle, Int>> { it.second }.thenByDescending { it.first.releaseDate.orEmpty() })
+        .map { it.first }
+    return SeerrPersonCredits(movies = titles.filter { it.type == SeerrMediaType.Movie }, shows = titles.filter { it.type == SeerrMediaType.Show })
 }

@@ -13,6 +13,8 @@ import app.vibeyfin.data.seerr.movie
 import app.vibeyfin.data.seerr.movieRatings
 import app.vibeyfin.data.seerr.movieRecommendations
 import app.vibeyfin.data.seerr.networkTitles
+import app.vibeyfin.data.seerr.person
+import app.vibeyfin.data.seerr.personCredits
 import app.vibeyfin.data.seerr.popularMovies
 import app.vibeyfin.data.seerr.popularShows
 import app.vibeyfin.data.seerr.quota
@@ -40,6 +42,8 @@ import app.vibeyfin.domain.model.SeerrCompanyPage
 import app.vibeyfin.domain.model.SeerrEpisode
 import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrPage
+import app.vibeyfin.domain.model.SeerrPersonCredits
+import app.vibeyfin.domain.model.SeerrPersonDetails
 import app.vibeyfin.domain.model.SeerrQuality
 import app.vibeyfin.domain.model.SeerrRequest
 import app.vibeyfin.domain.model.SeerrRequestPage
@@ -68,7 +72,7 @@ sealed interface RequestOutcome {
 
 /**
  * What features ask of Seerr, as the signed-in profile, through [SeerrConnection.call]. Not signed in to Seerr is
- * [ApiError.Unauthorized]. Lists hold movies and shows only: people can't be requested.
+ * [ApiError.Unauthorized]. Lists hold movies and shows; people, who can't be requested, come apart in [SeerrPage.people].
  */
 class SeerrRepository(private val seerr: SeerrConnection) {
     suspend fun search(term: String, page: Int = 1): ApiResult<SeerrPage> = seerr.call { api, _ -> api.search(term, page).map { it.toPage() } }
@@ -127,6 +131,12 @@ class SeerrRepository(private val seerr: SeerrConnection) {
             is ApiResult.Success -> result.value.toCompanyPage(kind)?.let { ApiResult.Success(it) } ?: ApiResult.Failure(ApiError.BadResponse)
         }
     }
+
+    /** Who a person on TMDB is, for their Seerr page. */
+    suspend fun person(personId: Int): ApiResult<SeerrPersonDetails> = seerr.call { api, _ -> api.person(personId).map { it.toPersonDetails() } }
+
+    /** The movies and shows a person was in or worked on. */
+    suspend fun personCredits(personId: Int): ApiResult<SeerrPersonCredits> = seerr.call { api, _ -> api.personCredits(personId).map { it.toPersonCredits() } }
 
     /** A movie's IMDb rating out of 10; null when IMDb has none. Shows have none on Seerr. */
     suspend fun imdbRating(tmdbId: Int): ApiResult<Double?> = seerr.call { api, _ -> api.movieRatings(tmdbId).map { it.imdb?.criticsScore?.takeIf { score -> score > 0 } } }
@@ -221,7 +231,12 @@ class SeerrRepository(private val seerr: SeerrConnection) {
     /** The Seerr's version, as Settings shows it; null when it doesn't say. */
     suspend fun version(): ApiResult<String?> = seerr.call { api, _ -> api.status().map { it.version } }
 
-    private fun SeerrPageDto<SeerrResultDto>.toPage() = SeerrPage(titles = results.mapNotNull { it.toTitle() }, page = page, totalPages = totalPages)
+    private fun SeerrPageDto<SeerrResultDto>.toPage() = SeerrPage(
+        titles = results.mapNotNull { it.toTitle() },
+        page = page,
+        totalPages = totalPages,
+        people = results.filterNot { it.adult }.mapNotNull { it.toPerson() },
+    )
 
     private companion object {
         const val CONFLICT = 409

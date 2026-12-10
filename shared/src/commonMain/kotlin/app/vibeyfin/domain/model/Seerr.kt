@@ -101,11 +101,12 @@ data class SeerrTitle(
  */
 fun SeerrTitle.notInLibrary(): Boolean = jellyfinItemId == null && state != RequestState.Available && state != RequestState.PartlyAvailable
 
-/** One page of [SeerrTitle]s. */
+/** One page of [SeerrTitle]s, and the people a search found among them. */
 data class SeerrPage(
     val titles: List<SeerrTitle>,
     val page: Int,
     val totalPages: Int,
+    val people: List<SeerrCastMember> = emptyList(),
 ) {
     val hasMore: Boolean get() = page < totalPages
 }
@@ -145,11 +146,31 @@ data class SeerrSeason(
     val state4k: RequestState,
 )
 
+/** A person on TMDB: in a title's cast, with the part they play, or found by search, with none. [id] opens their Seerr page. */
 data class SeerrCastMember(
     val id: Int,
     val name: String,
     val character: String?,
     val photoUrl: String?,
+)
+
+/** A person's Seerr page: who they are. Dates are `1956-07-09`. */
+data class SeerrPersonDetails(
+    val id: Int,
+    val name: String,
+    val photoUrl: String?,
+    val biography: String?,
+    /** TMDB's department in English (`Acting`); the screen shows it through `Strings.seerrDepartment`. */
+    val knownFor: String?,
+    val birthday: String?,
+    val deathday: String?,
+    val birthplace: String?,
+)
+
+/** What a person was in or worked on, each title once, the best known first. */
+data class SeerrPersonCredits(
+    val movies: List<SeerrTitle>,
+    val shows: List<SeerrTitle>,
 )
 
 /** The TMDB collection a movie belongs to, as its Seerr page shows it. */

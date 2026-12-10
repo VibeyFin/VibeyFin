@@ -260,6 +260,29 @@ class SeerrSearchTest {
     }
 
     @Test
+    fun peopleSeerrFindsShowInTheirOwnRowExceptThoseTheLibraryFoundByName() = runTest {
+        val (_, seerr) = signedInWithSeerr(hints(hint("p1", "Harbour Keeper", "Person")))
+        seerr.onSignedIn("GET", "/api/v1/search") {
+            Reply.json(
+                """{"page":1,"totalPages":1,"results":[{"id":1,"mediaType":"movie","title":"Harbour Bridge"},
+                {"id":40,"mediaType":"person","name":"Harbour Person","profilePath":"/h.jpg"},
+                {"id":41,"mediaType":"person","name":"harbour keeper"},
+                {"id":42,"mediaType":"person","name":"Harbour Person","profilePath":"/h.jpg"}]}""",
+            )
+        }
+        val viewModel = viewModel()
+
+        val state = viewModel.typed("harbour")
+
+        val found = assertIs<SeerrSearch.Found>(state.seerrGroup)
+        assertEquals(listOf("Harbour Bridge"), found.titles.map { it.title })
+        assertEquals(listOf(40, 42), found.people.map { it.id })
+        assertEquals("https://image.tmdb.org/t/p/w185/h.jpg", found.people.first().photoUrl)
+        assertTrue(assertIs<SeerrSearch.Found>(viewModel.filtered(SearchFilter.Movies).seerrGroup).people.isEmpty())
+        assertTrue(assertIs<SeerrSearch.Found>(viewModel.filtered(SearchFilter.NotInLibrary).seerrGroup).people.isNotEmpty())
+    }
+
+    @Test
     fun theFiltersNarrowSeerrsGroupToo() = runTest {
         signedInWithSeerr(hints(hint("m1", "Harbour", "Movie")))
         val viewModel = viewModel()
@@ -272,7 +295,9 @@ class SeerrSearchTest {
         // The library had no show: Seerr's group stands alone, under the line.
         assertTrue(shows.libraryNoMatch)
 
-        assertNull(viewModel.filtered(SearchFilter.People).seerrGroup)
+        val people = assertIs<SeerrSearch.Found>(viewModel.filtered(SearchFilter.People).seerrGroup)
+        assertTrue(people.titles.isEmpty())
+        assertEquals(listOf("Harbour Person"), people.people.map { it.name })
 
         val onlySeerr = viewModel.filtered(SearchFilter.NotInLibrary)
         assertTrue(onlySeerr.visibleGroups.isEmpty())
