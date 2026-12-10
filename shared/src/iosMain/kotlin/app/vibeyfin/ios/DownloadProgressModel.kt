@@ -5,7 +5,7 @@ import app.vibeyfin.di.ApplicationScope
 import app.vibeyfin.domain.DownloadScheduler
 import app.vibeyfin.domain.ProfileSettings
 import app.vibeyfin.ui.downloads.DownloadStatus
-import app.vibeyfin.ui.downloads.DownloadStatusTracker
+import app.vibeyfin.ui.downloads.downloadCard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,16 +26,10 @@ class DownloadProgressModel {
     private val settings = koin.get<ProfileSettings>()
     private var observing: Job? = null
 
-    /** Calls [onChange] with the download in hand each time it moves, and with null when no download is going. */
+    /** Calls [onChange] with what the system's progress card should show, and with null when it should show none. */
     fun observe(onChange: (DownloadStatus?) -> Unit) {
         observing?.cancel()
-        observing = scope.launch(Dispatchers.Main) {
-            var tracker = DownloadStatusTracker()
-            scheduler.progress.collect { progress ->
-                if (progress == null) tracker = DownloadStatusTracker()
-                onChange(progress?.let(tracker::update))
-            }
-        }
+        observing = scope.launch(Dispatchers.Main) { downloadCard(scheduler.progress).collect { onChange(it) } }
     }
 
     /** Calls [onAlert] when a queue finishes or a download fails, even in the background wake that finished it. */

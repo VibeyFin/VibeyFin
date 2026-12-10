@@ -127,16 +127,18 @@ class DownloadRunner(
     }
 
     private suspend fun drain(patience: Duration, onProgress: suspend (Progress) -> Unit): Next {
-        val started = timeSource.markNow()
+        var waited = Duration.ZERO
         var failures = 0
 
         /** Waits for [reason] to pass; false when the patience is used up and the run should end. */
         suspend fun stall(reason: Next, waiting: Waiting, title: String): Boolean {
-            val left = patience - started.elapsedNow()
+            val left = patience - waited
             if (left <= Duration.ZERO) return false
             onProgress(Progress("", title, 0, null, 0, waiting))
             val backoff = (RETRY_BACKOFF * (1 shl failures.coerceAtMost(MAX_BACKOFF_STEPS))).coerceAtMost(left)
+            val stalledAt = timeSource.markNow()
             withTimeoutOrNull(left) { awaitChange(reason, backoff) }
+            waited += stalledAt.elapsedNow()
             // Looks again whether something changed or the wait ran out; with no patience left the next stall ends the run.
             return true
         }
@@ -400,10 +402,14 @@ class DownloadRunner(
                 ExternalTransferRequest(base, address.first, address.second, row.itemId, part, allowsMobile(row)),
                 stop,
             ) { reached, size ->
+                val arrived = reached - done
                 total = size ?: known
-                throttle.advance(reached, total, count = reached - done)
+                // Before the report suspends: the transfer can end while it does.
                 done = maxOf(done, reached)
+                throttle.advance(done, total, arrived)
             }
+            // The last callback may never come, and what finished has all of it.
+            if (result == ExternalTransferResult.Finished) done = maxOf(done, total ?: done)
             throttle.flush(done, total)
             speeds.clear(base)
             return when (result) {

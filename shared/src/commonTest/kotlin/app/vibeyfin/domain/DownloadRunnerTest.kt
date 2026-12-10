@@ -14,13 +14,16 @@ import app.vibeyfin.testing.downloadItemJson
 import app.vibeyfin.testing.itemsPage
 import app.vibeyfin.testing.parentJson
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -859,6 +862,79 @@ class DownloadRunnerTest {
 
         assertEquals(DownloadRunner.Next.Done, run.await())
         assertEquals(DOWNLOAD_DONE, row().state)
+    }
+
+    private fun transferOf(body: suspend (onProgress: suspend (Long, Long?) -> Unit) -> ExternalTransferResult): ExternalVideoTransfer = object : ExternalVideoTransfer {
+        override suspend fun transfer(
+            request: ExternalTransferRequest,
+            stop: kotlinx.coroutines.flow.StateFlow<Boolean>,
+            onProgress: suspend (done: Long, total: Long?) -> Unit,
+        ): ExternalTransferResult {
+            val result = body(onProgress)
+            if (result == ExternalTransferResult.Finished) app.files.open(request.partPath, append = false).also { it.write(this@DownloadRunnerTest.body.encodeToByteArray(), this@DownloadRunnerTest.body.length) }.close()
+            return result
+        }
+    }
+
+    @Test
+    fun timeSpentDownloadingDoesNotUseUpThePatience() = runTest {
+        var calls = 0
+        movieOnServer()
+        queue()
+        val transfer = transferOf {
+            if (++calls == 1) {
+                delay(31.minutes)
+                ExternalTransferResult.Interrupted
+            } else {
+                ExternalTransferResult.Finished
+            }
+        }
+        val runner = DownloadRunner(app.downloads, app.database.accountDao(), app.connection, app.files, app.network, app.wake, app.clock, testTimeSource, app.speeds, external = transfer)
+
+        val next = runner.run(patience = 30.minutes)
+
+        assertEquals(DownloadRunner.Next.Done, next)
+        assertEquals(DOWNLOAD_DONE, row().state)
+    }
+
+    @Test
+    fun aFinishedPlatformTransferIsReportedInFullWithoutALastCallback() = runTest {
+        movieOnServer()
+        queue()
+        val seen = mutableListOf<Long>()
+        val transfer = transferOf { onProgress ->
+            app.clock.advance(600.milliseconds)
+            onProgress(4, 10)
+            ExternalTransferResult.Finished
+        }
+
+        externalRunner(transfer).run { seen += it.bytesDone }
+
+        assertEquals(10L, seen.last())
+    }
+
+    @Test
+    fun aCallbackStillReportingWhenTheTransferEndsDoesNotTakeTheCountBack() = runTest {
+        movieOnServer()
+        queue()
+        val seen = mutableListOf<Long>()
+        val delegateScope = CoroutineScope(coroutineContext)
+        val transfer = transferOf { onProgress ->
+            app.clock.advance(600.milliseconds)
+            onProgress(4, 10)
+            app.clock.advance(600.milliseconds)
+            delegateScope.launch { onProgress(10, 10) }
+            yield()
+            ExternalTransferResult.Stopped
+        }
+
+        externalRunner(transfer).run {
+            seen += it.bytesDone
+            if (it.bytesDone == 10L) delay(50.milliseconds)
+            if (seen.size > 1) app.downloadRepository.pause(alex, "m1")
+        }
+
+        assertEquals(seen.sorted(), seen)
     }
 
     // How fast, and how long is left.
