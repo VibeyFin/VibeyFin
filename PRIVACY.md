@@ -1,12 +1,12 @@
 # VibeyFin privacy policy
 
-Last updated: 9 December 2026
+Last updated: 10 December 2026
 
 VibeyFin is a client for [Jellyfin](https://jellyfin.org), a media server you run yourself, and optionally for [Seerr](https://docs.seerr.dev). It has no accounts, servers or content of its own. This page says what the app does with your information.
 
 ## The short version
 
-VibeyFin collects no data. It has no analytics, no advertising and no tracking, and it sends nothing to the developer or to any third party. The app talks only to the servers you add.
+VibeyFin collects no data. It has no analytics, no advertising and no tracking, and it sends nothing to the developer. The app talks only to the servers you add, with one exception: if you connect Seerr, artwork for Seerr titles comes from TMDB's image server (see below).
 
 ## What stays on your device
 
@@ -23,7 +23,8 @@ Nothing here leaves your device except to talk to your own server, as described 
 
 - **Your Jellyfin server.** Signing in, browsing, searching, playing, downloading and reporting what you watched go to the server you added. What your server does with that is up to whoever runs it.
 - **Your Seerr server, if you connect one.** Requests and searches for titles go to it.
-- **Playback and artwork** are loaded from your Jellyfin server.
+- **Playback and library artwork** are loaded from your Jellyfin server.
+- **TMDB, only with Seerr connected.** Posters, backdrops, logos, cast pictures and episode stills for the titles and people Seerr lists are loaded directly from [The Movie Database](https://www.themoviedb.org) (`image.tmdb.org`), as Seerr's own web app does. TMDB sees your device's IP address and which images are asked for; VibeyFin sends it no name, account or token. [TMDB's privacy policy](https://www.themoviedb.org/privacy-policy) applies.
 
 Every request names the app and your device (its name and an ID the app made up on first start), as Jellyfin expects. VibeyFin does not choose or run those servers.
 
