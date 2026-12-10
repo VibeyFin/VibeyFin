@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -54,6 +55,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -124,13 +126,17 @@ fun PlayerControls(
     onNextEpisode: () -> Unit = {},
     /** Five quick taps on the title: the playback stats are switched on or off. */
     onToggleStats: () -> Unit = {},
+    /** The Cast button; null while no Cast device is found. */
+    cast: CastButton? = null,
+    /** The Cast device the video plays on, for the status over the transport; null while it plays here. */
+    castingTo: String? = null,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize()) {
         AnimatedVisibility(!seeking, Modifier.align(Alignment.TopStart), enter = fadeIn(), exit = fadeOut()) {
             TopBar(
                 title, subtitle, hasTrackChoices, badge, speedLabel, episodeControls, previousEpisode, nextEpisode,
-                canPlayPrevious, canPlayNext, onClose, onPreviousEpisode, onNextEpisode, onTracks, onSpeed, onPip, onToggleStats,
+                canPlayPrevious, canPlayNext, onClose, onPreviousEpisode, onNextEpisode, onTracks, onSpeed, onPip, onToggleStats, cast,
             )
         }
 
@@ -140,6 +146,11 @@ fun PlayerControls(
                 PlayPauseButton(playing, onTogglePlay)
                 if (seekButtons) SkipButton(R.drawable.ic_fast_forward, Strings.skipForwardLabel(skipForwardSeconds), forward = true, onSkipForward)
             }
+        }
+
+        // Above the transport, or the spinner in its place
+        if (castingTo != null && !seeking) {
+            CastingPill(castingTo, Modifier.align(Alignment.Center).offset(y = -PILL_RISE))
         }
 
         Scrubber(
@@ -180,6 +191,7 @@ private fun TopBar(
     onSpeed: () -> Unit,
     onPip: (() -> Unit)?,
     onToggleStats: () -> Unit,
+    cast: CastButton?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -233,6 +245,11 @@ private fun TopBar(
             ChipButton(R.drawable.ic_pip, Strings.pictureInPicture, onPip)
         }
 
+        if (cast != null) {
+            Spacer(Modifier.width(VibeyFinTokens.Space.s3))
+            ChipButton(R.drawable.ic_cast, Strings.castButton, cast.onClick, pressed = cast.connected)
+        }
+
         if (hasTrackChoices) {
             Spacer(Modifier.width(VibeyFinTokens.Space.s3))
             ChipButton(
@@ -276,19 +293,20 @@ private fun TextChipButton(text: String, description: String, onClick: () -> Uni
 private fun episodeLabel(description: String, episode: String?): String = episode?.let { Strings.labelled(description, it) } ?: description
 
 @Composable
-private fun ChipButton(icon: Int, description: String, onClick: () -> Unit, enabled: Boolean = true) {
+private fun ChipButton(icon: Int, description: String, onClick: () -> Unit, enabled: Boolean = true, pressed: Boolean = false) {
     Box(
         modifier = Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { selected = pressed },
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(VibeyFinTokens.Colors.scrim),
+                .background(if (pressed) VibeyFinTokens.Colors.overlayStrong else VibeyFinTokens.Colors.scrim),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -332,6 +350,9 @@ private fun SkipButton(icon: Int, description: String, forward: Boolean, onClick
 }
 
 private val SKIP_NUDGE = 4.dp
+
+// Half the play disc, a gap and half the pill
+private val PILL_RISE = 72.dp
 private const val DISABLED_ALPHA = 0.38f
 private const val STATS_TAPS = 5
 private const val TAP_GAP_MS = 500L

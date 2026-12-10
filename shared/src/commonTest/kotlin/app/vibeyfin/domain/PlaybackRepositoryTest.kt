@@ -72,6 +72,46 @@ class PlaybackRepositoryTest {
     }
 
     @Test
+    fun aStreamForACastReceiverCarriesTheTokenInItsUrlsAndSendsNoHeaders() = runTest {
+        answerWith(playbackInfoJson(mediaSourceJson(streams = listOf(subtitleStreamJson(3, url = "/Videos/m1/ms-1/Subtitles/3/0/Stream.vtt")))))
+
+        val plan = (app.playback.negotiate("m1", forCast = true) as PlaybackNegotiation.Ready).plan
+
+        assertTrue(plan.url.endsWith("&ApiKey=token-1"), plan.url)
+        assertEquals(emptyMap(), plan.headers)
+        assertEquals("http://nas:8096/Videos/m1/ms-1/Subtitles/3/0/Stream.vtt?ApiKey=token-1", plan.subtitleFiles.single().url)
+    }
+
+    @Test
+    fun aTranscodeForACastReceiverKeepsTheKeyTheServerSigned() = runTest {
+        answerWith(playbackInfoJson(mediaSourceJson(directPlay = false, directStream = false, transcodingUrl = HLS_PATH)))
+
+        val plan = (app.playback.negotiate("m1", forCast = true) as PlaybackNegotiation.Ready).plan
+
+        assertEquals("http://nas:8096$HLS_PATH", plan.url)
+    }
+
+    @Test
+    fun aCastReceiverIsOfferedWhatEveryCastDevicePlaysWithSubtitlesAsWebVtt() = runTest {
+        answerWith(playbackInfoJson(mediaSourceJson()))
+
+        app.playback.negotiate("m1", forCast = true)
+
+        val profile = requestBody().getValue("DeviceProfile").jsonObject
+        val directPlay = profile.getValue("DirectPlayProfiles").jsonArray.single().jsonObject
+        assertEquals("mp4,m4v,webm", directPlay.getValue("Container").jsonPrimitive.content)
+        assertEquals("h264,vp8", directPlay.getValue("VideoCodec").jsonPrimitive.content)
+        val subtitles = profile.getValue("SubtitleProfiles").jsonArray.map { it.jsonObject.getValue("Format").jsonPrimitive.content to it.jsonObject.getValue("Method").jsonPrimitive.content }
+        assertEquals(listOf("vtt" to "External"), subtitles)
+        val codecProfiles = profile.getValue("CodecProfiles").jsonArray.map { it.jsonObject }
+        val h264 = codecProfiles.single { it.getValue("Type").jsonPrimitive.content == "Video" }
+        assertTrue(h264.toString().contains("\"Value\":\"41\""), h264.toString())
+        // The receiver can't switch audio tracks in a file, so another track than the first is remuxed
+        val audio = codecProfiles.single { it.getValue("Type").jsonPrimitive.content == "VideoAudio" }
+        assertTrue(audio.toString().contains("IsSecondaryAudio"), audio.toString())
+    }
+
+    @Test
     fun aContainerListedFfprobeStyleUsesItsFirstName() = runTest {
         answerWith(playbackInfoJson(mediaSourceJson(container = "mov,mp4,m4a,3gp")))
 

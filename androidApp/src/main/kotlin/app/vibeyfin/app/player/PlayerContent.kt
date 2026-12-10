@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import app.vibeyfin.app.components.LoadError
 import app.vibeyfin.app.subtitles.SubtitleSearch
@@ -52,6 +53,8 @@ private const val UP_NEXT_START_SCALE = 0.92f
 internal fun PlayerContent(
     state: PlaybackUiState,
     player: ExoPlayer,
+    activePlayer: Player,
+    cast: PlayerCast?,
     clock: PlaybackClock,
     chrome: PlayerChrome,
     turn: PlayerTurnSequence,
@@ -69,6 +72,7 @@ internal fun PlayerContent(
     val overlaysShown = !chrome.leaving && !pip.active
     // A run begun on the skip buttons keeps the controls up, and so does TalkBack; one begun on the video hides them
     val seeking: Boolean = state.skipRun?.fromControls == false && !screenReaderOn
+    val casting: Boolean = state.castDevice != null
 
     Box(
         Modifier.fillMaxSize().background(FixedColors.videoBackground).onGloballyPositioned {
@@ -77,17 +81,17 @@ internal fun PlayerContent(
             onBoundsChanged(Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt()))
         },
     ) {
-        PlayerVideoSurface(hdrVideo, player, hidden = turn.pictureHidden, subtitleStyle, state.videoFit)
+        PlayerPicture(state, player, hdrVideo, hidden = turn.pictureHidden, subtitleStyle)
         PlayerTapLayer(
             seeking = state.skipRun != null,
             doubleTapSeek = state.doubleTapSeek,
-            swipe = Modifier.swipeForLevels(swipe, enabled = state.swipeGestures && overlaysShown) {
+            swipe = Modifier.swipeForLevels(swipe, enabled = state.swipeGestures && overlaysShown && !casting) {
                 viewModel.onUserInteraction()
                 chrome.touched()
             },
             onTap = {
                 viewModel.onUserInteraction()
-                chrome.controlsVisible = !chrome.controlsVisible
+                chrome.controlsVisible = casting || !chrome.controlsVisible
                 chrome.touched()
             },
             onSkip = { side ->
@@ -101,7 +105,7 @@ internal fun PlayerContent(
 
         if (overlaysShown) {
             SeekIndicator(state.skipRun)
-            ControlsLayer(state, player, clock, chrome, pip, viewModel, trickplay, playable, seeking, onClose)
+            ControlsLayer(state, activePlayer, cast, clock, chrome, pip, viewModel, trickplay, playable, seeking, onClose)
             StatusOverlays(state, chrome, seeking, viewModel)
         }
 
@@ -111,7 +115,7 @@ internal fun PlayerContent(
             CircularProgressIndicator(Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        if (overlaysShown) PromptAndSheets(state, chrome, viewModel)
+        if (overlaysShown) PromptAndSheets(state, chrome, cast, viewModel)
 
         UpNextOverlay(state, visible = overlaysShown && state.message == null && !seeking, viewModel)
 
@@ -137,7 +141,8 @@ internal fun PlayerContent(
 @Composable
 private fun ControlsLayer(
     state: PlaybackUiState,
-    player: ExoPlayer,
+    player: Player,
+    cast: PlayerCast?,
     clock: PlaybackClock,
     chrome: PlayerChrome,
     pip: PlayerPip,
@@ -154,6 +159,7 @@ private fun ControlsLayer(
     }
 
     val visible: Boolean = chrome.controlsVisible || state.message != null || seeking
+    val pipOffered: Boolean = state.pictureInPicture && pip.available && state.stream != null
     var seekingWhenShown: Boolean by remember { mutableStateOf(false) }
 
     // Fading out after a run, the controls still draw as seeking, or the top bar would flash up
@@ -205,7 +211,14 @@ private fun ControlsLayer(
                 viewModel.onUserInteraction()
                 chrome.showSpeeds = true
             },
-            onPip = if (state.pictureInPicture && pip.available && state.stream != null) {
+            cast = cast?.takeIf { it.devices.isNotEmpty() || it.connectedDevice != null }?.let {
+                CastButton(connected = it.connectedDevice != null) {
+                    viewModel.onUserInteraction()
+                    chrome.showCast = true
+                }
+            },
+            castingTo = state.castDevice,
+            onPip = if (pipOffered && state.castDevice == null) {
                 {
                     viewModel.onUserInteraction()
                     pip.enter()
@@ -240,6 +253,24 @@ private fun ControlsLayer(
             },
         )
     }
+}
+
+// Picking the connected device again only closes the list
+@Composable
+private fun CastDevices(cast: PlayerCast, chrome: PlayerChrome) {
+    CastDialog(
+        devices = cast.devices,
+        connected = cast.connectedDevice != null,
+        onSelect = { device ->
+            if (device.state == CastDeviceState.Available) cast.connect(device)
+            chrome.showCast = false
+        },
+        onStop = {
+            cast.disconnect()
+            chrome.showCast = false
+        },
+        onDismiss = { chrome.showCast = false },
+    )
 }
 
 // The stats and the skip button stay up when the controls hide, but not under an error, which fills the same part of the screen
@@ -283,8 +314,18 @@ private fun BoxScope.StatusOverlays(state: PlaybackUiState, chrome: PlayerChrome
     }
 }
 
+// The video, or while it plays on the TV the item's artwork over it
 @Composable
-private fun PromptAndSheets(state: PlaybackUiState, chrome: PlayerChrome, viewModel: PlaybackViewModel) {
+private fun PlayerPicture(state: PlaybackUiState, player: ExoPlayer, hdrVideo: Boolean?, hidden: Boolean, subtitleStyle: SubtitleViewStyle) {
+    PlayerVideoSurface(hdrVideo, player, hidden, subtitleStyle, state.videoFit)
+
+    if (state.castDevice != null) CastBackdrop(state.artworkUrl)
+}
+
+@Composable
+private fun PromptAndSheets(state: PlaybackUiState, chrome: PlayerChrome, cast: PlayerCast?, viewModel: PlaybackViewModel) {
+    if (chrome.showCast && cast != null) CastDevices(cast, chrome)
+
     if (state.stillWatching) {
         StillWatchingPrompt(onContinue = viewModel::onContinueWatching, onStop = viewModel::onStopWatching)
     }

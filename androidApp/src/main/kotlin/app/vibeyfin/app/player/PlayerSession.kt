@@ -7,7 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
@@ -15,6 +17,7 @@ import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -42,17 +45,21 @@ private const val CHANNEL_ID = "playback"
  * window. Leaving the app any other way (Home on a paused video, the lock button) pauses the player
  * and tells the server it stopped, so the notification is taken down then and put back when the
  * screen resumes, and a play from a media key or other session command is ignored meanwhile. Nothing
- * can start the video again in the background. There is no service: when the screen goes, so do the
- * session and the notification.
+ * can start the video again in the background. While [player] is the Cast receiver's, the phone is only the
+ * remote: the session and the notification control the TV in the background too. There is no service: when
+ * the screen goes, so do the session and the notification.
  */
 @OptIn(UnstableApi::class)
 @Composable
-fun rememberPlayerSession(player: Player) {
+fun rememberPlayerSession(player: Player, casting: Boolean, skipBackSeconds: Int, skipForwardSeconds: Int) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() as? ComponentActivity }
+    val skipBackMs: Long by rememberUpdatedState(skipBackSeconds * MS_PER_SECOND)
+    val skipForwardMs: Long by rememberUpdatedState(skipForwardSeconds * MS_PER_SECOND)
 
-    DisposableEffect(player, activity) {
-        fun inFront(): Boolean = activity == null ||
+    DisposableEffect(player, casting, activity) {
+        fun inFront(): Boolean = casting ||
+            activity == null ||
             activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             activity.isInPictureInPictureMode
         // What the session and the notification control: the player, except that play does nothing in the background
@@ -64,6 +71,14 @@ fun rememberPlayerSession(player: Player) {
             override fun setPlayWhenReady(playWhenReady: Boolean) {
                 if (!playWhenReady || inFront()) super.setPlayWhenReady(playWhenReady)
             }
+
+            override fun getSeekBackIncrement(): Long = skipBackMs
+
+            override fun getSeekForwardIncrement(): Long = skipForwardMs
+
+            override fun seekBack(): Unit = seekTo((currentPosition - skipBackMs).coerceAtLeast(0L))
+
+            override fun seekForward(): Unit = seekTo(if (duration == C.TIME_UNSET) currentPosition + skipForwardMs else (currentPosition + skipForwardMs).coerceAtMost(duration))
         }
 
         val session = MediaSession.Builder(context, guarded).setId("vibeyfin-player-${nextSessionId++}").build()
@@ -81,11 +96,11 @@ fun rememberPlayerSession(player: Player) {
             .apply {
                 setMediaSessionToken(session.platformToken)
 
-                // Play and pause only: the player has no queue to step through from the shade
+                // No queue to step through from the shade; the skips only while casting, when the phone is the remote
                 setUseNextAction(false)
                 setUsePreviousAction(false)
-                setUseFastForwardAction(false)
-                setUseRewindAction(false)
+                setUseFastForwardAction(casting)
+                setUseRewindAction(casting)
             }
 
         fun follow() = notification.setPlayer(if (inFront()) guarded else null)

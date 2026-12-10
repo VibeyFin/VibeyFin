@@ -35,6 +35,9 @@ class PlaybackRepository(
      * [audioStreamIndex] and [subtitleStreamIndex] are the user's choices ([SUBTITLES_OFF] for no
      * subtitles) for the media source [mediaSourceId]. The server ignores them without the source's
      * id, so they only count together; with none, it picks by the user's own settings.
+     *
+     * [forCast] asks for a stream a Cast receiver can play. The receiver fetches it itself and can't send
+     * headers, so its addresses carry the token instead.
      */
     suspend fun negotiate(
         itemId: String,
@@ -42,12 +45,14 @@ class PlaybackRepository(
         mediaSourceId: String? = null,
         audioStreamIndex: Int? = null,
         subtitleStreamIndex: Int? = null,
+        forCast: Boolean = false,
     ): PlaybackNegotiation {
         // A player that can direct play the file wins, in order. When none can, the first one's answer stands: a server stream.
-        val candidates = capabilities.candidates().let { if (forceTranscode) it.take(1) else it }
+        val players: List<EngineCapabilities> = if (forCast) listOf(EngineCapabilities(PlaybackEngineChoice.Native, CAST_RECEIVER_CAPABILITIES)) else capabilities.candidates()
+        val candidates: List<EngineCapabilities> = if (forceTranscode) players.take(1) else players
         var fallback: PlaybackNegotiation? = null
         for (candidate in candidates) {
-            val result = negotiateFor(candidate, itemId, forceTranscode, mediaSourceId, audioStreamIndex, subtitleStreamIndex)
+            val result = negotiateFor(candidate, itemId, forceTranscode, mediaSourceId, audioStreamIndex, subtitleStreamIndex, forCast)
             if (result !is PlaybackNegotiation.Ready) return result
             if (result.plan.method == PlayMethod.DirectPlay) return result
             if (fallback == null) fallback = result
@@ -63,6 +68,7 @@ class PlaybackRepository(
         mediaSourceId: String?,
         audioStreamIndex: Int?,
         subtitleStreamIndex: Int?,
+        forCast: Boolean,
     ): PlaybackNegotiation {
         return connection.asConnected<PlaybackNegotiation>(PlaybackNegotiation.Failed(ApiError.Unauthorized)) { connected ->
             val api = connected.api
@@ -70,7 +76,7 @@ class PlaybackRepository(
             val maxBitrate = effectiveBitrate(profileSettings.maxStreamingBitrate.first() ?: 0)
             val request = PlaybackInfoRequestDto(
                 userId = connected.account.userId,
-                deviceProfile = candidate.capabilities.toDeviceProfile(maxBitrate),
+                deviceProfile = candidate.capabilities.toDeviceProfile(maxBitrate, if (forCast) CAST_VIDEO_LIMITS else VIDEO_LIMITS),
                 maxStreamingBitrate = maxBitrate,
                 enableDirectPlay = !forceTranscode,
                 enableDirectStream = !forceTranscode,
@@ -94,19 +100,20 @@ class PlaybackRepository(
                 serverUrl(api.baseUrl, checkNotNull(source.transcodingUrl))
             }
             val tracks = source.tracks(api.baseUrl, itemId, candidate.capabilities)
+            val token: String? = api.token.takeIf { forCast }
             PlaybackNegotiation.Ready(
                 PlaybackPlan(
                     itemId = itemId,
                     mediaSourceId = source.id,
                     playSessionId = sessionId,
                     method = method,
-                    url = url,
-                    // The player sends this on every request; no URL here carries the token.
-                    headers = mapOf(HttpHeaders.Authorization to clientInfo.current().authorizationHeader(api.token)),
+                    url = url.withApiKey(token),
+                    // The player sends this on every request; only a stream for a Cast receiver carries the token in its URLs.
+                    headers = if (forCast) emptyMap() else mapOf(HttpHeaders.Authorization to clientInfo.current().authorizationHeader(api.token)),
                     runtimeMs = source.runTimeTicks?.div(TICKS_PER_MILLISECOND),
                     audioTracks = tracks.audio,
                     subtitleTracks = tracks.subtitles,
-                    subtitleFiles = tracks.subtitleFiles,
+                    subtitleFiles = tracks.subtitleFiles.map { it.copy(url = it.url.withApiKey(token)) },
                     subtitleBurnedIn = tracks.subtitleBurnedIn,
                     embeddedSubtitles = tracks.embeddedSubtitles,
                     audioStreamIndex = tracks.audio.firstOrNull { it.selected }?.index,
@@ -225,6 +232,13 @@ private fun directPlayUrl(baseUrl: String, itemId: String, source: MediaSourceDt
         parameters.append("playSessionId", playSessionId)
         source.etag?.let { parameters.append("tag", it) }
     }.buildString()
+}
+
+// A URL the server already signed (its transcoding URLs carry the key) is left as it is.
+private fun String.withApiKey(token: String?): String = when {
+    token == null -> this
+    contains("ApiKey=", ignoreCase = true) || contains("api_key=", ignoreCase = true) -> this
+    else -> URLBuilder(this).apply { parameters.append("ApiKey", token) }.buildString()
 }
 
 // The server gives paths such as `/videos/{id}/master.m3u8?...`; they hang off its address.

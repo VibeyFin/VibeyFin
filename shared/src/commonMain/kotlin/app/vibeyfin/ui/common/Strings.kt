@@ -442,6 +442,22 @@ object Strings {
     /** The player's status while the video plays on another screen over AirPlay: the receiver's [device] name, or a generic one when the system gave none. */
     fun playingOn(device: String?): String = device?.trim()?.takeIf { it.isNotEmpty() }?.let { text("playing_on", "device" to it) } ?: text("playing_on_airplay")
 
+    /** The Android player's button that sends the video to a Chromecast or Google TV. */
+    val castButton: String get() = text("cast_button")
+
+    /** The title of the list of Cast devices. */
+    val castTo: String get() = text("cast_to")
+
+    /** The player's status while the video plays on a Cast [device], or a generic one when the device gave no name. */
+    fun castingTo(device: String?): String = device?.trim()?.takeIf { it.isNotEmpty() }?.let { text("casting_to", "device" to it) } ?: text("casting")
+
+    /** The device list's button that ends the Cast session and brings the video back to the phone. */
+    val stopCasting: String get() = text("stop_casting")
+
+    /** A Cast device's state in the device list. */
+    val castConnected: String get() = text("cast_connected")
+    val castConnecting: String get() = text("cast_connecting")
+
     /** The level a swipe on the player set, for the indicator's screen-reader text: "Volume 60%". */
     fun volumeLevel(percent: Int): String = text("volume_level", "percent" to percent)
 

@@ -3,6 +3,7 @@ package app.vibeyfin.app.player
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -31,9 +32,9 @@ import app.vibeyfin.ui.playback.PlaybackViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
-// Keeps the viewer's view model and the clock in step with what the player does
+// Keeps the view model and the clock in step with the player in use, the phone's or the TV's
 @Composable
-internal fun PlayerEventsEffect(player: ExoPlayer, viewModel: PlaybackViewModel, clock: PlaybackClock, stillWatching: Boolean, openedAt: Long) {
+internal fun PlayerEventsEffect(player: Player, viewModel: PlaybackViewModel, clock: PlaybackClock, stillWatching: Boolean, openedAt: Long) {
     val stillWatchingNow by rememberUpdatedState(stillWatching)
 
     DisposableEffect(player) {
@@ -74,11 +75,22 @@ internal fun PlayerEventsEffect(player: ExoPlayer, viewModel: PlaybackViewModel,
             }
         }
 
+        // The player taken over (the TV's on a cast) may already be playing, and says so only when that changes
+        clock.playing = player.playWhenReady
+        clock.buffering = player.playbackState == Player.STATE_BUFFERING
         player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+}
+
+// Covers a screen that goes away without the close button, such as the activity being destroyed
+@Composable
+internal fun ReleasePlayerEffect(player: ExoPlayer, activePlayer: Player, viewModel: PlaybackViewModel) {
+    val currentPlayer by rememberUpdatedState(activePlayer)
+
+    DisposableEffect(player) {
         onDispose {
-            // Covers a screen that goes away without the close button, such as the activity being destroyed
-            viewModel.onClosed(player.currentPosition)
-            player.removeListener(listener)
+            viewModel.onClosed(currentPlayer.currentPosition)
             player.release()
         }
     }
@@ -116,18 +128,35 @@ internal fun rememberHdrVideo(stream: PlaybackStream?): Boolean? {
     return hdrVideo
 }
 
-// A new stream: the first one, a retry, or the transcode fallback that carries on from where it was
+// A new stream: the first one, a retry, the transcode fallback, or a move to or from the TV
 @Composable
-internal fun OpenStreamEffect(player: ExoPlayer, http: DefaultHttpDataSource.Factory, state: PlaybackUiState, viewModel: PlaybackViewModel, openedAt: Long) {
+internal fun OpenStreamEffect(player: ExoPlayer, cast: PlayerCast?, http: DefaultHttpDataSource.Factory, state: PlaybackUiState, viewModel: PlaybackViewModel, openedAt: Long) {
     val stream = state.stream
+    val context = LocalContext.current
 
     LaunchedEffect(stream?.id) {
         if (stream == null) {
             player.stop()
+        } else if (stream.cast) {
+            player.stop()
+
+            cast?.remote?.let {
+                it.setMediaItem(stream.toCastMediaItem(state.title, state.subtitle, state.artworkUrl), stream.startPositionMs)
+                it.prepare()
+                it.playWhenReady = true
+            }
+            viewModel.onPlaying(stream.startPositionMs)
         } else {
             Log.d(TIMING_TAG, "stream ready ${SystemClock.elapsedRealtime() - openedAt} ms after the screen opened (negotiation done)")
             open(player, http, stream, state.title, state.subtitle, state.artworkUrl)
-            viewModel.onPlaying(stream.startPositionMs)
+
+            // A cast that ended while the app was away comes back paused, as leaving the app would have left it
+            if (context.inBackground()) {
+                player.pause()
+                viewModel.onBackgrounded(stream.startPositionMs)
+            } else {
+                viewModel.onPlaying(stream.startPositionMs)
+            }
         }
     }
 }
@@ -154,7 +183,7 @@ internal fun TrickplayPrefetchEffect(tiles: TrickplayTiles?, clock: PlaybackCloc
 // Audio and subtitles: show what the state says is selected, now and whenever either changes. The
 // player's own tracks only exist once it has read the file, so it also runs when those change.
 @Composable
-internal fun TrackSelectionEffects(player: ExoPlayer, state: PlaybackUiState) {
+internal fun TrackSelectionEffects(player: ExoPlayer, cast: PlayerCast?, activePlayer: Player, state: PlaybackUiState) {
     val stream = state.stream
     var playerTracks by remember { mutableIntStateOf(0) }
 
@@ -170,11 +199,15 @@ internal fun TrackSelectionEffects(player: ExoPlayer, state: PlaybackUiState) {
     }
 
     LaunchedEffect(stream?.id, state.audioTracks, state.subtitleTracks, playerTracks) {
-        if (stream != null) player.applyTrackSelection(stream, state.audioTracks, state.subtitleTracks)
+        when {
+            stream == null -> Unit
+            stream.cast -> cast?.showSubtitle(stream, state.subtitleTracks)
+            else -> player.applyTrackSelection(stream, state.audioTracks, state.subtitleTracks)
+        }
     }
 
     // The chosen speed, now and for each stream the player opens
-    LaunchedEffect(stream?.id, state.speed) { player.setPlaybackSpeed(state.speed) }
+    LaunchedEffect(stream?.id, state.speed, activePlayer) { activePlayer.setPlaybackSpeed(state.speed) }
 }
 
 // What the player measures goes to the shared code, only while the overlay is on and only when it changed.
@@ -197,7 +230,7 @@ internal fun rememberStatsFeed(player: ExoPlayer, viewModel: PlaybackViewModel, 
 
 // A skip: the shared code asks for a seek; it goes through the same path as the scrubber, so the player's seek event reports it to the server
 @Composable
-internal fun PendingSeekEffect(pendingSeekMs: Long?, player: ExoPlayer, clock: PlaybackClock, viewModel: PlaybackViewModel) {
+internal fun PendingSeekEffect(pendingSeekMs: Long?, player: Player, clock: PlaybackClock, viewModel: PlaybackViewModel) {
     LaunchedEffect(pendingSeekMs) {
         pendingSeekMs?.let {
             clock.startSeek(it)
@@ -209,7 +242,7 @@ internal fun PendingSeekEffect(pendingSeekMs: Long?, player: ExoPlayer, clock: P
 }
 
 @Composable
-internal fun PositionTickerEffect(player: ExoPlayer, viewModel: PlaybackViewModel, clock: PlaybackClock, stats: StatsFeed) {
+internal fun PositionTickerEffect(player: Player, viewModel: PlaybackViewModel, clock: PlaybackClock, stats: StatsFeed) {
     LaunchedEffect(player) {
         while (isActive) {
             clock.positionMs = player.currentPosition
@@ -226,7 +259,7 @@ internal fun PositionTickerEffect(player: ExoPlayer, viewModel: PlaybackViewMode
 
 // "Are you still watching?" pauses the video; "Keep watching" plays on
 @Composable
-internal fun StillWatchingPauseEffect(stillWatching: Boolean, player: ExoPlayer) {
+internal fun StillWatchingPauseEffect(stillWatching: Boolean, player: Player) {
     var pausedForPrompt by remember { mutableStateOf(false) }
 
     LaunchedEffect(stillWatching) {
@@ -243,10 +276,13 @@ internal fun StillWatchingPauseEffect(stillWatching: Boolean, player: ExoPlayer)
 }
 
 // Held while the track or speed sheet is open; closing one changes a key, so the full delay starts again
+// While casting the controls stay up: the phone is the remote
 @Composable
-internal fun ControlsAutoHideEffect(chrome: PlayerChrome, playing: Boolean, screenReaderOn: Boolean, hideAfterMs: Long) {
-    LaunchedEffect(chrome.controlsVisible, chrome.interactions, playing, chrome.scrubbing, chrome.showTracks, chrome.showSpeeds, chrome.showSubtitleSearch, hideAfterMs) {
-        val keepControlsUp = chrome.scrubbing || chrome.showTracks || chrome.showSpeeds || chrome.showSubtitleSearch || screenReaderOn
+internal fun ControlsAutoHideEffect(chrome: PlayerChrome, playing: Boolean, screenReaderOn: Boolean, casting: Boolean, hideAfterMs: Long) {
+    LaunchedEffect(casting) { if (casting) chrome.controlsVisible = true }
+
+    LaunchedEffect(chrome.controlsVisible, chrome.interactions, playing, chrome.scrubbing, chrome.showTracks, chrome.showSpeeds, chrome.showSubtitleSearch, chrome.showCast, casting, hideAfterMs) {
+        val keepControlsUp = chrome.scrubbing || chrome.showTracks || chrome.showSpeeds || chrome.showSubtitleSearch || chrome.showCast || screenReaderOn || casting
 
         if (chrome.controlsVisible && playing && !keepControlsUp) {
             delay(hideAfterMs)
@@ -260,14 +296,21 @@ internal fun ControlsAutoHideEffect(chrome: PlayerChrome, playing: Boolean, scre
 // ON_PAUSE, not ON_STOP: the stop can arrive seconds late, and by then the video surface is gone
 // and a player still decoding into it fails.
 @Composable
-internal fun PauseWhenBackgroundedEffect(player: ExoPlayer, viewModel: PlaybackViewModel) {
+internal fun PauseWhenBackgroundedEffect(player: ExoPlayer, casting: Boolean, viewModel: PlaybackViewModel) {
     val context = LocalContext.current
+    val castingNow by rememberUpdatedState(casting)
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
-        // Not while it turns into a picture-in-picture window, which plays on
-        if (context.findActivity()?.isInPictureInPictureMode == true) return@LifecycleEventEffect
+        // Not while it turns into a picture-in-picture window, which plays on, nor while the TV plays
+        if (castingNow || context.findActivity()?.isInPictureInPictureMode == true) return@LifecycleEventEffect
 
         player.pause()
         viewModel.onBackgrounded(player.currentPosition)
     }
+}
+
+private fun Context.inBackground(): Boolean {
+    val activity: ComponentActivity = findActivity() as? ComponentActivity ?: return false
+
+    return !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && !activity.isInPictureInPictureMode
 }

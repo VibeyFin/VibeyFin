@@ -40,6 +40,7 @@ internal class PlayerChrome {
     var showTracks by mutableStateOf(false)
     var showSpeeds by mutableStateOf(false)
     var showSubtitleSearch by mutableStateOf(false)
+    var showCast by mutableStateOf(false)
 
     fun touched() {
         interactions++
@@ -49,5 +50,6 @@ internal class PlayerChrome {
         showTracks = false
         showSpeeds = false
         showSubtitleSearch = false
+        showCast = false
     }
 }

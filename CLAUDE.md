@@ -36,7 +36,7 @@ Targets: `androidTarget`, `iosArm64`, `iosSimulatorArm64`.
 - Storage: Room KMP with the bundled SQLite driver; DataStore Preferences KMP for device-wide prefs.
 - Images: Coil 3 on Android. On iOS, SwiftUI's `AsyncImage` (`Components/Artwork.swift`); ask before adding an
   image-loading library.
-- Playback: Media3 ExoPlayer on Android (`exoplayer`, `exoplayer-hls`, `ui`, `session`), AVPlayer on iOS, with
+- Playback: Media3 ExoPlayer on Android (`exoplayer`, `exoplayer-hls`, `ui`, `session`, and `cast` for Google Cast to the Default Media Receiver), AVPlayer on iOS, with
   AetherEngine (FFmpeg demux, pinned to an exact version) for what AVPlayer can't play. The player is native and driven by the
   shared `PlaybackViewModel`; there is no shared player abstraction, but the shared model decides the iOS engine for each title
   (`PlaybackRepository.negotiate`). How iOS behaves: `docs/ios-playback.md`.

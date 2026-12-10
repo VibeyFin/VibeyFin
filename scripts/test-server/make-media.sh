@@ -16,7 +16,8 @@
 #   failures/<Name> (2026)/<Name> (2026).mkv         20 s clips with one thing a player may refuse: Plain Clip (the
 #                                                    baseline), DTS Audio, MKV VP9 Opus, AV1 AC3, Text Subtitles, Image
 #                                                    Subtitles, Languages (English and German audio, three text subtitles),
-#                                                    TrueHD HEVC (10-bit HEVC, TrueHD 5.1), ASS Subtitles (styled ASS track)
+#                                                    TrueHD HEVC (10-bit HEVC, TrueHD 5.1), ASS Subtitles (styled ASS track),
+#                                                    Plain MP4 (H.264 and AAC in MP4, a direct play on a Cast receiver)
 #   failures/MPEG2 TS (2026)/MPEG2 TS (2026).ts, failures/AVI DivX (2026)/AVI DivX (2026).avi
 #                                                    20 s clips in containers a player may not open: MPEG-2 video in TS,
 #                                                    MPEG-4 part 2 (DivX) in AVI
@@ -211,6 +212,8 @@ open(sys.argv[1], "wb").write(out)
 SUP
 
 failure "Plain Clip" mkv "${H264[@]}" -c:a aac -b:a 64k
+# What every Cast receiver plays as it is: H.264 and AAC in MP4, the moov atom first so it starts without a seek.
+failure "Plain MP4" mp4 "${H264[@]}" -profile:v high -level:v 4.1 -c:a aac -b:a 64k -movflags +faststart
 failure "DTS Audio" mkv "${H264[@]}" -c:a dts -strict -2
 failure "MKV VP9 Opus" mkv -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -c:a libopus
 failure "AV1 AC3" mkv -c:v libsvtav1 -preset 12 -pix_fmt yuv420p10le -c:a ac3 -b:a 192k

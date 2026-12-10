@@ -104,6 +104,8 @@ data class PlaybackStream(
      * own surface (Android's `SurfaceView`) chooses that for anything but [DynamicRange.Sdr].
      */
     val dynamicRange: DynamicRange = DynamicRange.Sdr,
+    /** For the Cast receiver, not the device's own player: [url] and the subtitle files carry the token, and [headers] is empty. */
+    val cast: Boolean = false,
 )
 
 /**
@@ -280,12 +282,14 @@ data class PlaybackUiState(
     /** A short message over the picture that goes by itself. */
     val notice: String? = null,
     val screenState: PlayerScreenState = PlayerScreenState.Awake,
+    /** The name of the Cast device the video plays on; null while it plays on this device. */
+    val castDevice: String? = null,
 ) {
-    /** The app holds the screen on; once false, the system's own timeout may turn it off. */
-    val keepsScreenOn: Boolean get() = screenState != PlayerScreenState.MaySleep
+    /** The app holds the screen on; once false, the system's own timeout may turn it off. Never while casting: the phone is only the remote. */
+    val keepsScreenOn: Boolean get() = screenState != PlayerScreenState.MaySleep && castDevice == null
 
     /** The player is covered and its controls hidden until a touch. */
-    val screenDimmed: Boolean get() = screenState != PlayerScreenState.Awake
+    val screenDimmed: Boolean get() = screenState != PlayerScreenState.Awake && castDevice == null
 
     /** Whether there is anything to choose between, so the player shows its audio and subtitles control. */
     val hasTrackChoices: Boolean get() = audioTracks.isNotEmpty() || subtitleTracks.isNotEmpty() || offersSubtitleSearch
@@ -403,6 +407,14 @@ class PlaybackViewModel(
 
     // The download being played; null when the item comes from the server.
     private var local: LocalPlayable? = null
+
+    // The download that was playing when casting began: the receiver can't reach a file on the phone, so it plays from the server until casting ends.
+    private var parkedDownload: LocalPlayable? = null
+
+    // The Cast device the video plays on, or null for this device.
+    private var castDevice: String? = null
+
+    private var opening: Job? = null
 
     // The item has been read, so where to start is known and a retry doesn't need to ask again.
     private var started = false
@@ -604,7 +616,7 @@ class PlaybackViewModel(
     fun onSelectAudio(index: Int) {
         val current = plan ?: return
         if (index == audioNow) return
-        if (current.method == PlayMethod.DirectPlay) {
+        if (current.method == PlayMethod.DirectPlay && castDevice == null) {
             audioNow = index
             applySelection(current)
         } else {
@@ -775,12 +787,51 @@ class PlaybackViewModel(
      * starts anew, and a card that was counting goes with it (it returns if the end is still near).
      */
     fun onBackgrounded(positionMs: Long) {
-        // A picture-in-picture window keeps playing; it ends the session when it is closed.
-        if (inPictureInPicture) return
+        // A picture-in-picture window keeps playing; it ends the session when it is closed. A Cast device plays on too.
+        if (inPictureInPicture || castDevice != null) return
         lastPositionMs = positionMs
         active.stop(positionMs)
         cancelCountdown()
         if (ended) content.update { it.copy(finished = true) }
+    }
+
+    /**
+     * A Cast session to [device] started: the video moves there from [positionMs], with the same audio and subtitles.
+     * The stream is asked for again, for the receiver, and reported as a new one.
+     */
+    fun onCastStarted(device: String, positionMs: Long) {
+        if (castDevice == device) return
+        castDevice = device
+        content.update { it.copy(castDevice = device) }
+        if (started) moveStream(positionMs)
+    }
+
+    /** The Cast session ended: the video comes back to this device at [positionMs]. */
+    fun onCastEnded(positionMs: Long) {
+        if (castDevice == null) return
+        castDevice = null
+        content.update { it.copy(castDevice = null) }
+        if (started) moveStream(positionMs)
+    }
+
+    // Ends the stream here and opens it on the other side of the cast.
+    private fun moveStream(positionMs: Long) {
+        lastPositionMs = positionMs
+        plan?.let(::remember)
+        active.stop(positionMs)
+        if (castDevice != null) {
+            parkedDownload = local ?: parkedDownload
+            local = null
+        } else {
+            local = parkedDownload ?: local
+            parkedDownload = null
+        }
+        active = if (local != null) localReporter else reporter
+        transcodeOnly = false
+        networkRetries = 0
+        reauthorized = false
+        lostConnection = false
+        open(startAtMs = positionMs)
     }
 
     /** The user closed the player. */
@@ -973,8 +1024,9 @@ class PlaybackViewModel(
     }
 
     private suspend fun begin(found: MediaItem, honourStartOver: Boolean, downloaded: LocalPlayable? = null) {
-        local = downloaded
-        active = if (downloaded != null) localReporter else reporter
+        local = downloaded.takeIf { castDevice == null }
+        parkedDownload = downloaded.takeIf { castDevice != null }
+        active = if (local != null) localReporter else reporter
         val rewindMs: Long = (profileSettings.observe(ProfileSettingDefinitions.ResumeRewindSeconds).first() ?: ProfileSettings.DEFAULT_RESUME_REWIND_SECONDS) * 1_000L
         val startAtMs = if ((honourStartOver && startOver) || found.played) 0L else (found.resumePositionMs - rewindMs).coerceAtLeast(0)
         val speed: Float = startSpeed()
@@ -1163,8 +1215,9 @@ class PlaybackViewModel(
 
     private fun switchTo(target: MediaItem, stopAtMs: Long) {
         active.stop(stopAtMs)
-        val wasLocal = local != null
+        val wasLocal = local != null || parkedDownload != null
         local = null
+        parkedDownload = null
         itemId = target.id
         next = null
         previous = null
@@ -1361,13 +1414,16 @@ class PlaybackViewModel(
     private fun open(startAtMs: Long) {
         // A stream that restarts (a retry, a track change) is not the end of the episode.
         cancelCountdown()
+        // Only the newest request opens a stream: one asked before a cast started must not land after it.
+        opening?.cancel()
         content.update { it.copy(loading = true, stream = null, message = null, pendingSeekMs = null) }
         val downloaded = local
         if (downloaded != null) return openLocal(downloaded, startAtMs)
         loadSegments()
-        viewModelScope.launch {
+        opening = viewModelScope.launch {
             val picked = choice
-            when (val negotiation = playback.negotiate(itemId, transcodeOnly, picked?.mediaSourceId, picked?.audio, picked?.subtitle)) {
+            val forCast: Boolean = castDevice != null
+            when (val negotiation = playback.negotiate(itemId, transcodeOnly, picked?.mediaSourceId, picked?.audio, picked?.subtitle, forCast)) {
                 is PlaybackNegotiation.Ready -> {
                     val ready = negotiation.plan.keepingAudio(picked?.audio)
                     plan = ready
@@ -1390,9 +1446,10 @@ class PlaybackViewModel(
                                 runtimeMs = ready.runtimeMs,
                                 engine = ready.engine,
                                 subtitleFiles = ready.subtitleFiles,
-                                audioInPlayer = ready.method == PlayMethod.DirectPlay,
-                                embeddedSubtitles = ready.embeddedSubtitles.takeIf { ready.method == PlayMethod.DirectPlay }.orEmpty(),
+                                audioInPlayer = ready.method == PlayMethod.DirectPlay && !forCast,
+                                embeddedSubtitles = ready.embeddedSubtitles.takeIf { ready.method == PlayMethod.DirectPlay && !forCast }.orEmpty(),
                                 dynamicRange = ready.videoFormat?.dynamicRange ?: DynamicRange.Sdr,
+                                cast = forCast,
                             ),
                             diagnostics = ready.toDiagnostics(audioNow),
                             badge = ready.videoFormat?.badge(),

@@ -57,6 +57,7 @@ import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -430,6 +431,121 @@ class PlaybackViewModelTest {
         assertEquals(1, jellyfin.requestsTo("POST", "/Sessions/Playing/Stopped").size)
         // Still the same stream: the player kept its place, nothing was negotiated again.
         assertEquals(1, jellyfin.requestsTo("POST", "/Items/m1/PlaybackInfo").size)
+    }
+
+    @Test
+    fun `casting moves the stream to the receiver from where it was and reports it as a new one`() = runTest {
+        val jellyfin = server()
+        val viewModel = viewModel()
+        val first = assertNotNull(viewModel.uiState.first { it.stream != null }.stream)
+        viewModel.onPlaying(0)
+        viewModel.onPosition(61_000)
+
+        viewModel.onCastStarted("Living Room TV", 62_000)
+
+        val state = viewModel.uiState.first { it.hasStreamOtherThan(first.id) }
+        val cast = assertNotNull(state.stream)
+        assertEquals("Living Room TV", state.castDevice)
+        assertTrue(cast.cast)
+        assertEquals(62_000L, cast.startPositionMs)
+        assertTrue(cast.url.contains("ApiKey=token-1"), cast.url)
+        assertEquals(emptyMap(), cast.headers)
+        assertFalse(cast.audioInPlayer)
+        val stopped = bodyOf(jellyfin.awaitRequests("POST", "/Sessions/Playing/Stopped").single())
+        assertEquals(620_000_000L, stopped.getValue("PositionTicks").jsonPrimitive.long)
+        val profile = bodyOf(jellyfin.requestsTo("POST", "/Items/m1/PlaybackInfo").last()).getValue("DeviceProfile").jsonObject
+        assertEquals("mp4,m4v,webm", profile.getValue("DirectPlayProfiles").jsonArray.single().jsonObject.getValue("Container").jsonPrimitive.content)
+
+        viewModel.onPlaying(62_000)
+        assertEquals(2, jellyfin.awaitRequests("POST", "/Sessions/Playing", 2).size)
+    }
+
+    @Test
+    fun `a cast that ends brings the video back to the phone at the receiver's position`() = runTest {
+        server()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.stream != null }
+        viewModel.onCastStarted("Living Room TV", 10_000)
+        val cast = assertNotNull(viewModel.uiState.first { it.stream?.cast == true }.stream)
+
+        viewModel.onCastEnded(95_000)
+
+        val state = viewModel.uiState.first { it.hasStreamOtherThan(cast.id) }
+        val local = assertNotNull(state.stream)
+        assertNull(state.castDevice)
+        assertFalse(local.cast)
+        assertEquals(95_000L, local.startPositionMs)
+        assertTrue(local.headers.containsKey("Authorization"))
+    }
+
+    @Test
+    fun `a cast that starts before the stream is ready opens on the receiver`() = runTest {
+        server()
+        val viewModel = viewModel()
+
+        viewModel.onCastStarted("Living Room TV", 0)
+
+        assertTrue(assertNotNull(viewModel.uiState.first { it.stream != null }.stream).cast)
+    }
+
+    @Test
+    fun `the same device again changes nothing`() = runTest {
+        val jellyfin = server()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.stream != null }
+        viewModel.onCastStarted("Living Room TV", 0)
+        viewModel.uiState.first { it.stream?.cast == true }
+
+        viewModel.onCastStarted("Living Room TV", 5_000)
+
+        assertEquals(2, jellyfin.requestsTo("POST", "/Items/m1/PlaybackInfo").size)
+    }
+
+    @Test
+    fun `a new audio track while casting a direct play asks the server again from where it is`() = runTest {
+        val jellyfin = server(info = playbackInfoJson(mediaSourceJson(streams = listOf(audioStreamJson(1), audioStreamJson(2)), defaultAudio = 1)))
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.stream != null }
+        viewModel.onCastStarted("Living Room TV", 0)
+        val cast = assertNotNull(viewModel.uiState.first { it.stream?.cast == true }.stream)
+        viewModel.onPosition(40_000)
+
+        viewModel.onSelectAudio(2)
+
+        val reopened = assertNotNull(viewModel.uiState.first { it.hasStreamOtherThan(cast.id) }.stream)
+        assertTrue(reopened.cast)
+        assertEquals(40_000L, reopened.startPositionMs)
+        assertEquals(2, bodyOf(jellyfin.requestsTo("POST", "/Items/m1/PlaybackInfo").last()).getValue("AudioStreamIndex").jsonPrimitive.int)
+    }
+
+    @Test
+    fun `the subtitle chosen before casting is asked for on the receiver`() = runTest {
+        val jellyfin = server(info = playbackInfoJson(mediaSourceJson(streams = listOf(audioStreamJson(1), subtitleStreamJson(3)), defaultAudio = 1, defaultSubtitle = 3)))
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.stream != null }
+
+        viewModel.onCastStarted("Living Room TV", 0)
+        viewModel.uiState.first { it.stream?.cast == true }
+
+        assertEquals(3, bodyOf(jellyfin.requestsTo("POST", "/Items/m1/PlaybackInfo").last()).getValue("SubtitleStreamIndex").jsonPrimitive.int)
+    }
+
+    @Test
+    fun `leaving the app while casting keeps reporting and the screen may sleep`() = runTest {
+        val jellyfin = server()
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.stream != null }
+        viewModel.onCastStarted("Living Room TV", 0)
+        viewModel.uiState.first { it.stream?.cast == true }
+        viewModel.onPlaying(0)
+
+        viewModel.onBackgrounded(30_000)
+        viewModel.onPaused(31_000)
+
+        // The reports go in order, so a stop would have arrived before this pause
+        jellyfin.awaitRequests("POST", "/Sessions/Playing/Progress")
+        assertTrue(jellyfin.requestsTo("POST", "/Sessions/Playing/Stopped").isEmpty())
+        assertFalse(viewModel.uiState.value.keepsScreenOn)
     }
 
     @Test

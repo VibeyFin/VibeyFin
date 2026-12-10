@@ -41,6 +41,8 @@ data class PlaybackCapabilities(
      * (a remux) instead of re-encoded when only its container or audio is the problem.
      */
     val streamVideoCodecs: List<String> = listOf("h264"),
+    /** The player can switch to an audio track other than the file's first; without it the server sends a remux with the chosen one. */
+    val switchesAudio: Boolean = true,
 )
 
 /** Reports [PlaybackCapabilities] for this device. Bound per platform in `platformModule()`. */
@@ -88,10 +90,25 @@ internal val VIDEO_LIMITS = listOf(
     VideoLimit("hevc", maxBitDepth = 10),
 )
 
+/**
+ * What Google's Default Media Receiver plays on every Cast device, the oldest Chromecast included: the receiver can't be
+ * asked, so this is the common ground. A file outside it is remuxed or transcoded to H.264 and AAC in HLS.
+ */
+val CAST_RECEIVER_CAPABILITIES = PlaybackCapabilities(
+    containers = listOf("mp4", "m4v", "webm"),
+    videoCodecs = listOf("h264", "vp8"),
+    audioCodecs = listOf("aac", "mp3", "opus", "vorbis", "flac"),
+    subtitleFormats = listOf("vtt"),
+    switchesAudio = false,
+)
+
+// H.264 level 4.1 at 8 bits is the most the first Chromecasts decode.
+internal val CAST_VIDEO_LIMITS = listOf(VideoLimit("h264", maxLevel = 41, maxBitDepth = 8))
+
 /** Whether a [codec] video with this [level] and [bitDepth] is within [VIDEO_LIMITS]; a codec with no limit always is. */
 internal fun withinVideoLimits(codec: String, level: Int?, bitDepth: Int?) = VIDEO_LIMITS.firstOrNull { it.codec == codec }?.allows(level, bitDepth) ?: true
 
-internal fun PlaybackCapabilities.toDeviceProfile(maxBitrate: Int): DeviceProfileDto = DeviceProfileDto(
+internal fun PlaybackCapabilities.toDeviceProfile(maxBitrate: Int, videoLimits: List<VideoLimit> = VIDEO_LIMITS): DeviceProfileDto = DeviceProfileDto(
     name = ClientInfo.CLIENT_NAME,
     maxStreamingBitrate = maxBitrate,
     maxStaticBitrate = maxBitrate,
@@ -118,7 +135,7 @@ internal fun PlaybackCapabilities.toDeviceProfile(maxBitrate: Int): DeviceProfil
     ),
     subtitleProfiles = subtitleFormats.map { SubtitleProfileDto(format = it, method = "External") } +
         embeddedSubtitleFormats.map { SubtitleProfileDto(format = it, method = "Embed") },
-    codecProfiles = VIDEO_LIMITS.map { limit ->
+    codecProfiles = videoLimits.map { limit ->
         CodecProfileDto(
             type = VIDEO,
             codec = limit.codec,
@@ -127,5 +144,10 @@ internal fun PlaybackCapabilities.toDeviceProfile(maxBitrate: Int): DeviceProfil
                 limit.maxBitDepth?.let { lessThanOrEqual("VideoBitDepth", it.toString()) },
             ),
         )
-    },
+    } + listOfNotNull(FIRST_AUDIO_ONLY.takeUnless { switchesAudio }),
+)
+
+private val FIRST_AUDIO_ONLY = CodecProfileDto(
+    type = "VideoAudio",
+    conditions = listOf(ProfileConditionDto(condition = "Equals", property = "IsSecondaryAudio", value = "false", isRequired = false)),
 )
