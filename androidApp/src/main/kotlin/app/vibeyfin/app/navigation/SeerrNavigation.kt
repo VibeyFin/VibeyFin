@@ -13,3 +13,7 @@ internal fun NavHostController.openSeerr(title: SeerrTitle) {
 internal fun NavHostController.openSeerrCompany(company: SeerrCompany) {
     navigate(SeerrCompanyPage(company.id, company.kind.name))
 }
+
+internal fun NavHostController.openSeerrPerson(personId: Int) {
+    navigate(SeerrPersonPage(personId))
+}

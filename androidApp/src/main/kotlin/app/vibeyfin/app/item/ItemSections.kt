@@ -495,9 +495,9 @@ internal fun EpisodeTag(text: String) {
 
 /** A row of the actors: a round picture, the name and the part they play; one opens their page. A person with no picture is a gray disc with initials. */
 @Composable
-fun CastSection(cast: List<CastMember>, margin: Dp, tile: Dp, onOpenPerson: (String) -> Unit) {
+fun CastSection(cast: List<CastMember>, margin: Dp, tile: Dp, onOpenPerson: (String) -> Unit, title: String = Strings.cast) {
     Column(verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
-        SectionTitle(Strings.cast, modifier = Modifier.semantics { heading() })
+        SectionTitle(title, modifier = Modifier.semantics { heading() })
         LazyRow(
             modifier = Modifier.bleed(margin),
             contentPadding = PaddingValues(horizontal = margin),

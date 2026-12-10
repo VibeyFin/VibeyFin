@@ -132,6 +132,7 @@ fun SeerrTitleRoute(
     onOpenSeerr: (SeerrTitle) -> Unit,
     onOpenCollection: (SeerrCollectionRef) -> Unit,
     onOpenCompany: (SeerrCompany) -> Unit,
+    onOpenPerson: (Int) -> Unit,
     viewModel: SeerrTitleViewModel = koinViewModel(parameters = { parametersOf(type, tmdbId) }),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -163,14 +164,14 @@ fun SeerrTitleRoute(
             val margin = detailMargin(wide)
 
             when {
-                state.loading && state.title == null -> Skeleton(Modifier.fillMaxSize()) { SeerrTitlePage(remember { placeholderState() }, wide, maxWidth, maxHeight, margin, SeerrTitleActions.None, openTrailer = {}, onOpenItem = {}, onOpenSeerr = {}, onOpenCollection = {}, onOpenCompany = {}) }
+                state.loading && state.title == null -> Skeleton(Modifier.fillMaxSize()) { SeerrTitlePage(remember { placeholderState() }, wide, maxWidth, maxHeight, margin, SeerrTitleActions.None, openTrailer = {}, onOpenItem = {}, onOpenSeerr = {}, onOpenCollection = {}, onOpenCompany = {}, onOpenPerson = {}) }
 
                 state.title == null -> Column(Modifier.fillMaxSize().pageInsetsPadding()) {
                     Spacer(Modifier.height(BackButtonSpace))
                     LoadError(state.message.orEmpty(), viewModel::onRetry, Modifier.padding(horizontal = margin))
                 }
 
-                else -> SeerrTitlePage(state, wide, maxWidth, maxHeight, margin, actions, openTrailer, onOpenItem, onOpenSeerr, onOpenCollection, onOpenCompany)
+                else -> SeerrTitlePage(state, wide, maxWidth, maxHeight, margin, actions, openTrailer, onOpenItem, onOpenSeerr, onOpenCollection, onOpenCompany, onOpenPerson)
             }
 
             FloatingBackButton(onBack)
@@ -216,6 +217,7 @@ private fun SeerrTitlePage(
     onOpenSeerr: (SeerrTitle) -> Unit,
     onOpenCollection: (SeerrCollectionRef) -> Unit,
     onOpenCompany: (SeerrCompany) -> Unit,
+    onOpenPerson: (Int) -> Unit,
 ) {
     val title = state.title ?: return
     val scroll = rememberScrollState()
@@ -223,7 +225,7 @@ private fun SeerrTitlePage(
     val sections: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = margin, vertical = VibeyFinTokens.Space.s5), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5)) {
             if (state.seasons.isNotEmpty()) SeasonsAndEpisodes(state, wide, margin, actions)
-            if (state.cast.isNotEmpty()) CastRow(state.cast, margin)
+            if (state.cast.isNotEmpty()) SeerrPeopleRow(Strings.cast, state.cast, margin, onOpenPerson)
             state.collection?.let { CollectionSection(it, onOpenCollection) }
             if (state.companies.isNotEmpty()) CompaniesRow(state.companiesTitle, state.companies, margin, onOpenCompany)
             if (state.moreLikeThis.isNotEmpty()) MoreLikeThis(state.moreLikeThis, margin, onOpenItem, onOpenSeerr)
@@ -449,33 +451,6 @@ private fun SeerrEpisodeCard(episode: SeerrEpisode, width: Dp, action: String?, 
 private fun Modifier.episodeTap(episode: SeerrEpisode, action: String?, onEpisode: (Int) -> Unit): Modifier = unlessSkeleton { clickable(role = Role.Button, onClickLabel = action) { onEpisode(episode.season) } }
 
 @Composable
-private fun CastRow(cast: List<SeerrCastMember>, margin: Dp) {
-    Column(verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
-        SectionTitle(Strings.cast, modifier = Modifier.semantics { heading() })
-        // Not tappable: these people have no page in the library
-        // The library page's sizes: bigger circles on a tablet
-        val tile = if (isTabletWidth()) CAST_TILE_WIDE else CAST_TILE
-        LazyRow(
-            modifier = Modifier.bleed(margin),
-            contentPadding = PaddingValues(horizontal = margin),
-            horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3),
-        ) {
-            items(cast, key = { it.id }) { person ->
-                Column(Modifier.width(tile), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s1)) {
-                    Box(Modifier.size(tile).skeleton(CircleShape).clip(CircleShape).background(VibeyFinTokens.Colors.surface2), contentAlignment = Alignment.Center) {
-                        Text(Strings.initials(person.name), style = MaterialTheme.typography.titleMedium, color = VibeyFinTokens.Colors.inkMuted)
-                        person.photoUrl?.let { AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                    }
-                    // Names take two lines and parts one, always, so the row keeps one height
-                    Text(person.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onBackground, minLines = 2, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
-                    Text(person.character.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 1, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun CollectionSection(collection: SeerrCollectionRef, onOpen: (SeerrCollectionRef) -> Unit) {
     val width = if (isTabletWidth()) POSTER_WIDE else VibeyFinTokens.Size.posterWidth
 
@@ -574,8 +549,6 @@ private val WIDE_FROM = 600.dp
 private const val PHONE_HERO_BY_WIDTH = 1f / MediaAspect.POSTER
 private const val FIRST_SCREEN = 0.7f
 private const val FIRST_SCREEN_CLEAR = 0.3f
-private val CAST_TILE = 88.dp
-private val CAST_TILE_WIDE = 112.dp
 private val POSTER_WIDE = 168.dp
 private val COMPANY_CARD_WIDTH = 136.dp
 private val COMPANY_CARD_HEIGHT = 64.dp

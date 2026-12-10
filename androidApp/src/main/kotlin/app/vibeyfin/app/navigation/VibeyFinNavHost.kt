@@ -85,6 +85,7 @@ import app.vibeyfin.app.seerr.SeerrCollectionRoute
 import app.vibeyfin.app.seerr.SeerrCompanyRoute
 import app.vibeyfin.app.seerr.SeerrListRoute
 import app.vibeyfin.app.seerr.SeerrMenuSheet
+import app.vibeyfin.app.seerr.SeerrPersonRoute
 import app.vibeyfin.app.seerr.SeerrTitleRoute
 import app.vibeyfin.app.servers.ServerDetailsRoute
 import app.vibeyfin.app.servers.ServersRoute
@@ -400,6 +401,16 @@ private fun NavGraphBuilder.details(navController: NavHostController, leave: (Ho
             onOpenSeerr = navController::openSeerr,
             onOpenCollection = { navController.navigate(SeerrCollectionPage(it.id, it.name, it.backdropUrl ?: it.posterUrl)) },
             onOpenCompany = navController::openSeerrCompany,
+            onOpenPerson = navController::openSeerrPerson,
+        )
+    }
+
+    sharedComposable<SeerrPersonPage> { entry ->
+        SeerrPersonRoute(
+            personId = entry.toRoute<SeerrPersonPage>().personId,
+            onBack = { navController.popBackStack() },
+            onOpen = navController::openSeerr,
+            onOpenLibraryPerson = { personId -> navController.navigate(Person(personId)) },
         )
     }
 
@@ -678,6 +689,7 @@ private fun NavGraphBuilder.tabGraphs(
             SearchRoute(
                 onOpenSeerr = navController::openSeerr,
                 onOpenCompany = navController::openSeerrCompany,
+                onOpenSeerrPerson = navController::openSeerrPerson,
                 onOpenResult = { result ->
                     navController.navigate(
                         when {

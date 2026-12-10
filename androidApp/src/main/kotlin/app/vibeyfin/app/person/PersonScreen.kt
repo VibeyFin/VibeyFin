@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -119,6 +120,30 @@ fun PersonScreen(state: PersonUiState, onBack: () -> Unit, onOpen: (MediaItem) -
 private fun PersonColumn(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRetry: () -> Unit) {
     val margin = screenMargin()
 
+    ProfilePageColumn {
+        when {
+            state.loading -> Skeleton { PersonHeader(PersonPlaceholder, margin) }
+
+            state.message != null -> LoadError(state.message!!, onRetry, modifier = Modifier.padding(horizontal = margin))
+
+            state.person != null -> {
+                PersonHeader(state, margin)
+
+                Column(Modifier.padding(horizontal = margin), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5)) {
+                    state.movies.takeIf { it.isVisible }?.let { MediaRowSection(it, margin, onOpen, onSeeAll = null, onRetry = onRetry) }
+                    state.shows.takeIf { it.isVisible }?.let { MediaRowSection(it, margin, onOpen, onSeeAll = null, onRetry = onRetry) }
+                    state.appearancesMessage?.let { LoadError(it, onRetry) }
+
+                    if (state.noAppearances) ProfileEmptyText(Strings.noAppearances)
+                }
+            }
+        }
+    }
+}
+
+/** A profile's page on a phone, a person's from the library or from Seerr: room for the back button, then [content] in one scrolling column. */
+@Composable
+fun ProfilePageColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().pageInsetsPadding().verticalPageScroll(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,24 +151,7 @@ private fun PersonColumn(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRe
         Spacer(Modifier.height(BackButtonSpace))
 
         Column(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s4)) {
-            when {
-                state.loading -> Skeleton { PersonHeader(PersonPlaceholder, margin) }
-
-                state.message != null -> LoadError(state.message!!, onRetry, modifier = Modifier.padding(horizontal = margin))
-
-                state.person != null -> {
-                    PersonHeader(state, margin)
-
-                    Column(Modifier.padding(horizontal = margin), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5)) {
-                        state.movies.takeIf { it.isVisible }?.let { MediaRowSection(it, margin, onOpen, onSeeAll = null, onRetry = onRetry) }
-                        state.shows.takeIf { it.isVisible }?.let { MediaRowSection(it, margin, onOpen, onSeeAll = null, onRetry = onRetry) }
-                        state.appearancesMessage?.let { LoadError(it, onRetry) }
-
-                        if (state.noAppearances) NoAppearances()
-                    }
-                }
-            }
-
+            content()
             Spacer(Modifier.height(VibeyFinTokens.Space.s5))
         }
     }
@@ -166,7 +174,7 @@ private fun PersonGrid(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRetr
                 filmography(state.shows, skeletonTileCount, onOpen, onRetry)
                 state.appearancesMessage?.let { message -> fullWidth("appearances-error") { LoadError(message, onRetry) } }
 
-                if (state.noAppearances) fullWidth("no-appearances") { NoAppearances() }
+                if (state.noAppearances) fullWidth("no-appearances") { ProfileEmptyText(Strings.noAppearances) }
             }
         }
     }
@@ -219,9 +227,10 @@ private fun LazyGridScope.filmography(row: MediaRow, skeletonTileCount: Int, onO
     }
 }
 
+/** Said in place of a profile's titles when there are none. */
 @Composable
-private fun NoAppearances() {
-    Text(Strings.noAppearances, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun ProfileEmptyText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** What the top of a person's or a studio's page shows. A [logo] is drawn whole inside the circle; a portrait fills it. */
@@ -236,13 +245,16 @@ data class ProfileHeaderContent(
     val logo: Boolean = false,
 )
 
-/** The top of a person's page, and of a studio's: the round picture, the name, the facts and the text about them. Centred on a phone, beside the picture on a tablet. */
+/**
+ * The top of a person's page, and of a studio's: the round picture, the name, the facts and the text about them, then [action] when
+ * there is one. Centred on a phone, beside the picture on a tablet.
+ */
 @Composable
-fun ProfileHeader(content: ProfileHeaderContent, wide: Boolean, margin: Dp) {
+fun ProfileHeader(content: ProfileHeaderContent, wide: Boolean, margin: Dp, action: (@Composable () -> Unit)? = null) {
     if (wide) {
         Row(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5)) {
             Portrait(content)
-            Box(Modifier.weight(1f).padding(top = VibeyFinTokens.Space.s2)) { ProfileDetails(content, centered = false) }
+            Box(Modifier.weight(1f).padding(top = VibeyFinTokens.Space.s2)) { ProfileDetails(content, centered = false, action) }
         }
         return
     }
@@ -254,7 +266,7 @@ fun ProfileHeader(content: ProfileHeaderContent, wide: Boolean, margin: Dp) {
     ) {
         Portrait(content)
         Spacer(Modifier.height(VibeyFinTokens.Space.s2))
-        ProfileDetails(content, centered = true)
+        ProfileDetails(content, centered = true, action)
     }
 }
 
@@ -290,7 +302,7 @@ private fun Portrait(content: ProfileHeaderContent) {
 }
 
 @Composable
-private fun ProfileDetails(content: ProfileHeaderContent, centered: Boolean) {
+private fun ProfileDetails(content: ProfileHeaderContent, centered: Boolean, action: (@Composable () -> Unit)?) {
     val textAlign = if (centered) TextAlign.Center else TextAlign.Start
     val about = content.about
     // Saveable: on a tablet the header is a grid item, which forgets plain state when it scrolls out of view
@@ -338,6 +350,8 @@ private fun ProfileDetails(content: ProfileHeaderContent, centered: Boolean) {
                 modifier = Modifier.clickable(enabled = !LocalSkeleton.current) { expanded = !expanded }.padding(vertical = VibeyFinTokens.Space.s1),
             )
         }
+
+        if (action != null) Box(Modifier.padding(top = VibeyFinTokens.Space.s2)) { action() }
     }
 }
 
