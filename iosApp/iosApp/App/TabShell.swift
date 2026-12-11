@@ -484,7 +484,15 @@ struct TabShell: View {
         case .seerrCompany(let kind, let companyId):
             SeerrCompanyView(kind: kind, companyId: companyId, onOpen: { openSeerr($0, in: path) })
         case .seerrPerson(let personId):
-            SeerrPersonView(personId: personId, onOpen: { openSeerr($0, in: path) }, onOpenLibraryPerson: { path.wrappedValue.append(.person(personId: $0)) })
+            SeerrPersonView(
+                personId: personId,
+                onOpen: { openSeerr($0, in: path) },
+                // The library has them: its own page takes this one's place.
+                onOpenLibraryPerson: { libraryPersonId in
+                    if !path.wrappedValue.isEmpty { path.wrappedValue.removeLast() }
+                    path.wrappedValue.append(.person(personId: libraryPersonId))
+                }
+            )
         case .seerrList(let kind):
             SeerrListView(kind: kind, onOpen: { openSeerr($0, in: path) })
         case .myRequests:
@@ -522,7 +530,7 @@ struct TabShell: View {
             ItemView(itemId: itemId, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onOpenPerson: { path.wrappedValue.append(.person(personId: $0)) }, onExit: onExit, onOpenSeerr: { openSeerr($0, in: path) })
                 .zoomDestination(itemId)
         case .person(let personId):
-            PersonView(personId: personId, onOpen: { open($0, in: path) }, onExit: onExit)
+            PersonView(personId: personId, onOpen: { open($0, in: path) }, onOpenSeerr: { openSeerr($0, in: path) }, onExit: onExit)
         case .filtered(_, _, _, let gridScale):
             if let filter = route.filter() {
                 FilteredListView(filter: filter, onOpen: { open($0, in: path) }, onExit: onExit)

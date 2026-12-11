@@ -7,11 +7,13 @@ struct PersonView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     let onOpen: (MediaItem) -> Void
+    let onOpenSeerr: (SeerrTitle) -> Void
     let onExit: (HomeExit) -> Void
 
-    init(personId: String, onOpen: @escaping (MediaItem) -> Void, onExit: @escaping (HomeExit) -> Void) {
+    init(personId: String, onOpen: @escaping (MediaItem) -> Void, onOpenSeerr: @escaping (SeerrTitle) -> Void, onExit: @escaping (HomeExit) -> Void) {
         _model = StateObject(wrappedValue: PersonObservable(personId: personId))
         self.onOpen = onOpen
+        self.onOpenSeerr = onOpenSeerr
         self.onExit = onExit
     }
 
@@ -50,6 +52,9 @@ struct PersonView: View {
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .screenMargin()
+                }
+                if let credits = state.seerrCredits {
+                    SeerrCreditsView(credits: credits, wide: wide, onOpen: onOpenSeerr, onRetry: { model.retrySeerr() })
                 }
             }
         }

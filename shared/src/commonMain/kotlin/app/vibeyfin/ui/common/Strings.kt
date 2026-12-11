@@ -1603,9 +1603,6 @@ object Strings {
         else -> department
     }
 
-    /** On a Seerr person's page, when the library has them too: opens their page there. */
-    val seerrPersonInLibrary: String get() = text("seerr_person_in_library")
-
     /** A Seerr person's page when TMDB lists nothing for them. */
     fun seerrPersonNoCredits(name: String): String = text("seerr_person_no_credits", "name" to name)
 

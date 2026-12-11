@@ -627,7 +627,6 @@
     "seerr_department_lighting":"Lighting",
     "seerr_department_visual_effects":"Visual effects",
     "seerr_department_costume_make_up":"Costume and make-up",
-    "seerr_person_in_library":"See in your library",
     "seerr_person_no_credits":"Seerr lists no movies or shows for {{name}}.",
     "seerr_collection_in_library_one":"1 in your library",
     "seerr_collection_in_library_other":"{{count}} in your library",

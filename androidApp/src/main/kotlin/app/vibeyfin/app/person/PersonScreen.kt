@@ -63,6 +63,8 @@ import app.vibeyfin.app.components.placeholderTiles
 import app.vibeyfin.app.components.skeleton
 import app.vibeyfin.app.navigation.LocalBottomBarPadding
 import app.vibeyfin.app.navigation.verticalPageScroll
+import app.vibeyfin.app.seerr.SeerrCreditsColumn
+import app.vibeyfin.app.seerr.seerrCredits
 import app.vibeyfin.app.theme.BrandDisplay
 import app.vibeyfin.app.theme.ContentMaxWidth
 import app.vibeyfin.app.theme.VibeyFinTokens
@@ -70,6 +72,7 @@ import app.vibeyfin.app.theme.pageInsetsPadding
 import app.vibeyfin.app.theme.screenMargin
 import app.vibeyfin.domain.model.MediaAspect
 import app.vibeyfin.domain.model.MediaItem
+import app.vibeyfin.domain.model.SeerrTitle
 import app.vibeyfin.ui.common.Placeholders
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.HomeExit
@@ -92,6 +95,7 @@ fun PersonRoute(
     personId: String,
     onBack: () -> Unit,
     onOpen: (MediaItem) -> Unit,
+    onOpenSeerr: (SeerrTitle) -> Unit,
     onExit: (HomeExit) -> Unit,
     viewModel: PersonViewModel = koinViewModel(parameters = { parametersOf(personId) }),
 ) {
@@ -101,15 +105,23 @@ fun PersonRoute(
         state.exit?.let(onExit)
     }
 
-    PersonScreen(state, onBack, onOpen, onRetry = viewModel::onRetry)
+    PersonScreen(state, onBack, PersonActions(onOpen, onOpenSeerr, viewModel::onRetry, viewModel::onSeerrRetry))
 }
+
+/** What a library person's page does when something on it is tapped. */
+class PersonActions(
+    val onOpen: (MediaItem) -> Unit,
+    val onOpenSeerr: (SeerrTitle) -> Unit,
+    val onRetry: () -> Unit,
+    val onSeerrRetry: () -> Unit,
+)
 
 /** A cast member's page: a round portrait, the name, where and when they were born, the biography, then what they appear in. */
 @Composable
-fun PersonScreen(state: PersonUiState, onBack: () -> Unit, onOpen: (MediaItem) -> Unit, onRetry: () -> Unit) {
+fun PersonScreen(state: PersonUiState, onBack: () -> Unit, actions: PersonActions) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (maxWidth >= WIDE_FROM) PersonGrid(state, onOpen, onRetry) else PersonColumn(state, onOpen, onRetry)
+            if (maxWidth >= WIDE_FROM) PersonGrid(state, actions) else PersonColumn(state, actions)
 
             FloatingBackButton(onBack)
         }
@@ -117,8 +129,10 @@ fun PersonScreen(state: PersonUiState, onBack: () -> Unit, onOpen: (MediaItem) -
 }
 
 @Composable
-private fun PersonColumn(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRetry: () -> Unit) {
+private fun PersonColumn(state: PersonUiState, actions: PersonActions) {
     val margin = screenMargin()
+    val onOpen = actions.onOpen
+    val onRetry = actions.onRetry
 
     ProfilePageColumn {
         when {
@@ -135,6 +149,8 @@ private fun PersonColumn(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRe
                     state.appearancesMessage?.let { LoadError(it, onRetry) }
 
                     if (state.noAppearances) ProfileEmptyText(Strings.noAppearances)
+
+                    state.seerrCredits?.let { SeerrCreditsColumn(it, margin, actions.onOpenSeerr, actions.onSeerrRetry) }
                 }
             }
         }
@@ -158,8 +174,10 @@ fun ProfilePageColumn(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun PersonGrid(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRetry: () -> Unit) {
+private fun PersonGrid(state: PersonUiState, actions: PersonActions) {
     val margin = screenMargin()
+    val onOpen = actions.onOpen
+    val onRetry = actions.onRetry
     val skeletonTileCount: Int = placeholderGridCount(POSTER_WIDE, MediaAspect.POSTER, margin)
 
     ProfilePageGrid(POSTER_WIDE) {
@@ -175,6 +193,8 @@ private fun PersonGrid(state: PersonUiState, onOpen: (MediaItem) -> Unit, onRetr
                 state.appearancesMessage?.let { message -> fullWidth("appearances-error") { LoadError(message, onRetry) } }
 
                 if (state.noAppearances) fullWidth("no-appearances") { ProfileEmptyText(Strings.noAppearances) }
+
+                state.seerrCredits?.let { seerrCredits(it, skeletonTileCount, actions.onOpenSeerr, actions.onSeerrRetry) }
             }
         }
     }
@@ -245,16 +265,13 @@ data class ProfileHeaderContent(
     val logo: Boolean = false,
 )
 
-/**
- * The top of a person's page, and of a studio's: the round picture, the name, the facts and the text about them, then [action] when
- * there is one. Centred on a phone, beside the picture on a tablet.
- */
+/** The top of a person's page, and of a studio's: the round picture, the name, the facts and the text about them. Centred on a phone, beside the picture on a tablet. */
 @Composable
-fun ProfileHeader(content: ProfileHeaderContent, wide: Boolean, margin: Dp, action: (@Composable () -> Unit)? = null) {
+fun ProfileHeader(content: ProfileHeaderContent, wide: Boolean, margin: Dp) {
     if (wide) {
         Row(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5)) {
             Portrait(content)
-            Box(Modifier.weight(1f).padding(top = VibeyFinTokens.Space.s2)) { ProfileDetails(content, centered = false, action) }
+            Box(Modifier.weight(1f).padding(top = VibeyFinTokens.Space.s2)) { ProfileDetails(content, centered = false) }
         }
         return
     }
@@ -266,7 +283,7 @@ fun ProfileHeader(content: ProfileHeaderContent, wide: Boolean, margin: Dp, acti
     ) {
         Portrait(content)
         Spacer(Modifier.height(VibeyFinTokens.Space.s2))
-        ProfileDetails(content, centered = true, action)
+        ProfileDetails(content, centered = true)
     }
 }
 
@@ -302,7 +319,7 @@ private fun Portrait(content: ProfileHeaderContent) {
 }
 
 @Composable
-private fun ProfileDetails(content: ProfileHeaderContent, centered: Boolean, action: (@Composable () -> Unit)?) {
+private fun ProfileDetails(content: ProfileHeaderContent, centered: Boolean) {
     val textAlign = if (centered) TextAlign.Center else TextAlign.Start
     val about = content.about
     // Saveable: on a tablet the header is a grid item, which forgets plain state when it scrolls out of view
@@ -350,8 +367,6 @@ private fun ProfileDetails(content: ProfileHeaderContent, centered: Boolean, act
                 modifier = Modifier.clickable(enabled = !LocalSkeleton.current) { expanded = !expanded }.padding(vertical = VibeyFinTokens.Space.s1),
             )
         }
-
-        if (action != null) Box(Modifier.padding(top = VibeyFinTokens.Space.s2)) { action() }
     }
 }
 

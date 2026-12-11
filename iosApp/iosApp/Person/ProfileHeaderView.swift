@@ -12,8 +12,6 @@ struct ProfileHeaderView: View {
     let aboutMissing: String?
     /// A studio's logo, drawn whole inside the circle.
     var logo = false
-    /// A button under the text, such as the way from a Seerr person to the library's.
-    var action: ProfileHeaderAction?
     let wide: Bool
 
     @State private var expanded = false
@@ -73,17 +71,6 @@ struct ProfileHeaderView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            if let action {
-                Button(action.title.titleCased(), action: action.perform)
-                    .buttonStyle(.bordered)
-                    .padding(.top, Space.s2)
-            }
         }
     }
-}
-
-/// What a profile header's button says and does.
-struct ProfileHeaderAction {
-    let title: String
-    let perform: () -> Void
 }

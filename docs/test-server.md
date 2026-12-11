@@ -379,8 +379,10 @@ network search.
 
 A person's Seerr page (issue #99) needs no media either: tap anyone in a Seerr title's cast, or a person in search ("cumberbatch").
 `GET /person/{id}` sends `knownForDepartment` in English and dates as `1976-07-19`; `GET /person/{id}/combined_credits` sends `cast` and
-`crew`, the same title once per job, each with `voteCount` and `mediaInfo` once Seerr knows it. The library link asks Jellyfin
-`GET /Persons?searchTerm=<name>&fields=ProviderIds` and matches the `Tmdb` provider id, so only Benedict Cumberbatch (71580) has one.
+`crew`, the same title once per job, each with `voteCount` and `mediaInfo` once Seerr knows it. Whether the library has them asks
+Jellyfin `GET /Persons?searchTerm=<name>&fields=ProviderIds` and matches the `Tmdb` provider id, so only Benedict Cumberbatch (71580)
+has one: his Seerr page hands over to the library's, which lists what Seerr knows he was in under "Not in your library". Search asks
+the same with the typed text, to leave the library's own people out of Seerr's.
 
 What Seerr 3.5.1 was seen to do (checked while writing plan 20):
 

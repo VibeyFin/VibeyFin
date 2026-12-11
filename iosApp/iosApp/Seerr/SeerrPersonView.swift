@@ -22,10 +22,13 @@ final class SeerrPersonObservable: ObservableObject {
 
     func retry() { model.onRetry() }
 
+    func libraryPersonOpened() { model.onLibraryPersonOpened() }
+
     deinit { model.close() }
 }
 
-/// A person's Seerr page, drawn as the library's person page: their portrait, name, facts and biography, then their movies and shows.
+/// The Seerr page of someone the library doesn't have, drawn as the library's person page: their portrait, name, facts and
+/// biography, then their movies and shows. Someone the library has opens the library's page in this one's place.
 struct SeerrPersonView: View {
     @StateObject private var model: SeerrPersonObservable
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -49,6 +52,11 @@ struct SeerrPersonView: View {
             }
         }
         .onAppear { model.start() }
+        .onChange(of: model.state?.openLibraryPerson) { _, personId in
+            guard let personId else { return }
+            model.libraryPersonOpened()
+            onOpenLibraryPerson(personId)
+        }
     }
 
     @ViewBuilder
@@ -56,13 +64,9 @@ struct SeerrPersonView: View {
         if let message = state.message {
             LoadErrorView(message: message, onRetry: { model.retry() }).screenMargin()
         } else if let person = state.person {
-            header(person, facts: state.facts, libraryPersonId: state.libraryPersonId)
+            header(person, facts: state.facts)
             VStack(alignment: .leading, spacing: Space.s5) {
-                if state.movies.isVisible { credits(state.movies) }
-                if state.shows.isVisible { credits(state.shows) }
-                if let message = state.creditsMessage {
-                    LoadErrorView(message: message, onRetry: { model.retry() }).screenMargin()
-                }
+                SeerrCreditsView(credits: state.credits, wide: wide, onOpen: onOpen, onRetry: { model.retry() })
                 if let empty = state.noCreditsText {
                     Text(empty).font(.body).foregroundStyle(.secondary).screenMargin()
                 }
@@ -70,32 +74,13 @@ struct SeerrPersonView: View {
         }
     }
 
-    @ViewBuilder
-    private func credits(_ row: SeerrRow) -> some View {
-        if wide {
-            VStack(alignment: .leading, spacing: Space.s3) {
-                Text(row.title.titleCased()).sectionTitle().lineLimit(1).accessibilityAddTraits(.isHeader)
-                if row.loading {
-                    SkeletonGrid(minimumWidth: posterMinimumWidth(wide: true)) { SeerrPosterTile(title: Placeholders.shared.seerrTitle) }
-                } else {
-                    TileGrid(items: row.titles, id: \.self, minimumWidth: posterMinimumWidth(wide: true)) { SeerrTileButton(title: $0, onOpen: onOpen) }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .screenMargin()
-        } else {
-            SeerrRowView(row: row, onOpen: onOpen, onSeeAll: nil)
-        }
-    }
-
-    private func header(_ person: SeerrPersonDetails, facts: [String], libraryPersonId: String?) -> some View {
+    private func header(_ person: SeerrPersonDetails, facts: [String]) -> some View {
         ProfileHeaderView(
             name: person.name,
             imageUrl: person.photoUrl,
             facts: facts,
             about: person.biography,
             aboutMissing: Strings.shared.noBiography,
-            action: libraryPersonId.map { id in ProfileHeaderAction(title: Strings.shared.seerrPersonInLibrary) { onOpenLibraryPerson(id) } },
             wide: wide
         )
         .screenMargin()
@@ -103,7 +88,7 @@ struct SeerrPersonView: View {
 
     private var skeleton: some View {
         let person: SeerrPersonDetails = Placeholders.shared.seerrPerson
-        return header(person, facts: [person.birthplace ?? ""], libraryPersonId: nil)
+        return header(person, facts: [person.birthplace ?? ""])
             .skeleton()
     }
 }

@@ -410,7 +410,7 @@ private fun NavGraphBuilder.details(navController: NavHostController, leave: (Ho
             personId = entry.toRoute<SeerrPersonPage>().personId,
             onBack = { navController.popBackStack() },
             onOpen = navController::openSeerr,
-            onOpenLibraryPerson = { personId -> navController.navigate(Person(personId)) },
+            onOpenLibraryPerson = { personId -> navController.navigate(Person(personId)) { popUpTo<SeerrPersonPage> { inclusive = true } } },
         )
     }
 
@@ -442,6 +442,7 @@ private fun NavGraphBuilder.details(navController: NavHostController, leave: (Ho
             personId = entry.toRoute<Person>().personId,
             onBack = { navController.popBackStack() },
             onOpen = open,
+            onOpenSeerr = navController::openSeerr,
             onExit = leave,
         )
     }
