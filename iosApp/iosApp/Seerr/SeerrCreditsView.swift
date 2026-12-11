@@ -1,8 +1,8 @@
 import SwiftUI
 import Shared
 
-/// A person's movies and shows from Seerr, as either person page shows them: the heading when there is one, then a row of each
-/// on a phone or a grid of each on an iPad, and the error with Try again when Seerr didn't answer.
+/// A person's titles from Seerr, as either person page shows them: a row of each kind, or one row of both, on a phone, a grid of
+/// each on an iPad, and the error with Try again when Seerr didn't answer.
 struct SeerrCreditsView: View {
     let credits: SeerrCreditsUi
     let wide: Bool
@@ -12,11 +12,7 @@ struct SeerrCreditsView: View {
     var body: some View {
         if !credits.empty {
             VStack(alignment: .leading, spacing: Space.s5) {
-                if let heading = credits.heading {
-                    Text(heading.titleCased()).sectionTitle().accessibilityAddTraits(.isHeader).screenMargin()
-                }
-                if credits.movies.isVisible { kind(credits.movies) }
-                if credits.shows.isVisible { kind(credits.shows) }
+                ForEach(credits.rows.filter(\.isVisible), id: \.title) { kind($0) }
                 if let message = credits.message {
                     LoadErrorView(message: message, onRetry: onRetry).screenMargin()
                 }

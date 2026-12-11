@@ -167,11 +167,11 @@ data class SeerrPersonDetails(
     val birthplace: String?,
 )
 
-/** What a person was in or worked on, each title once, the best known first. */
-data class SeerrPersonCredits(
-    val movies: List<SeerrTitle>,
-    val shows: List<SeerrTitle>,
-)
+/** What a person was in or worked on, movies and shows together, each title once, the best known first. */
+data class SeerrPersonCredits(val titles: List<SeerrTitle>) {
+    val movies: List<SeerrTitle> get() = titles.filter { it.type == SeerrMediaType.Movie }
+    val shows: List<SeerrTitle> get() = titles.filter { it.type == SeerrMediaType.Show }
+}
 
 /** The TMDB collection a movie belongs to, as its Seerr page shows it. */
 data class SeerrCollectionRef(

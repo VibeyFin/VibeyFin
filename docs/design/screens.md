@@ -116,9 +116,9 @@ details start-aligned and no wider than 720, and Movies and Shows are each a hea
 fills the width. A folded device's cover screen and Split View at compact width keep the phone layout. Mockup: **PersonTablet**.
 
 With Seerr signed in, the profile's "Show Seerr on person pages" on (the default) and a TMDB id on the person, a "Not in your library"
-heading follows, over Seerr's Movies and Shows the library doesn't have: most popular first, with request badges, rows on a phone and
-grids on a tablet. A tap opens the Seerr title, a long press the Seerr menu. A Seerr failure shows in that section alone, with Try
-again; a signed-out Seerr hides it.
+row follows: Seerr's movies and shows together that the library doesn't have, most popular first, with request badges, a row on a
+phone and a grid on a tablet. A tap opens the Seerr title, a long press the Seerr menu. The library's part never waits for Seerr: the
+row loads after it, a Seerr failure or timeout shows in that row alone with Try again, and a signed-out Seerr hides it.
 
 A person the library doesn't have (from a Seerr title's cast or Seerr's people in search) gets the same page from Seerr: portrait,
 name, known for, born and died, biography, then their Movies and Shows. When the library has them by TMDB id, the library's page

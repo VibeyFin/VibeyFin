@@ -84,11 +84,28 @@ class PersonSeerrCreditsTest {
 
         val state = viewModel().await { it.seerrCredits?.loading == false && !it.appearancesLoading }
 
-        val seerr = state.seerrCredits!!
-        assertEquals(Strings.seerrNotInLibrary, seerr.heading)
-        assertEquals(listOf("Missing Movie", "Asked For Movie"), seerr.movies.titles.map { it.title })
-        assertEquals(listOf("Missing Show"), seerr.shows.titles.map { it.title })
+        // One row, movies and shows together, most popular first
+        val seerr = state.seerrCredits!!.rows.single()
+        assertEquals(Strings.seerrNotInLibrary, seerr.title)
+        assertEquals(listOf("Missing Movie", "Missing Show", "Asked For Movie"), seerr.titles.map { it.title })
         assertEquals(listOf("m1"), state.movies.items.map { it.id })
+    }
+
+    @Test
+    fun aSlowSeerrNeverHoldsUpWhatTheLibraryHas() = runTest {
+        val seerr = seerr(library())
+        val slow = seerr.server.hold("GET", "/api/v1/person/31/combined_credits")
+        val viewModel = viewModel()
+
+        val waiting = viewModel.await { !it.loading && !it.appearancesLoading }
+
+        assertEquals("Tom Hanks", waiting.person?.name)
+        assertEquals(listOf("m1"), waiting.movies.items.map { it.id })
+        assertTrue(waiting.seerrCredits?.loading == true)
+
+        slow.open()
+        val shown = viewModel.await { it.seerrCredits?.loading == false }
+        assertEquals(3, shown.seerrCredits?.rows?.single()?.titles?.size)
     }
 
     @Test
@@ -134,7 +151,7 @@ class PersonSeerrCreditsTest {
         up = true
         viewModel.onSeerrRetry()
 
-        val shown = viewModel.await { it.seerrCredits?.movies?.titles?.isNotEmpty() == true }
+        val shown = viewModel.await { it.seerrCredits?.rows?.singleOrNull()?.titles?.isNotEmpty() == true }
         assertNull(shown.seerrCredits?.message)
         assertEquals(1, app.jellyfin.requestsTo("GET", "/Items").count { it.query["personIds"] == null })
     }

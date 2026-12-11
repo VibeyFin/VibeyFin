@@ -78,5 +78,5 @@ internal fun SeerrCombinedCreditsDto.toPersonCredits(): SeerrPersonCredits {
         .distinctBy { (title, _) -> title.type to title.tmdbId }
         .sortedWith(compareByDescending<Pair<SeerrTitle, Int>> { it.second }.thenByDescending { it.first.releaseDate.orEmpty() })
         .map { it.first }
-    return SeerrPersonCredits(movies = titles.filter { it.type == SeerrMediaType.Movie }, shows = titles.filter { it.type == SeerrMediaType.Show })
+    return SeerrPersonCredits(titles)
 }

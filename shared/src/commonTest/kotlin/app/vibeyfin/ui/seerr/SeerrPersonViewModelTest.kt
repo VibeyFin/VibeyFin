@@ -97,12 +97,13 @@ class SeerrPersonViewModelTest {
         assertEquals("https://image.tmdb.org/t/p/h632/t.jpg", state.person?.photoUrl)
         assertEquals("An actor.", state.person?.biography)
         assertEquals(listOf(Strings.seerrDepartment("Acting"), Strings.bornOn("1956-07-09"), "Concord, California, USA"), state.facts)
-        assertEquals(listOf("Big Movie", "Tied Newer", "Tied Older", "Small Movie"), state.credits.movies.titles.map { it.title })
-        assertEquals(listOf("Produced Show", "A Show"), state.credits.shows.titles.map { it.title })
-        assertEquals(RequestState.Available, state.credits.movies.titles.first().state)
-        assertEquals("jf-2", state.credits.movies.titles.first().jellyfinItemId)
-        assertEquals(Strings.collectionMovies, state.credits.movies.title)
-        assertEquals(Strings.collectionShows, state.credits.shows.title)
+        assertEquals(listOf("Big Movie", "Tied Newer", "Tied Older", "Small Movie"), state.credits.rows[0].titles.map { it.title })
+        assertEquals(listOf("Produced Show", "A Show"), state.credits.rows[1].titles.map { it.title })
+        assertEquals(RequestState.Available, state.credits.rows[0].titles.first().state)
+        assertEquals("jf-2", state.credits.rows[0].titles.first().jellyfinItemId)
+        assertEquals(2, state.credits.rows.size)
+        assertEquals(Strings.collectionMovies, state.credits.rows[0].title)
+        assertEquals(Strings.collectionShows, state.credits.rows[1].title)
     }
 
     @Test
@@ -122,7 +123,7 @@ class SeerrPersonViewModelTest {
 
         val shown = viewModel.await { it.person != null && !it.credits.loading }
         assertNull(shown.message)
-        assertEquals(4, shown.credits.movies.titles.size)
+        assertEquals(4, shown.credits.rows[0].titles.size)
     }
 
     @Test
@@ -138,12 +139,12 @@ class SeerrPersonViewModelTest {
         assertEquals("Tom Hanks", failed.person?.name)
         assertNull(failed.message)
         assertNull(failed.noCreditsText)
-        assertTrue(failed.credits.movies.titles.isEmpty())
+        assertTrue(failed.credits.rows.all { it.titles.isEmpty() })
 
         up = true
         viewModel.onRetry()
 
-        val shown = viewModel.await { it.credits.movies.titles.isNotEmpty() }
+        val shown = viewModel.await { it.credits.rows.firstOrNull()?.titles?.isNotEmpty() == true }
         assertNull(shown.credits.message)
         assertEquals(1, app.jellyfin.requestsTo("GET", "/api/v1/person/31").size)
     }

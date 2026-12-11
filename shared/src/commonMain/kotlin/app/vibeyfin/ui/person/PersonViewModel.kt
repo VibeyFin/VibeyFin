@@ -80,7 +80,7 @@ class PersonViewModel(
     private val content = MutableStateFlow(PersonUiState())
     private val failures = MutableStateFlow(PersonFailures())
     private val tmdbId = MutableStateFlow<Int?>(null)
-    private val seerrCredits = SeerrCreditsLoader(seerrRepository, viewModelScope, heading = { Strings.seerrNotInLibrary }, keep = { it.notInLibrary() })
+    private val seerrCredits = SeerrCreditsLoader(seerrRepository, viewModelScope, together = { Strings.seerrNotInLibrary }, keep = { it.notInLibrary() })
 
     private val localizedContent: Flow<PersonUiState> = combine(content, failures, seerrCredits.state, Texts.language) { content, failures, credits, _ ->
         content.localized(failures).copy(seerrCredits = credits)
