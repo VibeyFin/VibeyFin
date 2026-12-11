@@ -13,7 +13,6 @@ import app.vibeyfin.ui.common.Strings
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -27,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -91,18 +91,18 @@ class SeerrPersonViewModelTest {
     fun aPersonsPageShowsTheirPictureAndFactsThenTheirMoviesAndShowsMostPopularFirst() = runTest {
         connected { person() }
 
-        val state = viewModel().await { !it.loading && !it.movies.loading && !it.shows.loading }
+        val state = viewModel().await { !it.loading && !it.credits.loading }
 
         assertEquals("Tom Hanks", state.person?.name)
         assertEquals("https://image.tmdb.org/t/p/h632/t.jpg", state.person?.photoUrl)
         assertEquals("An actor.", state.person?.biography)
         assertEquals(listOf(Strings.seerrDepartment("Acting"), Strings.bornOn("1956-07-09"), "Concord, California, USA"), state.facts)
-        assertEquals(listOf("Big Movie", "Tied Newer", "Tied Older", "Small Movie"), state.movies.titles.map { it.title })
-        assertEquals(listOf("Produced Show", "A Show"), state.shows.titles.map { it.title })
-        assertEquals(RequestState.Available, state.movies.titles.first().state)
-        assertEquals("jf-2", state.movies.titles.first().jellyfinItemId)
-        assertEquals(Strings.collectionMovies, state.movies.title)
-        assertEquals(Strings.collectionShows, state.shows.title)
+        assertEquals(listOf("Big Movie", "Tied Newer", "Tied Older", "Small Movie"), state.credits.movies.titles.map { it.title })
+        assertEquals(listOf("Produced Show", "A Show"), state.credits.shows.titles.map { it.title })
+        assertEquals(RequestState.Available, state.credits.movies.titles.first().state)
+        assertEquals("jf-2", state.credits.movies.titles.first().jellyfinItemId)
+        assertEquals(Strings.collectionMovies, state.credits.movies.title)
+        assertEquals(Strings.collectionShows, state.credits.shows.title)
     }
 
     @Test
@@ -120,9 +120,9 @@ class SeerrPersonViewModelTest {
         up = true
         viewModel.onRetry()
 
-        val shown = viewModel.await { it.person != null && !it.movies.loading }
+        val shown = viewModel.await { it.person != null && !it.credits.loading }
         assertNull(shown.message)
-        assertEquals(4, shown.movies.titles.size)
+        assertEquals(4, shown.credits.movies.titles.size)
     }
 
     @Test
@@ -134,17 +134,17 @@ class SeerrPersonViewModelTest {
         }
         val viewModel = viewModel()
 
-        val failed = viewModel.await { it.creditsMessage != null }
+        val failed = viewModel.await { it.credits.message != null }
         assertEquals("Tom Hanks", failed.person?.name)
         assertNull(failed.message)
         assertNull(failed.noCreditsText)
-        assertFalse(failed.movies.isVisible)
+        assertTrue(failed.credits.movies.titles.isEmpty())
 
         up = true
         viewModel.onRetry()
 
-        val shown = viewModel.await { it.movies.titles.isNotEmpty() }
-        assertNull(shown.creditsMessage)
+        val shown = viewModel.await { it.credits.movies.titles.isNotEmpty() }
+        assertNull(shown.credits.message)
         assertEquals(1, app.jellyfin.requestsTo("GET", "/api/v1/person/31").size)
     }
 
@@ -152,15 +152,14 @@ class SeerrPersonViewModelTest {
     fun aPersonSeerrListsNothingForSaysSo() = runTest {
         connected { person(combined = """{"cast":[],"crew":[]}""") }
 
-        val state = viewModel().await { !it.loading && !it.movies.loading }
+        val state = viewModel().await { !it.loading && !it.credits.loading }
 
         assertEquals(Strings.seerrPersonNoCredits("Tom Hanks"), state.noCreditsText)
-        assertFalse(state.movies.isVisible)
-        assertFalse(state.shows.isVisible)
+        assertTrue(state.credits.empty)
     }
 
     @Test
-    fun theSamePersonInTheLibraryByTheirTmdbIdIsOfferedAndAnotherOfTheSameNameIsNot() = runTest {
+    fun aPersonTheLibraryHasByTheirTmdbIdHandsOverToTheLibrarysPageWhichANameAloneDoesnt() = runTest {
         connected { person() }
         jellyfin.on("GET", "/Persons") {
             Reply.json(
@@ -168,31 +167,40 @@ class SeerrPersonViewModelTest {
                 {"Id":"p-tom","Name":"Tom Hanks","Type":"Person","ProviderIds":{"Tmdb":"31","Imdb":"nm0000158"}}],"TotalRecordCount":2}""",
             )
         }
+        val viewModel = viewModel()
 
-        val state = viewModel().await { it.libraryPersonId != null }
+        val handedOver = viewModel.await { it.openLibraryPerson != null }
 
-        assertEquals("p-tom", state.libraryPersonId)
+        assertEquals("p-tom", handedOver.openLibraryPerson)
+        assertTrue(handedOver.loading)
         val asked = app.jellyfin.requestsTo("GET", "/Persons").single()
         assertEquals("Tom Hanks", asked.query["searchTerm"])
         assertEquals("ProviderIds", asked.query["fields"])
+
+        viewModel.onLibraryPersonOpened()
+        assertNull(viewModel.uiState.value.openLibraryPerson)
     }
 
     @Test
-    fun aPersonTheLibraryDoesntHaveOffersNoLibraryPage() = runTest {
+    fun aPersonTheLibraryDoesntHaveStaysOnSeerrsPage() = runTest {
         connected { person() }
         jellyfin.on("GET", "/Persons") { Reply.json("""{"Items":[{"Id":"p-other","Name":"Tom Hanks","Type":"Person","ProviderIds":{"Tmdb":"99"}}],"TotalRecordCount":1}""") }
-        val viewModel = viewModel()
 
-        viewModel.await { !it.loading && !it.movies.loading }
-        app.jellyfin.awaitRequests("GET", "/Persons")
-        // Nothing to wait for when nothing changes: give the answer a moment to land
-        withContext(Dispatchers.Default) { delay(SETTLE_MS) }
+        val state = viewModel().await { !it.loading }
 
-        assertEquals("Tom Hanks", viewModel.uiState.value.person?.name)
-        assertNull(viewModel.uiState.value.libraryPersonId)
+        assertEquals("Tom Hanks", state.person?.name)
+        assertNull(state.openLibraryPerson)
+        assertEquals(1, app.jellyfin.requestsTo("GET", "/Persons").size)
     }
 
-    private companion object {
-        const val SETTLE_MS = 200L
+    @Test
+    fun aLibraryThatCantSayLeavesThePersonOnSeerrsPage() = runTest {
+        connected { person() }
+        jellyfin.on("GET", "/Persons") { Reply.status(HttpStatusCode.InternalServerError) }
+
+        val state = viewModel().await { !it.loading }
+
+        assertEquals("Tom Hanks", state.person?.name)
+        assertNull(state.openLibraryPerson)
     }
 }

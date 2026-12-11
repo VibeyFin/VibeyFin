@@ -218,6 +218,8 @@
     "keep_search_history_help":"Turning it off also clears it.",
     "seerr_in_search":"Show Seerr results",
     "seerr_in_search_help":"Titles Seerr knows that aren't in your library, after your library's.",
+    "seerr_on_person_pages":"Show Seerr on person pages",
+    "seerr_on_person_pages_help":"What someone from your library was in that isn't in your library, under what is.",
     "critic_score":"Critics {{percent}}%",
     "item_page_title":"Title pages",
     "item_page_sections_footer":"Drag a section to move it and turn one off to hide it. Episodes show only on a show's page.",

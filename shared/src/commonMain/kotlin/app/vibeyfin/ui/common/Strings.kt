@@ -976,6 +976,8 @@ object Strings {
     val keepSearchHistoryHelp: String get() = text("keep_search_history_help")
     val seerrInSearch: String get() = text("seerr_in_search")
     val seerrInSearchHelp: String get() = text("seerr_in_search_help")
+    val seerrOnPersonPages: String get() = text("seerr_on_person_pages")
+    val seerrOnPersonPagesHelp: String get() = text("seerr_on_person_pages_help")
     val tabsFooter: String get() = text("tabs_footer")
     val startTab: String get() = text("start_tab")
     val tabsReset: String get() = text("tabs_reset")

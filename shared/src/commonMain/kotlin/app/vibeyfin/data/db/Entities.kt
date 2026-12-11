@@ -284,6 +284,9 @@ class AccountSettingsEntity(
     /** Whether Search also asks Seerr, when it is set up. */
     @ColumnInfo(defaultValue = "1")
     val seerrInSearch: Boolean = true,
+    /** Whether a library person's page also lists what Seerr knows they were in, when it is set up. */
+    @ColumnInfo(defaultValue = "1")
+    val seerrOnPersonPages: Boolean = true,
     /** The id of the colour theme the profile uses. */
     @ColumnInfo(defaultValue = "vibeyfin")
     val themeId: String = ThemeIds.DEFAULT,

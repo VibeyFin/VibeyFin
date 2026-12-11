@@ -301,6 +301,7 @@ private fun BaseItemDto.toPerson(baseUrl: String): Person {
         birthplace = productionLocations.firstOrNull()?.takeIf { it.isNotBlank() },
         imageUrl = tag?.let { itemImageUrl(baseUrl, id, "Primary", it, POSTER_WIDTH) },
         imageBlurHash = tag?.let { blurHash("Primary", it) },
+        tmdbId = tmdbId(),
     )
 }
 

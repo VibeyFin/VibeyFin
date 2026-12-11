@@ -215,6 +215,8 @@
     "keep_search_history_help":"Beim Ausschalten wird er auch gelöscht.",
     "seerr_in_search":"Seerr-Ergebnisse zeigen",
     "seerr_in_search_help":"Titel aus Seerr, die nicht in deiner Mediathek sind, nach denen deiner Mediathek.",
+    "seerr_on_person_pages":"Seerr auf Personenseiten zeigen",
+    "seerr_on_person_pages_help":"Worin jemand aus deiner Mediathek mitgespielt hat, das nicht in deiner Mediathek ist, unter dem, was sie hat.",
     "critic_score":"Kritiker {{percent}} %",
     "item_page_title":"Titelseiten",
     "item_page_sections_footer":"Ziehe einen Bereich, um ihn zu verschieben, und schalte ihn aus, um ihn auszublenden. Folgen erscheinen nur auf der Seite einer Serie.",

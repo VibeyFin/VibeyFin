@@ -98,7 +98,7 @@ class MigrationTest {
                         "AND heroSource = 0 AND heroHeight = 1 AND heroAdvanceSeconds = 8 AND homeGenreIds = '' AND homeRowLayout = '' " +
                         "AND tabLayout = '' AND startTab = 'Home' AND newTitlesCheckHours = 4 AND itemSections = '' AND showCommunityRating = 1 " +
                         "AND showCriticRating = 0 AND showAgeRating = 1 AND libraryView = 0 AND libraryGrid = 1 AND searchStartFilter = 'All' " +
-                        "AND keepSearchHistory = 1 AND seerrInSearch = 1",
+                        "AND keepSearchHistory = 1 AND seerrInSearch = 1 AND seerrOnPersonPages = 1",
                 ),
                 "settings a profile from before customisation takes, from v$version",
             )

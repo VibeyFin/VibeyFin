@@ -6,19 +6,29 @@ import app.vibeyfin.data.api.ApiError
 import app.vibeyfin.data.api.ApiResult
 import app.vibeyfin.domain.ConnectionManager
 import app.vibeyfin.domain.LibraryRepository
+import app.vibeyfin.domain.ProfileSettingDefinitions
+import app.vibeyfin.domain.ProfileSettings
+import app.vibeyfin.domain.SeerrConnection
+import app.vibeyfin.domain.SeerrRepository
+import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.model.ItemKind
 import app.vibeyfin.domain.model.Person
+import app.vibeyfin.domain.model.notInLibrary
 import app.vibeyfin.i18n.Texts
 import app.vibeyfin.ui.common.LoadMessages
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.common.sessionEnded
 import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.home.MediaRow
+import app.vibeyfin.ui.seerr.SeerrCreditsLoader
+import app.vibeyfin.ui.seerr.SeerrCreditsUi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,6 +44,8 @@ data class PersonUiState(
     val shows: MediaRow = MediaRow("shows", Strings.collectionShows, loading = true),
     /** Why the list of appearances didn't load; the page still shows the person. */
     val appearancesMessage: String? = null,
+    /** What Seerr knows they were in that the library doesn't have, under it; null when Seerr isn't asked. */
+    val seerrCredits: SeerrCreditsUi? = null,
     /** Set when the session ended and the screen must be left. */
     val exit: HomeExit? = null,
 ) {
@@ -61,11 +73,18 @@ class PersonViewModel(
     private val personId: String,
     private val library: LibraryRepository,
     connection: ConnectionManager,
+    seerr: SeerrConnection,
+    seerrRepository: SeerrRepository,
+    profileSettings: ProfileSettings,
 ) : ViewModel() {
     private val content = MutableStateFlow(PersonUiState())
     private val failures = MutableStateFlow(PersonFailures())
+    private val tmdbId = MutableStateFlow<Int?>(null)
+    private val seerrCredits = SeerrCreditsLoader(seerrRepository, viewModelScope, heading = { Strings.seerrNotInLibrary }, keep = { it.notInLibrary() })
 
-    private val localizedContent: Flow<PersonUiState> = combine(content, failures, Texts.language) { content, failures, _ -> content.localized(failures) }
+    private val localizedContent: Flow<PersonUiState> = combine(content, failures, seerrCredits.state, Texts.language) { content, failures, credits, _ ->
+        content.localized(failures).copy(seerrCredits = credits)
+    }
 
     val uiState: StateFlow<PersonUiState> = combine(localizedContent, connection.sessionEnded()) { content, exit ->
         content.copy(exit = exit)
@@ -73,6 +92,18 @@ class PersonViewModel(
 
     init {
         load()
+        viewModelScope.launch {
+            combine(tmdbId, seerr.state.map { it is SeerrState.Ready }, profileSettings.observe(ProfileSettingDefinitions.SeerrOnPersonPages).map { it != false }) { id, ready, wanted ->
+                id.takeIf { ready && wanted }
+            }
+                .distinctUntilChanged()
+                .collect { id -> if (id == null) seerrCredits.clear() else seerrCredits.load(id) }
+        }
+    }
+
+    /** Try again in the Seerr section: asks Seerr alone. */
+    fun onSeerrRetry() {
+        tmdbId.value?.let(seerrCredits::load)
     }
 
     /** Tries again whatever failed: the person, or what they appear in. */
@@ -85,7 +116,10 @@ class PersonViewModel(
         failures.value = PersonFailures()
         viewModelScope.launch {
             when (val result = library.person(personId)) {
-                is ApiResult.Success -> content.update { it.copy(person = result.value, loading = false) }
+                is ApiResult.Success -> {
+                    content.update { it.copy(person = result.value, loading = false) }
+                    tmdbId.value = result.value.tmdbId
+                }
 
                 is ApiResult.Failure -> {
                     content.update { it.copy(loading = false) }

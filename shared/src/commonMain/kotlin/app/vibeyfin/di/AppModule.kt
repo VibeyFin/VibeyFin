@@ -58,8 +58,8 @@ fun appModule() = module {
     viewModelOf(::TabsViewModel)
     viewModelOf(::ProfileMenuViewModel)
     viewModel { params -> ChildrenViewModel(params.get(), get(), get(), get()) }
-    viewModel { params -> PersonViewModel(params.get(), get(), get()) }
-    viewModel { SearchViewModel(get(), get(), get(), get(), get(), seerr = get(), seerrRepository = get(), profileSettings = get()) }
+    viewModel { params -> PersonViewModel(params.get(), get(), get(), get(), get(), get()) }
+    viewModel { SearchViewModel(get(), get(), get(), get(), get(), seerr = get(), seerrRepository = get(), profileSettings = get(), libraryPeople = get()) }
     viewModelOf(::TileMenuViewModel)
     viewModelOf(::SubtitleSearchViewModel)
     viewModel { params -> FilteredListViewModel(params.get(), get(), get(), get(), get()) }

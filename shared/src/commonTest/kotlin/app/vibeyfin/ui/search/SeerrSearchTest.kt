@@ -54,7 +54,7 @@ class SeerrSearchTest {
     }
 
     private fun viewModel() = viewModels.track(
-        SearchViewModel(app.library, app.searchHistory, app.connection, app.offline, app.offlineLibrary, app.seerr, app.seerrRepository, app.profileSettings),
+        SearchViewModel(app.library, app.searchHistory, app.connection, app.offline, app.offlineLibrary, app.seerr, app.seerrRepository, app.profileSettings, app.libraryPeople),
     )
 
     private fun hints(vararg items: String) = """{"SearchHints":[${items.joinToString(",")}],"TotalRecordCount":${items.size}}"""
@@ -260,14 +260,15 @@ class SeerrSearchTest {
     }
 
     @Test
-    fun peopleSeerrFindsShowInTheirOwnRowExceptThoseTheLibraryFoundByName() = runTest {
-        val (_, seerr) = signedInWithSeerr(hints(hint("p1", "Harbour Keeper", "Person")))
+    fun peopleSeerrFindsShowInTheirOwnRowExceptThoseTheLibraryFoundByTmdbId() = runTest {
+        val (jellyfin, seerr) = signedInWithSeerr(hints(hint("p1", "Harbour Keeper", "Person")))
+        jellyfin.on("GET", "/Persons") { Reply.json("""{"Items":[{"Id":"p1","Name":"Harbour Keeper","Type":"Person","ProviderIds":{"Tmdb":"41"}}],"TotalRecordCount":1}""") }
         seerr.onSignedIn("GET", "/api/v1/search") {
             Reply.json(
                 """{"page":1,"totalPages":1,"results":[{"id":1,"mediaType":"movie","title":"Harbour Bridge"},
                 {"id":40,"mediaType":"person","name":"Harbour Person","profilePath":"/h.jpg"},
-                {"id":41,"mediaType":"person","name":"harbour keeper"},
-                {"id":42,"mediaType":"person","name":"Harbour Person","profilePath":"/h.jpg"}]}""",
+                {"id":41,"mediaType":"person","name":"Harbour Keeper"},
+                {"id":42,"mediaType":"person","name":"harbour keeper"}]}""",
             )
         }
         val viewModel = viewModel()
@@ -276,8 +277,12 @@ class SeerrSearchTest {
 
         val found = assertIs<SeerrSearch.Found>(state.seerrGroup)
         assertEquals(listOf("Harbour Bridge"), found.titles.map { it.title })
+        // 41 is the library's own; 42 only shares the name, so stays.
         assertEquals(listOf(40, 42), found.people.map { it.id })
         assertEquals("https://image.tmdb.org/t/p/w185/h.jpg", found.people.first().photoUrl)
+        val asked = app.jellyfin.requestsTo("GET", "/Persons").single()
+        assertEquals("harbour", asked.query["searchTerm"])
+        assertEquals("ProviderIds", asked.query["fields"])
         assertTrue(assertIs<SeerrSearch.Found>(viewModel.filtered(SearchFilter.Movies).seerrGroup).people.isEmpty())
         assertTrue(assertIs<SeerrSearch.Found>(viewModel.filtered(SearchFilter.NotInLibrary).seerrGroup).people.isNotEmpty())
     }

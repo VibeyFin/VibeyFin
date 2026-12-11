@@ -48,6 +48,7 @@ data class HomeSettingsValues(
     val searchStart: SearchFilter = SearchFilter.All,
     val keepSearchHistory: Boolean = true,
     val seerrInSearch: Boolean = true,
+    val seerrOnPersonPages: Boolean = true,
     val itemSections: List<HomeRowEntry> = emptyList(),
     val ratings: ShownRatings = ShownRatings(),
 )
@@ -418,6 +419,13 @@ fun librarySearchPage(v: SettingsValues): SettingsPage = SettingsPage(
                     Strings.seerrInSearch,
                     Strings.seerrInSearchHelp,
                     checked = v.home.seerrInSearch,
+                    visible = v.hasProfile && v.seerrStatus != null,
+                ),
+                ToggleItem(
+                    SettingKey.SeerrOnPersonPages,
+                    Strings.seerrOnPersonPages,
+                    Strings.seerrOnPersonPagesHelp,
+                    checked = v.home.seerrOnPersonPages,
                     visible = v.hasProfile && v.seerrStatus != null,
                 ),
             ),

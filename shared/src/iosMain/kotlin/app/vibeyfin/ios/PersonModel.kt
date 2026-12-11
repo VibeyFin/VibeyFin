@@ -14,5 +14,7 @@ class PersonModel(personId: String) {
 
     fun onRetry() = host.viewModel.onRetry()
 
+    fun onSeerrRetry() = host.viewModel.onSeerrRetry()
+
     fun close() = host.close()
 }

@@ -107,5 +107,7 @@ class SeerrPersonModel(personId: Int) {
 
     fun onRetry(): Unit = host.viewModel.onRetry()
 
+    fun onLibraryPersonOpened(): Unit = host.viewModel.onLibraryPersonOpened()
+
     fun close(): Unit = host.close()
 }
