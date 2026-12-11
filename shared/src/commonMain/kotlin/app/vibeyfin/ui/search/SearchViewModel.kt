@@ -17,6 +17,7 @@ import app.vibeyfin.domain.SeerrState
 import app.vibeyfin.domain.model.RequestState
 import app.vibeyfin.domain.model.SearchKind
 import app.vibeyfin.domain.model.SearchResult
+import app.vibeyfin.domain.model.SeerrCastMember
 import app.vibeyfin.domain.model.SeerrMediaType
 import app.vibeyfin.domain.model.SeerrTitle
 import app.vibeyfin.domain.model.notInLibrary
@@ -109,8 +110,7 @@ data class SearchUiState(
             if (showsPrompt) return null
             if (filter == SearchFilter.Episodes || filter == SearchFilter.Collections) return null
             if (found !is SeerrSearch.Found) return found
-            val libraryNames = groups.filter { it.kind == SearchKind.Person }.flatMap { group -> group.results.map { it.title.lowercase() } }.toSet()
-            val people = found.people.filterNot { it.name.lowercase() in libraryNames }
+            val people = found.people.notFoundInLibrary()
             val shown = when (filter) {
                 SearchFilter.Movies -> SeerrSearch.Found(found.titles.filter { it.type == SeerrMediaType.Movie })
                 SearchFilter.Shows -> SeerrSearch.Found(found.titles.filter { it.type == SeerrMediaType.Show })
@@ -120,6 +120,13 @@ data class SearchUiState(
             }
             return shown.takeUnless { it.isEmpty }
         }
+
+    // Library search hits carry no TMDB id, so the same person is recognised by name
+    private fun List<SeerrCastMember>.notFoundInLibrary(): List<SeerrCastMember> {
+        val libraryNames: Set<String> = groups.filter { it.kind == SearchKind.Person }.flatMap { group -> group.results.map { it.title.lowercase() } }.toSet()
+
+        return filterNot { it.name.lowercase() in libraryNames }
+    }
 
     /** The library found nothing, but Seerr's group shows: a line says so above it (issue #14). */
     val libraryNoMatch: Boolean

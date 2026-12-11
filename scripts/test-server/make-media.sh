@@ -453,7 +453,7 @@ echo '<movie><title>Night of the Living Dead</title><lockdata>true</lockdata><ye
 # Sherlock (2010, TMDB 19885): season 1 only (its three episodes), so Seerr shows the series as partly available.
 SHERLOCK="${MEDIA}/shows/Sherlock"
 mkdir -p "$SHERLOCK"
-echo '<tvshow><title>Sherlock</title><lockdata>true</lockdata><year>2010</year><tmdbid>19885</tmdbid><uniqueid type="tmdb" default="true">19885</uniqueid><genre>Crime</genre></tvshow>' > "${SHERLOCK}/tvshow.nfo"
+echo '<tvshow><title>Sherlock</title><lockdata>true</lockdata><year>2010</year><tmdbid>19885</tmdbid><uniqueid type="tmdb" default="true">19885</uniqueid><genre>Crime</genre><actor><name>Benedict Cumberbatch</name><role>Sherlock Holmes</role><type>Actor</type><order>0</order><tmdbid>71580</tmdbid></actor></tvshow>' > "${SHERLOCK}/tvshow.nfo"
 for n in 1 2 3; do
   clip "${SHERLOCK}/Season 01/Sherlock S01E0${n}.mkv"
   episode_nfo "${SHERLOCK}/Season 01/Sherlock S01E0${n}" "Episode ${n}" 1 "$n" ""

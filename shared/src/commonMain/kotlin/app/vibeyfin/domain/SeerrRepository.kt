@@ -231,7 +231,7 @@ class SeerrRepository(private val seerr: SeerrConnection) {
     /** The Seerr's version, as Settings shows it; null when it doesn't say. */
     suspend fun version(): ApiResult<String?> = seerr.call { api, _ -> api.status().map { it.version } }
 
-    private fun SeerrPageDto<SeerrResultDto>.toPage() = SeerrPage(
+    private fun SeerrPageDto<SeerrResultDto>.toPage(): SeerrPage = SeerrPage(
         titles = results.mapNotNull { it.toTitle() },
         page = page,
         totalPages = totalPages,

@@ -103,15 +103,15 @@ class SeerrPersonViewModel(
     }
 
     private fun SeerrPersonUiState.localized(failed: SeerrPersonFailures): SeerrPersonUiState {
-        val shown = person
+        val details = person
         val creditsCame = !movies.loading && !shows.loading && failed.credits == null
         return copy(
             message = failed.person?.let(SeerrMessages::forError),
-            facts = shown?.let { listOfNotNull(it.knownFor?.let(Strings::seerrDepartment), Strings.bornOn(it.birthday), it.birthplace, Strings.diedOn(it.deathday)) }.orEmpty(),
+            facts = details?.let { listOfNotNull(it.knownFor?.let(Strings::seerrDepartment), Strings.bornOn(it.birthday), it.birthplace, Strings.diedOn(it.deathday)) }.orEmpty(),
             movies = movies.copy(title = Strings.collectionMovies),
             shows = shows.copy(title = Strings.collectionShows),
             creditsMessage = failed.credits?.let(SeerrMessages::forError),
-            noCreditsText = shown?.takeIf { creditsCame && movies.titles.isEmpty() && shows.titles.isEmpty() }?.let { Strings.seerrPersonNoCredits(it.name) },
+            noCreditsText = details?.takeIf { creditsCame && movies.titles.isEmpty() && shows.titles.isEmpty() }?.let { Strings.seerrPersonNoCredits(it.name) },
         )
     }
 }

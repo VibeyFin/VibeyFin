@@ -12,6 +12,11 @@ struct CastPerson {
         self.init(id: member.id, name: member.name, role: member.role, imageUrl: member.imageUrl)
     }
 
+    /// Someone from TMDB, whose id opens their Seerr page.
+    init(_ member: SeerrCastMember) {
+        self.init(id: String(member.id), name: member.name, role: member.character, imageUrl: member.photoUrl)
+    }
+
     init(id: String, name: String, role: String?, imageUrl: String?) {
         self.id = id
         self.name = name
@@ -26,8 +31,9 @@ struct CastSectionView: View {
     let tile: CGFloat
     /// The page's side margin, so the row can run to the screen's edges and start in line with the title.
     let margin: CGFloat
-    /// Nil when the people have no page to open, such as Seerr's.
+    /// Nil when the people have no page to open.
     var onOpenPerson: ((String) -> Void)?
+    var title: String = Strings.shared.cast
 
     /// One tile per person: an actor with several parts is listed once, as on Android.
     private var people: [CastPerson] {
@@ -37,7 +43,7 @@ struct CastSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s3) {
-            Text(Strings.shared.cast.titleCased())
+            Text(title.titleCased())
                 .sectionTitle()
                 .accessibilityAddTraits(.isHeader)
             HorizontalRow(lifts: false) {
