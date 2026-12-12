@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -407,6 +408,16 @@ private fun Scrubber(
     val shown =
         (dragged ?: positionMs.toFloat()).coerceIn(0f, if (known) durationMs.toFloat() else 1f)
     val shownMs = shown.toLong()
+    val sliderState = remember(known, durationMs) {
+        SliderState(
+            value = if (known) shown else 0f,
+            trackRange = 0f..(if (known) durationMs.toFloat() else 1f),
+        )
+    }
+
+    LaunchedEffect(sliderState, shown, dragged == null) {
+        if (dragged == null) sliderState.value = shown
+    }
 
     var thumbnail by remember(trickplay) { mutableStateOf<ImageBitmap?>(null) }
     var thumbnailTile by remember(trickplay) { mutableStateOf<Int?>(null) }
@@ -431,7 +442,7 @@ private fun Scrubber(
     ) {
         BoxWithConstraints {
             Slider(
-                value = if (known) shown else 0f,
+                state = sliderState,
                 onValueChange = {
                     if (dragged == null) onScrubbing(true)
                     dragged = it
@@ -441,11 +452,10 @@ private fun Scrubber(
                     dragged = null
                     onScrubbing(false)
                 },
-                valueRange = 0f..(if (known) durationMs.toFloat() else 1f),
                 enabled = known,
                 track = { state ->
                     BufferedTrack(
-                        played = fraction(state.value, state.valueRange),
+                        played = fraction(state.value, state.trackRange),
                         buffered = if (known) maxOf(bufferedMs, shownMs).toFloat() / durationMs else 0f,
                         enabled = known,
                     )
