@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.vibeyfin.data.api.ApiError
 import app.vibeyfin.data.api.ApiResult
 import app.vibeyfin.domain.ConnectionManager
+import app.vibeyfin.domain.LibraryPersonLookup
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.OfflineLibrary
 import app.vibeyfin.domain.OfflineMode
@@ -100,21 +101,23 @@ data class SearchUiState(
 
     /**
      * The "Not in your library" group as the filter lists it, always after the library's groups; null when it doesn't show. Movies and
-     * Shows narrow it to that kind of title, without studios, and Studios to the studios alone; Episodes, People and Collections hide it. A group with nothing in it doesn't show.
+     * Shows narrow it to that kind of title, Studios to the studios alone and People to the people alone; Episodes and Collections hide
+     * it. A group with nothing in it doesn't show.
      */
     val seerrGroup: SeerrSearch?
         get() {
             val found = seerr ?: return null
             if (showsPrompt) return null
-            if (filter == SearchFilter.Episodes || filter == SearchFilter.People || filter == SearchFilter.Collections) return null
+            if (filter == SearchFilter.Episodes || filter == SearchFilter.Collections) return null
             if (found !is SeerrSearch.Found) return found
             val shown = when (filter) {
                 SearchFilter.Movies -> SeerrSearch.Found(found.titles.filter { it.type == SeerrMediaType.Movie })
                 SearchFilter.Shows -> SeerrSearch.Found(found.titles.filter { it.type == SeerrMediaType.Show })
                 SearchFilter.Studios -> SeerrSearch.Found(titles = emptyList(), studios = found.studios)
+                SearchFilter.People -> SeerrSearch.Found(titles = emptyList(), people = found.people)
                 else -> found
             }
-            return shown.takeIf { it.titles.isNotEmpty() || it.studios.isNotEmpty() }
+            return shown.takeUnless { it.isEmpty }
         }
 
     /** The library found nothing, but Seerr's group shows: a line says so above it (issue #14). */
@@ -158,6 +161,7 @@ class SearchViewModel(
     private val seerr: SeerrConnection,
     private val seerrRepository: SeerrRepository,
     private val profileSettings: ProfileSettings,
+    private val libraryPeople: LibraryPersonLookup,
 ) : ViewModel() {
     private val content = MutableStateFlow(SearchUiState())
     private val failures = MutableStateFlow(SearchFailures())
@@ -313,16 +317,20 @@ class SearchViewModel(
         }
         content.update { it.copy(seerr = SeerrSearch.Searching) }
         failures.update { it.copy(seerr = null) }
-        val (result, studios) = coroutineScope {
+        val (result, studios, owned) = coroutineScope {
             val titles = async { seerrRepository.search(term) }
             val studios = async { seerrRepository.searchStudios(term) }
-            titles.await() to studios.await()
+            val owned = async { libraryPeople.tmdbIdsMatching(term) }
+            Triple(titles.await(), studios.await(), owned.await())
         }
         when (result) {
             is ApiResult.Success -> {
                 // A title Seerr knows is in the library is already among the library's groups; studios that didn't come leave the titles be.
                 val titles = result.value.titles.filter { it.notInLibrary() }.distinctBy { it.type to it.tmdbId }
-                val found = SeerrSearch.Found(titles, (studios as? ApiResult.Success)?.value.orEmpty())
+                // The library's own people are among its groups; when it can't say which they are, Seerr's all show
+                val libraryTmdbIds = (owned as? ApiResult.Success)?.value.orEmpty()
+                val people = result.value.people.distinctBy { it.id }.filterNot { it.id in libraryTmdbIds }
+                val found = SeerrSearch.Found(titles, (studios as? ApiResult.Success)?.value.orEmpty(), people)
                 content.update { it.copy(seerr = found) }
             }
 

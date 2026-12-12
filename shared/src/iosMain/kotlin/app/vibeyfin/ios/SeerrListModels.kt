@@ -14,6 +14,8 @@ import app.vibeyfin.ui.seerr.SeerrHomeViewModel
 import app.vibeyfin.ui.seerr.SeerrListKind
 import app.vibeyfin.ui.seerr.SeerrListUiState
 import app.vibeyfin.ui.seerr.SeerrListViewModel
+import app.vibeyfin.ui.seerr.SeerrPersonUiState
+import app.vibeyfin.ui.seerr.SeerrPersonViewModel
 import org.koin.core.parameter.parametersOf
 
 /** Seerr's rows on Home (My requests and the discover rows), as SwiftUI needs them. */
@@ -93,6 +95,19 @@ class SeerrCompanyModel(kind: SeerrCompanyKind, companyId: Int) {
     fun onRetry(): Unit = host.viewModel.onRetry()
 
     fun onLoadMore(): Unit = host.viewModel.onLoadMore()
+
+    fun close(): Unit = host.close()
+}
+
+/** A person's Seerr page. */
+class SeerrPersonModel(personId: Int) {
+    private val host = ViewModelHost(SeerrPersonViewModel::class) { it.get<SeerrPersonViewModel> { parametersOf(personId) } }
+
+    fun observe(onChange: (SeerrPersonUiState) -> Unit): Unit = host.observe(host.viewModel.uiState, onChange)
+
+    fun onRetry(): Unit = host.viewModel.onRetry()
+
+    fun onLibraryPersonOpened(): Unit = host.viewModel.onLibraryPersonOpened()
 
     fun close(): Unit = host.close()
 }

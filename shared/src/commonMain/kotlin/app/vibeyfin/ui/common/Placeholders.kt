@@ -14,6 +14,7 @@ import app.vibeyfin.domain.model.SearchResult
 import app.vibeyfin.domain.model.SeerrCastMember
 import app.vibeyfin.domain.model.SeerrEpisode
 import app.vibeyfin.domain.model.SeerrMediaType
+import app.vibeyfin.domain.model.SeerrPersonDetails
 import app.vibeyfin.domain.model.SeerrSeason
 import app.vibeyfin.domain.model.SeerrTitle
 import app.vibeyfin.domain.model.SeerrTitleDetails
@@ -115,6 +116,17 @@ object Placeholders {
         birthplace = LONG_LINE,
         imageUrl = null,
         imageBlurHash = null,
+    )
+
+    val seerrPerson: SeerrPersonDetails = SeerrPersonDetails(
+        id = 0,
+        name = person.name,
+        photoUrl = null,
+        biography = LONG_OVERVIEW,
+        knownFor = null,
+        birthday = null,
+        deathday = null,
+        birthplace = LONG_LINE,
     )
 
     val profile: Profile = Profile(userId = "placeholder-profile", name = "$LONG_NAME Profile", hasSession = true, needsPassword = false)

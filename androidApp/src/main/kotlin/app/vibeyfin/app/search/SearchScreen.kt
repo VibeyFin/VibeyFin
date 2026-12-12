@@ -84,6 +84,7 @@ import app.vibeyfin.app.navigation.LocalBottomBarPadding
 import app.vibeyfin.app.navigation.LocalSeerrLongPress
 import app.vibeyfin.app.navigation.LocalTileLongPress
 import app.vibeyfin.app.seerr.CompaniesRow
+import app.vibeyfin.app.seerr.SeerrPeopleRow
 import app.vibeyfin.app.seerr.SeerrPosterTile
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.app.theme.pageInsetsPadding
@@ -111,6 +112,7 @@ fun SearchRoute(
     onExit: (HomeExit) -> Unit,
     onOpenSeerr: (SeerrTitle) -> Unit = {},
     onOpenCompany: (SeerrCompany) -> Unit = {},
+    onOpenSeerrPerson: (Int) -> Unit = {},
     viewModel: SearchViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -142,6 +144,10 @@ fun SearchRoute(
             viewModel.onResultOpened()
             onOpenCompany(company)
         },
+        onOpenSeerrPerson = { personId ->
+            viewModel.onResultOpened()
+            onOpenSeerrPerson(personId)
+        },
     )
 }
 
@@ -157,6 +163,7 @@ fun SearchScreen(
     onSeerrRetry: () -> Unit = {},
     onOpenSeerr: (SeerrTitle) -> Unit = {},
     onOpenCompany: (SeerrCompany) -> Unit = {},
+    onOpenSeerrPerson: (Int) -> Unit = {},
     onHistoryPicked: (String) -> Unit,
     onHistoryRemoved: (String) -> Unit,
     onHistoryCleared: () -> Unit,
@@ -233,7 +240,7 @@ fun SearchScreen(
                     // The first answer for this text is on its way
                     state.searched.isEmpty() -> ResultPlaceholders(margin)
 
-                    else -> Results(state, margin, onOpenResult, onSeerrRetry, onOpenSeerr, onOpenCompany)
+                    else -> Results(state, margin, onOpenResult, onSeerrRetry, SeerrOpeners(onOpenSeerr, onOpenCompany, onOpenSeerrPerson))
                 }
             }
         }
@@ -292,8 +299,7 @@ private fun Results(
     margin: Dp,
     onOpen: (SearchResult) -> Unit,
     onSeerrRetry: () -> Unit,
-    onOpenSeerr: (SeerrTitle) -> Unit,
-    onOpenCompany: (SeerrCompany) -> Unit,
+    seerrOpeners: SeerrOpeners,
 ) {
     val seerrLongPress = LocalSeerrLongPress.current
 
@@ -328,14 +334,20 @@ private fun Results(
             }
         }
 
-        state.seerrGroup?.let { seerr -> seerrGroup(seerr, titled = !state.filter.needsSeerr, onSeerrRetry, onOpenSeerr, seerrLongPress) }
+        state.seerrGroup?.let { seerr -> seerrGroup(seerr, titled = !state.filter.needsSeerr, onSeerrRetry, seerrOpeners.title, seerrLongPress) }
         (state.seerrGroup as? SeerrSearch.Found)?.studios?.takeIf { it.isNotEmpty() }?.let { studios ->
-            fullWidth("seerr-studios") { CompaniesRow(Strings.seerrNetworksAndStudios, studios, margin, onOpenCompany) }
+            fullWidth("seerr-studios") { CompaniesRow(Strings.seerrNetworksAndStudios, studios, margin, seerrOpeners.company) }
+        }
+        (state.seerrGroup as? SeerrSearch.Found)?.people?.takeIf { it.isNotEmpty() }?.let { people ->
+            fullWidth("seerr-people") { SeerrPeopleRow(Strings.searchPeople, people, margin, seerrOpeners.person) }
         }
 
         item(key = "bottom", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(VibeyFinTokens.Space.s5)) }
     }
 }
+
+// What a tap on something Seerr found opens: a title's page, a studio's or a person's
+private class SeerrOpeners(val title: (SeerrTitle) -> Unit, val company: (SeerrCompany) -> Unit, val person: (Int) -> Unit)
 
 // Seerr's titles that aren't in the library, always last: the heading (left out when the filter shows nothing else), then the
 // tiles, three grey tiles while Seerr answers, or why it didn't

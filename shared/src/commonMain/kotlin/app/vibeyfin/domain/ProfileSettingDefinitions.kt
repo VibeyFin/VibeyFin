@@ -357,6 +357,12 @@ object ProfileSettingDefinitions {
         write = { dao, a, v -> dao.setSeerrInSearch(a.serverId, a.userId, v) },
     )
 
+    val SeerrOnPersonPages = ProfileSetting(
+        default = true,
+        read = { dao, a -> dao.observeSeerrOnPersonPages(a.serverId, a.userId) },
+        write = { dao, a, v -> dao.setSeerrOnPersonPages(a.serverId, a.userId, v) },
+    )
+
     val ItemSections = ProfileSetting(
         default = "",
         read = { dao, a -> dao.observeItemSections(a.serverId, a.userId) },
@@ -400,7 +406,7 @@ object ProfileSettingDefinitions {
 
     val featuredPage: List<ProfileSetting<*>> by lazy { listOf(HomeHeroItems, HeroSource, HeroHeight, HeroAdvanceSeconds) }
 
-    val librarySearchPage: List<ProfileSetting<*>> by lazy { listOf(LibraryView, LibraryGrid, SearchStartFilter, KeepSearchHistory, SeerrInSearch) }
+    val librarySearchPage: List<ProfileSetting<*>> by lazy { listOf(LibraryView, LibraryGrid, SearchStartFilter, KeepSearchHistory, SeerrInSearch, SeerrOnPersonPages) }
 
     val downloadsPage: List<ProfileSetting<*>> by lazy { listOf(DownloadOverMobile, AutoCleanWatched, StorageLimitMb) }
 

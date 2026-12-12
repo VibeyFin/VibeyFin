@@ -19,6 +19,8 @@ enum TabRoute: Hashable {
     case seerrCollection(collectionId: Int32, name: String, imageHint: String?)
     /// A studio's or network's Seerr page.
     case seerrCompany(kind: SeerrCompanyKind, companyId: Int32)
+    /// A person's Seerr page, by TMDB id.
+    case seerrPerson(personId: Int32)
     /// A Seerr discover list's See all.
     case seerrList(kind: SeerrListKind)
     /// The profile's Seerr requests.
@@ -303,6 +305,7 @@ struct TabShell: View {
             SearchView(
                 onOpenSeerr: { openSeerr($0, in: $searchPath) },
                 onOpenCompany: { openSeerrCompany($0, in: $searchPath) },
+                onOpenSeerrPerson: { searchPath.append(.seerrPerson(personId: $0)) },
                 onOpenResult: { result in
                     // Offline there is no page to open: what was found is on the device, so it plays (a show opens its downloads).
                     if offline {
@@ -473,12 +476,23 @@ struct TabShell: View {
                 },
                 onOpenSeerr: { openSeerr($0, in: path) },
                 onOpenCollection: { path.wrappedValue.append(.seerrCollection(collectionId: $0.id, name: $0.name, imageHint: $0.backdropUrl ?? $0.posterUrl)) },
-                onOpenCompany: { openSeerrCompany($0, in: path) }
+                onOpenCompany: { openSeerrCompany($0, in: path) },
+                onOpenPerson: { path.wrappedValue.append(.seerrPerson(personId: $0)) }
             )
         case .seerrCollection(let collectionId, let name, let imageHint):
             SeerrCollectionView(collectionId: collectionId, name: name, imageHint: imageHint, onOpen: { openSeerr($0, in: path) })
         case .seerrCompany(let kind, let companyId):
             SeerrCompanyView(kind: kind, companyId: companyId, onOpen: { openSeerr($0, in: path) })
+        case .seerrPerson(let personId):
+            SeerrPersonView(
+                personId: personId,
+                onOpen: { openSeerr($0, in: path) },
+                // The library has them: its own page takes this one's place.
+                onOpenLibraryPerson: { libraryPersonId in
+                    if !path.wrappedValue.isEmpty { path.wrappedValue.removeLast() }
+                    path.wrappedValue.append(.person(personId: libraryPersonId))
+                }
+            )
         case .seerrList(let kind):
             SeerrListView(kind: kind, onOpen: { openSeerr($0, in: path) })
         case .myRequests:
@@ -516,13 +530,13 @@ struct TabShell: View {
             ItemView(itemId: itemId, onOpen: { open($0, in: path) }, onOpenSeries: { path.wrappedValue.append(.item(itemId: $0)) }, onOpenPerson: { path.wrappedValue.append(.person(personId: $0)) }, onExit: onExit, onOpenSeerr: { openSeerr($0, in: path) })
                 .zoomDestination(itemId)
         case .person(let personId):
-            PersonView(personId: personId, onOpen: { open($0, in: path) }, onExit: onExit)
+            PersonView(personId: personId, onOpen: { open($0, in: path) }, onOpenSeerr: { openSeerr($0, in: path) }, onExit: onExit)
         case .filtered(_, _, _, let gridScale):
             if let filter = route.filter() {
                 FilteredListView(filter: filter, onOpen: { open($0, in: path) }, onExit: onExit)
                     .environment(\.gridScale, CGFloat(gridScale))
             }
-        case .seerrTitle, .seerrCollection, .seerrCompany, .seerrList, .myRequests:
+        case .seerrTitle, .seerrCollection, .seerrCompany, .seerrPerson, .seerrList, .myRequests:
             seerrDestination(route, in: path)
         }
     }

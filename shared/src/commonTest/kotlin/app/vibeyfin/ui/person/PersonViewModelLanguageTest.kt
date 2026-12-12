@@ -41,7 +41,7 @@ class PersonViewModelLanguageTest {
     fun theRowTitlesAreWordedAgainWhenTheLanguageChanges() = runTest {
         app.signedIn().on("GET", "/Items", Reply.json(itemsJson(itemJson("p1", "Alexander Burger", type = "Person"))))
         TestLanguages.installGerman("collection_movies" to "Filme")
-        val viewModel = viewModels.track(PersonViewModel("p1", app.library, app.connection))
+        val viewModel = viewModels.track(PersonViewModel("p1", app.library, app.connection, app.seerr, app.seerrRepository, app.profileSettings))
 
         assertEquals("Movies", viewModel.uiState.first { !it.loading }.movies.title)
 

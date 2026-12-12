@@ -40,7 +40,7 @@ class PersonViewModelTest {
         app.close()
     }
 
-    private fun viewModel(id: String = "p1") = viewModels.track(PersonViewModel(id, app.library, app.connection))
+    private fun viewModel(id: String = "p1") = viewModels.track(PersonViewModel(id, app.library, app.connection, app.seerr, app.seerrRepository, app.profileSettings))
 
     private fun person(overview: String? = "Born in Rotterdam.") = itemJson(
         "p1",

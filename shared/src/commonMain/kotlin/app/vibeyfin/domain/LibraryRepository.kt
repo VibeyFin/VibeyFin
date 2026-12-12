@@ -301,6 +301,7 @@ private fun BaseItemDto.toPerson(baseUrl: String): Person {
         birthplace = productionLocations.firstOrNull()?.takeIf { it.isNotBlank() },
         imageUrl = tag?.let { itemImageUrl(baseUrl, id, "Primary", it, POSTER_WIDTH) },
         imageBlurHash = tag?.let { blurHash("Primary", it) },
+        tmdbId = tmdbId(),
     )
 }
 
@@ -350,9 +351,11 @@ internal fun BaseItemDto.toMediaItem(baseUrl: String): MediaItem {
         isFavorite = userData?.isFavorite == true,
         localTrailerCount = localTrailerCount ?: 0,
         remoteTrailerUrl = remoteTrailers.firstNotNullOfOrNull { trailer -> trailer.url?.takeIf { it.startsWith("https://") || it.startsWith("http://") } },
-        tmdbId = providerIds.entries.firstOrNull { it.key.equals("Tmdb", ignoreCase = true) }?.value?.toIntOrNull(),
+        tmdbId = tmdbId(),
     )
 }
+
+internal fun BaseItemDto.tmdbId(): Int? = providerIds.entries.firstOrNull { it.key.equals("Tmdb", ignoreCase = true) }?.value?.toIntOrNull()
 
 private fun BaseItemDto.itemKind(): ItemKind = when (type) {
     "CollectionFolder", "UserView" -> ItemKind.Library

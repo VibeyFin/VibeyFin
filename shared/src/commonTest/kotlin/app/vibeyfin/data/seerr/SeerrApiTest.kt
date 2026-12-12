@@ -140,4 +140,36 @@ class SeerrApiTest {
         assertEquals("HBO", channel.network?.name)
         assertEquals(listOf("Thrones"), channel.results.map { it.name })
     }
+
+    @Test
+    fun aPersonComesWithTheirDetailsAndTheirCreditsAsCastAndCrew() = runTest {
+        seerr.on(
+            "GET",
+            "/api/v1/person/31",
+            Reply.json(
+                """{"id":31,"name":"Tom Hanks","birthday":"1956-07-09","deathday":null,"knownForDepartment":"Acting","alsoKnownAs":[],"gender":2,
+            "biography":"An actor.","popularity":40.1,"placeOfBirth":"Concord, California, USA","profilePath":"/t.jpg","adult":false,"imdbId":"nm0000158"}""",
+            ),
+        )
+        seerr.on(
+            "GET",
+            "/api/v1/person/31/combined_credits",
+            Reply.json(
+                """{"id":31,
+            "cast":[{"id":13,"mediaType":"movie","title":"Forrest Gump","releaseDate":"1994-06-23","posterPath":"/f.jpg","voteCount":28000,"character":"Forrest","creditId":"a","adult":false,"mediaInfo":{"status":5,"jellyfinMediaId":"jf-13"}}],
+            "crew":[{"id":4613,"mediaType":"tv","name":"Band of Brothers","firstAirDate":"2001-09-09","voteCount":3500,"department":"Production","job":"Executive Producer","creditId":"b","adult":false}]}""",
+            ),
+        )
+        val api = network.seerrFactory.create("http://seerr:5055")
+
+        val person = assertIs<ApiResult.Success<SeerrPersonDto>>(api.person(31)).value
+        val credits = assertIs<ApiResult.Success<SeerrCombinedCreditsDto>>(api.personCredits(31)).value
+
+        assertEquals(SeerrPersonDto(31, "Tom Hanks", "1956-07-09", null, "Acting", "An actor.", "Concord, California, USA", "/t.jpg"), person)
+        assertEquals(listOf(13), credits.cast.map { it.id })
+        assertEquals(28000, credits.cast.single().voteCount)
+        assertEquals(5, credits.cast.single().mediaInfo?.status)
+        assertEquals(listOf("Band of Brothers"), credits.crew.map { it.name })
+        assertEquals("tv", credits.crew.single().mediaType)
+    }
 }

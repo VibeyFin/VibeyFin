@@ -26,6 +26,10 @@ final class PersonObservable: ObservableObject {
         model.onRetry()
     }
 
+    func retrySeerr() {
+        model.onSeerrRetry()
+    }
+
     deinit {
         model.close()
     }
