@@ -55,10 +55,16 @@ class DownloadRunnerTest {
         server.on("GET", "/Items/m1/Download", download)
         server.on("GET", "/Items/m1/Images/Primary", Reply.file("poster-bytes"))
         server.on("GET", "/Items/pe1/Images/Primary", Reply.file("ada-bytes"))
-        server.on("GET", "/Videos/m1/ms-m1/Subtitles/2/0/Stream.srt", Reply.file("""1
+        server.on(
+            "GET",
+            "/Videos/m1/ms-m1/Subtitles/2/0/Stream.srt",
+            Reply.file(
+                """1
 00:00:01,000 --> 00:00:02,000
 Hi
-"""))
+""",
+            ),
+        )
         return server
     }
 
