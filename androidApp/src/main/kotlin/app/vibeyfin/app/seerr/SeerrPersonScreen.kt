@@ -70,7 +70,7 @@ fun SeerrPersonRoute(
 
 @Composable
 private fun SeerrPersonColumn(state: SeerrPersonUiState, onOpen: (SeerrTitle) -> Unit, onRetry: () -> Unit) {
-    val margin = screenMargin()
+    val margin: Dp = screenMargin()
 
     ProfilePageColumn {
         when {
@@ -92,7 +92,7 @@ private fun SeerrPersonColumn(state: SeerrPersonUiState, onOpen: (SeerrTitle) ->
 
 @Composable
 private fun SeerrPersonGrid(state: SeerrPersonUiState, onOpen: (SeerrTitle) -> Unit, onRetry: () -> Unit) {
-    val margin = screenMargin()
+    val margin: Dp = screenMargin()
     val tileMinWidth: Dp = posterMinWidth(isRoot = false, wide = true)
     val skeletonTiles: Int = placeholderGridCount(tileMinWidth, MediaAspect.POSTER, margin)
 

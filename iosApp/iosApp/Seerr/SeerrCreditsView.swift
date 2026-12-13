@@ -12,7 +12,7 @@ struct SeerrCreditsView: View {
     var body: some View {
         if !credits.empty {
             VStack(alignment: .leading, spacing: Space.s5) {
-                ForEach(credits.rows.filter(\.isVisible), id: \.title) { kind($0) }
+                ForEach(credits.rows.filter(\.isVisible), id: \.title) { section($0) }
                 if let message = credits.message {
                     LoadErrorView(message: message, onRetry: onRetry).screenMargin()
                 }
@@ -21,7 +21,7 @@ struct SeerrCreditsView: View {
     }
 
     @ViewBuilder
-    private func kind(_ row: SeerrRow) -> some View {
+    private func section(_ row: SeerrRow) -> some View {
         if wide {
             VStack(alignment: .leading, spacing: Space.s3) {
                 Text(row.title.titleCased()).sectionTitle().lineLimit(1).accessibilityAddTraits(.isHeader)

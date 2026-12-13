@@ -49,8 +49,8 @@ class SeerrPersonViewModel(
     private val repository: SeerrRepository,
     private val library: LibraryPersonLookup,
 ) : ViewModel() {
-    private val content = MutableStateFlow(SeerrPersonContent())
-    private val credits = SeerrCreditsLoader(repository, viewModelScope)
+    private val content: MutableStateFlow<SeerrPersonContent> = MutableStateFlow(SeerrPersonContent())
+    private val credits: SeerrCreditsLoader = SeerrCreditsLoader(repository, viewModelScope)
 
     val uiState: StateFlow<SeerrPersonUiState> = combine(content, credits.state, Texts.language) { shown, listed, _ -> shown.localized(listed ?: SeerrCreditsUi()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, SeerrPersonUiState())
@@ -74,7 +74,7 @@ class SeerrPersonViewModel(
         viewModelScope.launch {
             when (val result = repository.person(personId)) {
                 is ApiResult.Success -> {
-                    val libraryPersonId = findInLibrary(result.value)
+                    val libraryPersonId: String? = findInLibrary(result.value)
                     content.value = SeerrPersonContent(loading = libraryPersonId != null, person = result.value, openLibraryPerson = libraryPersonId)
                 }
 
@@ -83,16 +83,17 @@ class SeerrPersonViewModel(
         }
     }
 
-    // When the library can't say, the person stays on this page
     private suspend fun findInLibrary(person: SeerrPersonDetails): String? = (library.personByTmdbId(person.name, person.id) as? ApiResult.Success)?.value
 
     private fun SeerrPersonContent.localized(listed: SeerrCreditsUi): SeerrPersonUiState = SeerrPersonUiState(
         loading = loading,
         message = failure?.let(SeerrMessages::forError),
         person = person,
-        facts = person?.let { listOfNotNull(it.knownFor?.let(Strings::seerrDepartment), Strings.bornOn(it.birthday), it.birthplace, Strings.diedOn(it.deathday)) }.orEmpty(),
+        facts = person?.facts().orEmpty(),
         credits = listed,
         noCreditsText = person?.takeIf { listed.empty }?.let { Strings.seerrPersonNoCredits(it.name) },
         openLibraryPerson = openLibraryPerson,
     )
 }
+
+private fun SeerrPersonDetails.facts(): List<String> = listOfNotNull(knownFor?.let(Strings::seerrDepartment), Strings.bornOn(birthday), birthplace, Strings.diedOn(deathday))

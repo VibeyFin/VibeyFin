@@ -51,7 +51,7 @@ enum class SeerrListKind {
 
 /** One Seerr row on Home. It loads on its own and is hidden when it is empty or Seerr fails: Seerr is optional. */
 data class SeerrRow(
-    /** What See all opens; null for My requests, whose See all is the My requests page. */
+    /** What See all opens; null where the row has no See all, such as My requests (its own page) or a person's credits. */
     val kind: SeerrListKind?,
     val title: String,
     val titles: List<SeerrTitle> = emptyList(),

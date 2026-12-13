@@ -346,7 +346,6 @@ private fun Results(
     }
 }
 
-// What a tap on something Seerr found opens: a title's page, a studio's or a person's
 private class SeerrOpeners(val title: (SeerrTitle) -> Unit, val company: (SeerrCompany) -> Unit, val person: (Int) -> Unit)
 
 // Seerr's titles that aren't in the library, always last: the heading (left out when the filter shows nothing else), then the

@@ -327,7 +327,6 @@ class SearchViewModel(
             is ApiResult.Success -> {
                 // A title Seerr knows is in the library is already among the library's groups; studios that didn't come leave the titles be.
                 val titles = result.value.titles.filter { it.notInLibrary() }.distinctBy { it.type to it.tmdbId }
-                // The library's own people are among its groups; when it can't say which they are, Seerr's all show
                 val libraryTmdbIds = (owned as? ApiResult.Success)?.value.orEmpty()
                 val people = result.value.people.distinctBy { it.id }.filterNot { it.id in libraryTmdbIds }
                 val found = SeerrSearch.Found(titles, (studios as? ApiResult.Success)?.value.orEmpty(), people)

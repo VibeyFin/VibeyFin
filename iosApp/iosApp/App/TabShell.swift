@@ -487,7 +487,6 @@ struct TabShell: View {
             SeerrPersonView(
                 personId: personId,
                 onOpen: { openSeerr($0, in: path) },
-                // The library has them: its own page takes this one's place.
                 onOpenLibraryPerson: { libraryPersonId in
                     if !path.wrappedValue.isEmpty { path.wrappedValue.removeLast() }
                     path.wrappedValue.append(.person(personId: libraryPersonId))

@@ -130,9 +130,9 @@ fun PersonScreen(state: PersonUiState, onBack: () -> Unit, actions: PersonAction
 
 @Composable
 private fun PersonColumn(state: PersonUiState, actions: PersonActions) {
-    val margin = screenMargin()
-    val onOpen = actions.onOpen
-    val onRetry = actions.onRetry
+    val margin: Dp = screenMargin()
+    val onOpen: (MediaItem) -> Unit = actions.onOpen
+    val onRetry: () -> Unit = actions.onRetry
 
     ProfilePageColumn {
         when {
@@ -175,9 +175,9 @@ fun ProfilePageColumn(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun PersonGrid(state: PersonUiState, actions: PersonActions) {
-    val margin = screenMargin()
-    val onOpen = actions.onOpen
-    val onRetry = actions.onRetry
+    val margin: Dp = screenMargin()
+    val onOpen: (MediaItem) -> Unit = actions.onOpen
+    val onRetry: () -> Unit = actions.onRetry
     val skeletonTileCount: Int = placeholderGridCount(POSTER_WIDE, MediaAspect.POSTER, margin)
 
     ProfilePageGrid(POSTER_WIDE) {

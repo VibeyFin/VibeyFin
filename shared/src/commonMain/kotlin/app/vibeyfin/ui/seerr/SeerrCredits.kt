@@ -38,19 +38,19 @@ class SeerrCreditsLoader(
     private val together: (() -> String)? = null,
     private val keep: (SeerrTitle) -> Boolean = { true },
 ) {
-    private val content = MutableStateFlow(Content())
+    private val content: MutableStateFlow<Content> = MutableStateFlow(Content())
     private var job: Job? = null
 
-    /** The section, or null while it has nothing to show: not asked for yet, or Seerr signed out. */
+    /** The section, or null while it has nothing to show: not requested for yet, or Seerr signed out. */
     val state: Flow<SeerrCreditsUi?> = combine(content, Texts.language) { shown, _ -> shown.localized() }
 
     fun load(personId: Int) {
         job?.cancel()
-        content.value = Content(asked = true, loading = true)
+        content.value = Content(requested = true, loading = true)
         job = scope.launch {
             content.value = when (val result = repository.personCredits(personId)) {
-                is ApiResult.Success -> Content(asked = true, credits = SeerrPersonCredits(result.value.titles.filter(keep)))
-                is ApiResult.Failure -> Content(asked = true, error = result.error)
+                is ApiResult.Success -> Content(requested = true, credits = SeerrPersonCredits(result.value.titles.filter(keep)))
+                is ApiResult.Failure -> Content(requested = true, error = result.error)
             }
         }
     }
@@ -62,14 +62,14 @@ class SeerrCreditsLoader(
     }
 
     private data class Content(
-        val asked: Boolean = false,
+        val requested: Boolean = false,
         val loading: Boolean = false,
         val credits: SeerrPersonCredits = SeerrPersonCredits(emptyList()),
         val error: ApiError? = null,
     )
 
     private fun Content.localized(): SeerrCreditsUi? {
-        if (!asked || error == ApiError.Unauthorized) return null
+        if (!requested || error == ApiError.Unauthorized) return null
         val rows: List<SeerrRow> = together?.let { title -> listOf(row(title(), credits.titles)) }
             ?: listOf(row(Strings.collectionMovies, credits.movies), row(Strings.collectionShows, credits.shows))
 
