@@ -61,7 +61,7 @@ class StringCatalogTest {
         }
     """.trimIndent()
 
-    private val withGerman: StringCatalog = StringCatalog(FakeStringSource(mapOf("common/en" to englishFile.replace("\"hello\": \"Hello\",", "\"hello\": \"Hello\", \"blank\": \"Blank\", \"only_english\": \"Only English\","), "common/de" to germanFile)), listOf("common"))
+    private val withGerman: StringCatalog = StringCatalog(FakeStringSource(mapOf("common/en" to englishFile.replace(""""hello": "Hello",""", """"hello": "Hello", "blank": "Blank", "only_english": "Only English","""), "common/de" to germanFile)), listOf("common"))
 
     @Test
     fun theSelectedLanguageSuppliesTheText() {

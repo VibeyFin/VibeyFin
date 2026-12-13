@@ -91,7 +91,7 @@ class SeerrCollectionViewModelTest {
         val seerr = connected()
         seerr.onSignedIn("POST", "/api/v1/request") {
             // From now on Seerr knows both as requested.
-            seerr.onSignedIn("GET", "/api/v1/collection/119") { Reply.json(collectionJson.replace("\"title\":\"Return\",", "\"title\":\"Return\",\"mediaInfo\":{\"status\":2},").replace("{\"status\":1,\"requests\":[{\"id\":4,\"status\":3", "{\"status\":2,\"requests\":[{\"id\":4,\"status\":1")) }
+            seerr.onSignedIn("GET", "/api/v1/collection/119") { Reply.json(collectionJson.replace(""""title":"Return",""", """"title":"Return","mediaInfo":{"status":2},""").replace("""{"status":1,"requests":[{"id":4,"status":3""", """{"status":2,"requests":[{"id":4,"status":1""")) }
             Reply.json("""{"id":9,"status":1,"type":"movie"}""", HttpStatusCode.Created)
         }
         val viewModel = viewModel()

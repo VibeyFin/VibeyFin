@@ -49,7 +49,7 @@ class TabLayoutTest {
 
     @Test
     fun `a tab this build doesn't know is left out and the rest stay as saved`() {
-        val tabs = TabLayout.parse("[{\"tab\":\"Radio\"},{\"tab\":\"Search\",\"hidden\":true}]")
+        val tabs = TabLayout.parse("""[{"tab":"Radio"},{"tab":"Search","hidden":true}]""")
 
         assertEquals(TabSetting(AppTab.Search, hidden = true), tabs.first())
         assertEquals(AppTab.entries.size, tabs.size)

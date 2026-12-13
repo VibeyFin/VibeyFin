@@ -32,7 +32,7 @@ class ItemLayoutTest {
 
     @Test
     fun `a section this build doesn't know is left out and the rest stay as saved`() {
-        val sections = ItemLayout.parse("[{\"section\":\"Trivia\"},{\"section\":\"Cast\",\"hidden\":true}]")
+        val sections = ItemLayout.parse("""[{"section":"Trivia"},{"section":"Cast","hidden":true}]""")
 
         assertEquals(ItemSectionSetting(ItemSection.Cast, hidden = true), sections.first())
         assertEquals(ItemSection.entries.size, sections.size)

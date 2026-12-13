@@ -11,7 +11,7 @@ class ClientInfoTest {
     @Test
     fun theHeaderHasTheMediaBrowserShapeWithoutAToken() {
         assertEquals(
-            "MediaBrowser Client=\"VibeyFin\", Device=\"Pixel 8\", DeviceId=\"abc-123\", Version=\"0.1.0\"",
+            """MediaBrowser Client="VibeyFin", Device="Pixel 8", DeviceId="abc-123", Version="0.1.0"""",
             info.authorizationHeader(),
         )
     }
@@ -19,7 +19,7 @@ class ClientInfoTest {
     @Test
     fun theTokenIsAddedOnceSignedIn() {
         assertEquals(
-            "MediaBrowser Client=\"VibeyFin\", Device=\"Pixel 8\", DeviceId=\"abc-123\", Version=\"0.1.0\", Token=\"deadbeef\"",
+            """MediaBrowser Client="VibeyFin", Device="Pixel 8", DeviceId="abc-123", Version="0.1.0", Token="deadbeef"""",
             info.authorizationHeader("deadbeef"),
         )
     }

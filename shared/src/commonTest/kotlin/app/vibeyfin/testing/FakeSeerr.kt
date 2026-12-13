@@ -47,7 +47,7 @@ class FakeSeerr(val server: FakeServer, private val jellyfin: FakeServer) {
         server.on("POST", "/api/v1/auth/jellyfin/quickconnect/authenticate") { approvedBy?.let(::issue) ?: Reply.status(HttpStatusCode.Forbidden) }
         // The fake's only Jellyfin user with a password is Alex (u1).
         server.on("POST", "/api/v1/auth/jellyfin") { request ->
-            if (request.body.contains("\"password\":\"$password\"")) issue("u1") else Reply.status(HttpStatusCode.Forbidden)
+            if (request.body.contains(""""password":"$password"""")) issue("u1") else Reply.status(HttpStatusCode.Forbidden)
         }
         server.on("GET", "/api/v1/auth/me") { request ->
             sessionOf(request)?.let(valid::get)?.let { Reply.json(it) } ?: Reply.status(HttpStatusCode.Unauthorized)
