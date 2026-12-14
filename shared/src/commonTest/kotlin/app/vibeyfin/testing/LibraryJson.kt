@@ -102,9 +102,11 @@ fun itemJson(
         """"PremiereDate":${string(premiereDate)}""",
         """"ProductionLocations":[${productionLocations.joinToString(",") { "\"$it\"" }}]""",
         """"DateCreated":${string(dateCreated)}""",
-        """"MediaStreams":[""" + (videoRange?.let {
-            """{"Index":0,"Type":"Video","VideoRangeType":""" + string(it) + "}"
-        } ?: "") + "]",
+        """"MediaStreams":[""" + (
+            videoRange?.let {
+                """{"Index":0,"Type":"Video","VideoRangeType":""" + string(it) + "}"
+            } ?: ""
+        ) + "]",
         """"SomethingWeDontRead":true""",
     )
     return fields.joinToString(prefix = "{", postfix = "}")
