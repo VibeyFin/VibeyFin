@@ -80,7 +80,9 @@ There are no baselines: fix the finding.
   A tag with a suffix (`v0.2.0-beta.1`) is a pre-release. The version name comes from the tag and the version code
   from the run number.
 - **The site** (`.github/workflows/pages.yml`) publishes `site/` and `docs/images/` to GitHub Pages on every push
-  to `main` that changes them.
+  to `main` that changes them. `scripts/site.sh --serve` builds the same site and serves it on localhost; to
+  publish another branch, run the workflow on it (`gh workflow run pages.yml --ref <branch>`) after adding that
+  branch to the `github-pages` environment's deployment branches.
 
 ## Signing
 

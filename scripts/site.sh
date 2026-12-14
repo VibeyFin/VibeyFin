@@ -1,0 +1,27 @@
+#!/bin/bash
+# Assembles the project site (site/, the logos and docs/images) into one folder, as GitHub Pages serves it.
+# Usage: scripts/site.sh [out dir, default _site]          builds it
+#        scripts/site.sh --serve [port, default 8000]      builds into a temporary folder and serves it on localhost
+set -e
+cd "$(dirname "$0")/.."
+
+build() {
+  local out="$1"
+
+  rm -rf "$out"
+  mkdir -p "$out/logos" "$out/images"
+  cp -R site/. "$out/"
+  cp design/logos/*.svg "$out/logos/"
+  cp -R docs/images/. "$out/images/"
+}
+
+if [ "$1" = "--serve" ]; then
+  port="${2:-8000}"
+  out="$(mktemp -d)/site"
+
+  build "$out"
+  echo "Serving the site at http://localhost:$port (Ctrl-C to stop)"
+  exec python3 -m http.server "$port" --bind 127.0.0.1 --directory "$out"
+fi
+
+build "${1:-_site}"
