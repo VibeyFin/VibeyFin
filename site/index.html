@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VibeyFin: a fast, artwork-first Jellyfin client</title>
+  <meta name="description" content="VibeyFin is a free, open-source Jellyfin client, native on Android, iPhone and iPad, with Seerr requests built in.">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://vibeyfin.app/">
+  <link rel="icon" href="logos/logo-mark-small-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="logos/logo-mark-small-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VibeyFin">
+  <meta property="og:title" content="VibeyFin: a fast, artwork-first Jellyfin client">
+  <meta property="og:description" content="Free and open source. Native on Android, iPhone and iPad, with Seerr requests built in.">
+  <meta property="og:url" content="https://vibeyfin.app/">
+  <meta property="og:image" content="https://vibeyfin.app/images/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="The VibeyFin logo on black: a fast, artwork-first Jellyfin client for Android and iOS">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="styles.css">
+  <script src="release.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="hero">
+    <img class="lockup" src="logos/logo-stacked-dark.svg" alt="VibeyFin" width="208" height="168">
+    <h1>A fast, artwork-first Jellyfin client</h1>
+    <p class="pitch">Native on Android, iPhone and iPad, with Seerr requests built in. Free and open source.</p>
+    <div class="actions">
+      <a class="button" id="download" href="https://github.com/VibeyFin/VibeyFin/releases">Download for Android</a>
+      <a class="ghost" href="https://github.com/VibeyFin/VibeyFin">View on GitHub</a>
+    </div>
+    <p class="note" id="release-note">iPhone and iPad: build from source for now; no App Store or TestFlight build yet.</p>
+    <p class="support">Like it? <a href="https://github.com/sponsors/VibeyFin">Sponsor</a> or <a href="https://buymeacoffee.com/vibeyfin">buy me a coffee</a>.</p>
+  </header>
+
+  <main id="main">
+    <!-- Screenshots: uncomment once scripts/screenshots/capture.sh has written docs/images/screenshots/ (docs/CONTRIBUTING.md).
+    <section class="shots" aria-labelledby="shots-title">
+      <h2 id="shots-title">A look inside</h2>
+      <div class="rail">
+        <img src="images/screenshots/ios-phone/02-home.webp" alt="Home on iPhone: a featured title above Continue watching and rows of posters" loading="lazy">
+        <img src="images/screenshots/android-phone/03-movie.webp" alt="A movie's detail page on Android with Play, the plot and the cast" loading="lazy">
+        <img src="images/screenshots/ios-phone/04-series.webp" alt="A series on iPhone with its seasons and episodes" loading="lazy">
+        <img src="images/screenshots/android-phone/05-library.webp" alt="The Library on Android, filtered by genre" loading="lazy">
+        <img src="images/screenshots/ios-phone/09-player.webp" alt="The player on iPhone with its controls showing" loading="lazy">
+        <img src="images/screenshots/android-phone/12-theme.webp" alt="Theme settings on Android with the VibeyFin theme selected" loading="lazy">
+      </div>
+    </section>
+    -->
+
+    <section class="features" aria-labelledby="features-title">
+      <h2 id="features-title">What it does</h2>
+      <ul>
+        <li><h3>Feels like the big streaming apps</h3><p>"Who's watching?", a featured title on Home, rows of posters, Continue watching and Next up.</p></li>
+        <li><h3>Native on every device</h3><p>SwiftUI on iPhone and iPad, Jetpack Compose with Material 3 on Android, over one shared Kotlin core.</p></li>
+        <li><h3>Plays almost anything</h3><p>Direct play where it can, a transcode where it can't, and an FFmpeg engine on iOS for MKV, AV1, DTS and TrueHD.</p></li>
+        <li><h3>Player extras</h3><p>Skip intro and credits, scrub previews, playback speed, picture-in-picture, and Chromecast on Android.</p></li>
+        <li><h3>Sign in once</h3><p>Profiles keep their session until the server ends it. Passwords are never stored; tokens are encrypted on the device.</p></li>
+        <li><h3>Downloads</h3><p>Save a movie, an episode, a season or a whole show and watch it offline.</p></li>
+        <li><h3>Requests with Seerr</h3><p>Ask for movies and shows that aren't in your library, without leaving the app.</p></li>
+        <li><h3>Yours to tune</h3><p>Themes, quality, subtitles and Home rows, set per profile.</p></li>
+      </ul>
+    </section>
+
+    <section class="needs" aria-labelledby="needs-title">
+      <h2 id="needs-title">What you need</h2>
+      <ul>
+        <li>A Jellyfin server, version 10.10 or newer.</li>
+        <li>Android 8.0 or newer, or iOS and iPadOS 18 or newer.</li>
+        <li>Seerr is optional; request features stay hidden until one is connected.</li>
+      </ul>
+      <p>VibeyFin is in beta. The <a href="https://github.com/VibeyFin/VibeyFin/blob/main/docs/ROADMAP.md">roadmap</a> says what works and what comes next.</p>
+    </section>
+  </main>
+
+  <footer>
+    <nav aria-label="Project links">
+      <a href="https://github.com/VibeyFin/VibeyFin">GitHub</a>
+      <a href="https://github.com/VibeyFin/VibeyFin/releases">Releases</a>
+      <a href="https://github.com/VibeyFin/VibeyFin/blob/main/docs/ROADMAP.md">Roadmap</a>
+      <a href="https://github.com/VibeyFin/VibeyFin/blob/main/docs/CONTRIBUTING.md">Contributing</a>
+      <a href="https://translate.lore-le.ch/engage/vibeyfin/">Translate</a>
+      <a href="https://github.com/sponsors/VibeyFin">Sponsor</a>
+      <a href="https://buymeacoffee.com/vibeyfin">Buy me a coffee</a>
+    </nav>
+    <p>VibeyFin is licensed under the <a href="https://github.com/VibeyFin/VibeyFin/blob/main/LICENSE">MPL-2.0</a>. It is an independent project, not affiliated with or endorsed by Jellyfin or Seerr.</p>
+  </footer>
+</body>
+</html>
