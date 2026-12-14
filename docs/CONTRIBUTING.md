@@ -13,7 +13,7 @@ ideas go in [GitHub Issues](https://github.com/VibeyFin/VibeyFin/issues/new/choo
 | `iosApp/`     | The iOS app: SwiftUI screens, reading shared state through the Kotlin facades in `shared/src/iosMain`.                                                                   |
 | `docs/`       | The [roadmap](ROADMAP.md), the [design system](design/brand.md), the [test server](test-server.md) and these guides.                                                      |
 | `design/`     | Design tokens, logos and the promo artwork (`design/promo/`).                                                                                                            |
-| `site/`       | The project site, [vibeyfin.app](https://vibeyfin.app), published by GitHub Pages.                                                                                       |
+| `site/`       | The project site, [vibeyfin.github.io/VibeyFin](https://vibeyfin.github.io/VibeyFin/), published by GitHub Pages.                                                                                       |
 | `scripts/`    | Design drift and language checks, screenshot capture and a disposable local Jellyfin for testing (`scripts/test-server/`).                                              |
 
 Targets are `androidTarget`, `iosArm64` and `iosSimulatorArm64`. The Android application ID and iOS bundle ID are

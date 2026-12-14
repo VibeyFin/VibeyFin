@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://vibeyfin.app"><img src="docs/images/banner.png" alt="VibeyFin: a fast, artwork-first Jellyfin client for Android and iOS" width="100%"></a>
+  <a href="https://vibeyfin.github.io/VibeyFin/"><img src="docs/images/banner.png" alt="VibeyFin: a fast, artwork-first Jellyfin client for Android and iOS" width="100%"></a>
 </p>
 
 <p align="center">
@@ -176,4 +176,4 @@ Every third-party component and its licence is listed in [`THIRD_PARTY_NOTICES.m
 
 VibeyFin is an independent project. It is not affiliated with or endorsed by Jellyfin or Seerr.
 
-More at [vibeyfin.app](https://vibeyfin.app).
+More at [vibeyfin.github.io/VibeyFin](https://vibeyfin.github.io/VibeyFin/).
