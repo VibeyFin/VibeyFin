@@ -113,6 +113,9 @@ internal fun SeerrResultDto.toTitle(): SeerrTitle? {
     )
 }
 
+/** A person in a search; null for a title, or a person without a name. */
+internal fun SeerrResultDto.toPerson(): SeerrCastMember? = name?.takeIf { mediaType == "person" && it.isNotBlank() }?.let { SeerrCastMember(id, it, null, tmdbImage(profilePath, PROFILE_SIZE)) }
+
 internal fun SeerrUserDto.toUser(): SeerrUser = SeerrUser(
     id = id,
     name = displayName ?: jellyfinUsername ?: "",

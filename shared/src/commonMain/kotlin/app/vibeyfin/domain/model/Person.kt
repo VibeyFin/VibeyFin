@@ -12,4 +12,6 @@ data class Person(
     val imageUrl: String?,
     /** The BlurHash of [imageUrl]'s picture. */
     val imageBlurHash: String?,
+    /** Their id on TMDB, which names them on Seerr; null when the server never matched them. */
+    val tmdbId: Int? = null,
 )

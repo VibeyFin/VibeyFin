@@ -118,6 +118,10 @@ data class SeerrCollectionPage(val collectionId: Int, val name: String, val imag
 @Serializable
 data class SeerrCompanyPage(val companyId: Int, val kind: String)
 
+/** A person's Seerr page, by TMDB id. */
+@Serializable
+data class SeerrPersonPage(val personId: Int)
+
 /** A Seerr discover list's See all page; [kind] is a `SeerrListKind` name. */
 @Serializable
 data class SeerrList(val kind: String)

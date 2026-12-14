@@ -382,6 +382,7 @@ class SettingsViewModel(
         SettingKey.SwipeGestures to ProfileSettingDefinitions.SwipeGestures,
         SettingKey.ShowWatchedInRows to ProfileSettingDefinitions.ShowWatchedInRows,
         SettingKey.SeerrInSearch to ProfileSettingDefinitions.SeerrInSearch,
+        SettingKey.SeerrOnPersonPages to ProfileSettingDefinitions.SeerrOnPersonPages,
         SettingKey.ShowCommunityRating to ProfileSettingDefinitions.ShowCommunityRating,
         SettingKey.ShowCriticRating to ProfileSettingDefinitions.ShowCriticRating,
         SettingKey.ShowAgeRating to ProfileSettingDefinitions.ShowAgeRating,
@@ -543,6 +544,7 @@ class SettingsViewModel(
             searchStart = SearchFilter.entries.firstOrNull { it.name == settings[ProfileSettingDefinitions.SearchStartFilter] } ?: SearchFilter.All,
             keepSearchHistory = settings[ProfileSettingDefinitions.KeepSearchHistory],
             seerrInSearch = settings[ProfileSettingDefinitions.SeerrInSearch],
+            seerrOnPersonPages = settings[ProfileSettingDefinitions.SeerrOnPersonPages],
             startTab = TabLayout.start(tabs, settings[ProfileSettingDefinitions.StartTab], offline = false),
         )
     }

@@ -9,6 +9,7 @@ struct SeerrTitleView: View {
     let onOpenSeerr: (SeerrTitle) -> Void
     let onOpenCollection: (SeerrCollectionRef) -> Void
     let onOpenCompany: (SeerrCompany) -> Void
+    let onOpenPerson: (Int32) -> Void
 
     @State private var scrollOffset: CGFloat = 0
     @State private var notice: SeerrNotice?
@@ -21,13 +22,15 @@ struct SeerrTitleView: View {
         onOpenItem: @escaping (String) -> Void,
         onOpenSeerr: @escaping (SeerrTitle) -> Void,
         onOpenCollection: @escaping (SeerrCollectionRef) -> Void,
-        onOpenCompany: @escaping (SeerrCompany) -> Void
+        onOpenCompany: @escaping (SeerrCompany) -> Void,
+        onOpenPerson: @escaping (Int32) -> Void
     ) {
         _model = StateObject(wrappedValue: SeerrTitleObservable(type: type, tmdbId: tmdbId))
         self.onOpenItem = onOpenItem
         self.onOpenSeerr = onOpenSeerr
         self.onOpenCollection = onOpenCollection
         self.onOpenCompany = onOpenCompany
+        self.onOpenPerson = onOpenPerson
     }
 
     private var wide: Bool { sizeClass == .regular }
@@ -189,11 +192,13 @@ struct SeerrTitleView: View {
         VStack(alignment: .leading, spacing: Space.s5) {
             if !state.seasons.isEmpty { SeerrSeasonsView(state: state, wide: wide, margin: margin, model: model) }
             if !state.cast.isEmpty {
-                // Not tappable: these people have no page in the library.
                 CastSectionView(
-                    cast: state.cast.map { CastPerson(id: String($0.id), name: $0.name, role: $0.character, imageUrl: $0.photoUrl) },
+                    cast: state.cast.map(CastPerson.init),
                     tile: wide ? 112 : 88,
-                    margin: margin
+                    margin: margin,
+                    onOpenPerson: { id in
+                        if let personId = Int32(id) { onOpenPerson(personId) }
+                    }
                 )
             }
             if let collection = state.collection {

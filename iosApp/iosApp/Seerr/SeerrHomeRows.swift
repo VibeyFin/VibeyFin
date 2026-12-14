@@ -37,7 +37,8 @@ struct SeerrTileButton: View {
 struct SeerrRowView: View {
     let row: SeerrRow
     let onOpen: (SeerrTitle) -> Void
-    let onSeeAll: () -> Void
+    /// Nil where the row has no See all, such as a person's movies.
+    let onSeeAll: (() -> Void)?
     var widthScale: CGFloat = 1
 
     var body: some View {
@@ -45,7 +46,7 @@ struct SeerrRowView: View {
             HStack {
                 Text(row.title.titleCased()).sectionTitle().lineLimit(1).accessibilityAddTraits(.isHeader)
                 Spacer()
-                if !row.titles.isEmpty {
+                if let onSeeAll, !row.titles.isEmpty {
                     Button(Strings.shared.seeAll.titleCased(), action: onSeeAll)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

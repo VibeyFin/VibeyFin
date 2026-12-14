@@ -136,10 +136,15 @@ suspend fun JellyfinApi.seasonsOf(userId: String, seriesId: String): ApiResult<I
 /** `GET /Shows/{id}/Episodes?seasonId=`: the episodes of one season, with their synopsis. */
 suspend fun JellyfinApi.episodesOfSeason(userId: String, seriesId: String, seasonId: String): ApiResult<ItemsResultDto> = get("/Shows/$seriesId/Episodes", mapOf("userId" to userId, "seasonId" to seasonId, "fields" to "Overview"), retry = true)
 
-/** `GET /Persons`: people whose name matches [term], at most [limit], by name. */
-suspend fun JellyfinApi.persons(userId: String, term: String, limit: Int): ApiResult<ItemsResultDto> = get(
+/** `GET /Persons`: people whose name matches [term], at most [limit], by name; with the extra [fields] asked for. */
+suspend fun JellyfinApi.persons(userId: String, term: String, limit: Int, fields: String? = null): ApiResult<ItemsResultDto> = get(
     "/Persons",
-    mapOf("userId" to userId, "searchTerm" to term, "limit" to limit.toString()),
+    buildMap {
+        put("userId", userId)
+        put("searchTerm", term)
+        put("limit", limit.toString())
+        fields?.let { put("fields", it) }
+    },
     retry = true,
 )
 

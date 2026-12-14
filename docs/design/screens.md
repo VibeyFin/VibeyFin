@@ -115,6 +115,15 @@ On a tablet (Android from 600dp, iPad at regular width) the page uses the width:
 details start-aligned and no wider than 720, and Movies and Shows are each a heading over a grid of posters at least 168 wide that
 fills the width. A folded device's cover screen and Split View at compact width keep the phone layout. Mockup: **PersonTablet**.
 
+With Seerr signed in, the profile's "Show Seerr on person pages" on (the default) and a TMDB id on the person, a "Not in your library"
+row follows: Seerr's movies and shows together that the library doesn't have, most popular first, with request badges, a row on a
+phone and a grid on a tablet. A tap opens the Seerr title, a long press the Seerr menu. The library's part never waits for Seerr: the
+row loads after it, a Seerr failure or timeout shows in that row alone with Try again, and a signed-out Seerr hides it.
+
+A person the library doesn't have (from a Seerr title's cast or Seerr's people in search) gets the same page from Seerr: portrait,
+name, known for, born and died, biography, then their Movies and Shows. When the library has them by TMDB id, the library's page
+replaces Seerr's as soon as that is known; the skeleton shows until then.
+
 ## Collection page
 
 A boxset opens its own page: a header with the collection's picture and name (the text fades in with the picture, with no jump), then

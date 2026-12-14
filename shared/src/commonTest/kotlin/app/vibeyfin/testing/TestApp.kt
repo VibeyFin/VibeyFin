@@ -12,6 +12,7 @@ import app.vibeyfin.domain.DownloadRunner
 import app.vibeyfin.domain.DownloadSpeeds
 import app.vibeyfin.domain.DownloadWake
 import app.vibeyfin.domain.LanguagePreferences
+import app.vibeyfin.domain.LibraryPersonLookup
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.LocalPlaybackReporter
 import app.vibeyfin.domain.OfflineLibrary
@@ -69,6 +70,7 @@ class TestApp {
     val languages = LanguagePreferences(connection, database.accountDao())
     val router = StartupRouter(servers, accounts, preferences, connection, pins)
     val library = LibraryRepository(connection, clock)
+    val libraryPeople = LibraryPersonLookup(connection)
     val searchHistory = SearchHistory(InMemoryPreferencesDataStore(), connection)
     val serverRemoval = ServerRemoval(servers, accounts, searchHistory, preferences, connection)
     val watchChanges = WatchChanges()

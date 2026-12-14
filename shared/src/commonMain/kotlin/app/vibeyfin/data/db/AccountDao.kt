@@ -336,6 +336,12 @@ abstract class AccountDao {
     @Query("UPDATE account_settings SET seerrInSearch = :value WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun setSeerrInSearch(serverId: String, userId: String, value: Boolean)
 
+    @Query("SELECT seerrOnPersonPages FROM account_settings WHERE serverId = :serverId AND userId = :userId")
+    abstract fun observeSeerrOnPersonPages(serverId: String, userId: String): Flow<Boolean?>
+
+    @Query("UPDATE account_settings SET seerrOnPersonPages = :value WHERE serverId = :serverId AND userId = :userId")
+    abstract suspend fun setSeerrOnPersonPages(serverId: String, userId: String, value: Boolean)
+
     @Query(
         "UPDATE account_settings SET captionsFollowSystem = 1, subtitleSize = 1, subtitleTextColor = 0, subtitleBackground = 1, " +
             "subtitleOpacity = 100, subtitleBold = 0, subtitlePosition = 0 WHERE serverId = :serverId AND userId = :userId",

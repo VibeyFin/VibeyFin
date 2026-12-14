@@ -7,12 +7,15 @@ struct SearchView: View {
     private static let personColumnMinimum: CGFloat = 100
 
     @StateObject private var model = SearchObservable()
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var text = ""
 
     /// A Seerr title was tapped: its Seerr page, or the library's when the library has it.
     var onOpenSeerr: (SeerrTitle) -> Void = { _ in }
     /// A studio Seerr found was tapped: its page of titles.
     var onOpenCompany: (SeerrCompany) -> Void = { _ in }
+    /// A person Seerr found was tapped: their Seerr page, by TMDB id.
+    var onOpenSeerrPerson: (Int32) -> Void = { _ in }
     let onOpenResult: (SearchResult) -> Void
     let onExit: (HomeExit) -> Void
 
@@ -208,10 +211,23 @@ struct SearchView: View {
                     .screenMarginBleed()
                     .padding(.top, Space.s3)
                 }
+                if !found.people.isEmpty {
+                    CastSectionView(cast: found.people.map(CastPerson.init), tile: sizeClass == .regular ? 112 : 88, margin: margin, onOpenPerson: openSeerrPerson, title: Strings.shared.searchPeople)
+                        .padding(.top, Space.s3)
+                }
             } else {
                 SkeletonGrid(minimumWidth: 110) { SeerrPosterTile(title: Placeholders.shared.seerrTitle) }
             }
         }
+    }
+
+    /// The screen margin the results sit in, which the people row runs out past to the edges.
+    private var margin: CGFloat { sizeClass == .regular ? Space.regularMargin : Space.s4 }
+
+    private func openSeerrPerson(_ id: String) {
+        guard let personId = Int32(id) else { return }
+        model.resultOpened()
+        onOpenSeerrPerson(personId)
     }
 
     @ViewBuilder

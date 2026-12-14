@@ -14,6 +14,7 @@ import app.vibeyfin.domain.DownloadRepository
 import app.vibeyfin.domain.DownloadRunner
 import app.vibeyfin.domain.DownloadSpeeds
 import app.vibeyfin.domain.DownloadWake
+import app.vibeyfin.domain.LibraryPersonLookup
 import app.vibeyfin.domain.LibraryRepository
 import app.vibeyfin.domain.LocalPlaybackReporter
 import app.vibeyfin.domain.NoDownloadAlerts
@@ -77,6 +78,7 @@ fun apiModule() = module {
     single { AuthRepository(get(), get(), get(), get()) }
     single { StartupRouter(get(), get(), get(), get(), get()) }
     single { LibraryRepository(get(), get()) }
+    single { LibraryPersonLookup(get()) }
     single { WatchRepository(get(), get(), get()) }
 
     single(ApplicationScope) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }

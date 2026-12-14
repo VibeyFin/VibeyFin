@@ -75,6 +75,11 @@ data class SeerrResultDto(
     val posterPath: String? = null,
     val backdropPath: String? = null,
     val overview: String? = null,
+    /** A person's picture, in search. */
+    val profilePath: String? = null,
+    /** How many voted on TMDB: how well known a title is. */
+    val voteCount: Int? = null,
+    val adult: Boolean = false,
     /** Absent for a title Seerr has never seen requested or in the library. */
     val mediaInfo: SeerrMediaInfoDto? = null,
 )
@@ -233,6 +238,27 @@ data class SeerrCollectionDto(
     val posterPath: String? = null,
     val backdropPath: String? = null,
     val parts: List<SeerrResultDto> = emptyList(),
+)
+
+/** `GET /person/{id}`: a person on TMDB. Dates are `1956-07-09`. */
+@Serializable
+data class SeerrPersonDto(
+    val id: Int,
+    val name: String? = null,
+    val birthday: String? = null,
+    val deathday: String? = null,
+    /** TMDB's department in English: `Acting`, `Directing`, ... */
+    val knownForDepartment: String? = null,
+    val biography: String? = null,
+    val placeOfBirth: String? = null,
+    val profilePath: String? = null,
+)
+
+/** `GET /person/{id}/combined_credits`: the movies and shows a person was in, and those they worked on. */
+@Serializable
+data class SeerrCombinedCreditsDto(
+    val cast: List<SeerrResultDto> = emptyList(),
+    val crew: List<SeerrResultDto> = emptyList(),
 )
 
 /** A studio or a network as its discover page describes it. */

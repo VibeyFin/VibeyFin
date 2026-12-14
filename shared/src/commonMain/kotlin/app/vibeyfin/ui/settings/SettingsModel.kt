@@ -125,6 +125,7 @@ enum class SettingKey {
     SearchStartFilter,
     KeepSearchHistory,
     SeerrInSearch,
+    SeerrOnPersonPages,
     ItemPage,
     ItemSectionsEditor,
     ShowCommunityRating,

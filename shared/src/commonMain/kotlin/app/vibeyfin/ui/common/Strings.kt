@@ -976,6 +976,8 @@ object Strings {
     val keepSearchHistoryHelp: String get() = text("keep_search_history_help")
     val seerrInSearch: String get() = text("seerr_in_search")
     val seerrInSearchHelp: String get() = text("seerr_in_search_help")
+    val seerrOnPersonPages: String get() = text("seerr_on_person_pages")
+    val seerrOnPersonPagesHelp: String get() = text("seerr_on_person_pages_help")
     val tabsFooter: String get() = text("tabs_footer")
     val startTab: String get() = text("start_tab")
     val tabsReset: String get() = text("tabs_reset")
@@ -1578,6 +1580,31 @@ object Strings {
 
     /** A studio's or network's page when Seerr lists nothing for it. */
     fun seerrCompanyEmpty(name: String): String = text("seerr_company_empty", "name" to name)
+
+    /** A Seerr person's facts: "Born 9 July 1956"; null when [iso] is not a date. */
+    fun bornOn(iso: String?): String? = releaseDate(iso)?.let { text("born_on", "date" to it) }
+
+    fun diedOn(iso: String?): String? = releaseDate(iso)?.let { text("died_on", "date" to it) }
+
+    /** What a Seerr person is known for, from TMDB's English department; one TMDB adds later shows as it sends it. */
+    fun seerrDepartment(department: String): String = when (department) {
+        "Acting" -> text("seerr_department_acting")
+        "Directing" -> text("seerr_department_directing")
+        "Writing" -> text("seerr_department_writing")
+        "Production" -> text("seerr_department_production")
+        "Sound" -> text("seerr_department_sound")
+        "Camera" -> text("seerr_department_camera")
+        "Editing" -> text("seerr_department_editing")
+        "Art" -> text("seerr_department_art")
+        "Crew" -> text("seerr_department_crew")
+        "Lighting" -> text("seerr_department_lighting")
+        "Visual Effects" -> text("seerr_department_visual_effects")
+        "Costume & Make-Up" -> text("seerr_department_costume_make_up")
+        else -> department
+    }
+
+    /** A Seerr person's page when TMDB lists nothing for them. */
+    fun seerrPersonNoCredits(name: String): String = text("seerr_person_no_credits", "name" to name)
 
     /** A Seerr collection's facts: how many of its movies the library has. */
     fun seerrCollectionInLibrary(count: Int): String = plural("seerr_collection_in_library", count)
