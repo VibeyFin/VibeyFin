@@ -35,6 +35,25 @@
 </details>
 
 <details>
+<summary><b>iPad</b></summary>
+<p align="center">
+  <img src="docs/images/screenshots/ios-tablet/02-home.webp" alt="Home on iPad with the tab bar at the top" width="49%">
+  <img src="docs/images/screenshots/ios-tablet/03-movie.webp" alt="A movie's page on iPad" width="49%">
+  <img src="docs/images/screenshots/ios-tablet/01-whos-watching.webp" alt="Who's Watching? on iPad" width="49%">
+  <img src="docs/images/screenshots/ios-tablet/05-library.webp" alt="The Library on iPad" width="49%">
+</p>
+</details>
+
+<details>
+<summary><b>iPhone Duo</b></summary>
+<p align="center">
+  <img src="docs/images/screenshots/ios-duo/02-home.webp" alt="Home on an open iPhone Duo with the tab bar at the side" width="38%">
+  <img src="docs/images/screenshots/ios-duo/03-movie.webp" alt="A movie's page on an open iPhone Duo" width="38%">
+  <img src="docs/images/screenshots/ios-duo/13-cover-home.webp" alt="Home on the iPhone Duo's cover screen when it is closed" width="18%">
+</p>
+</details>
+
+<details>
 <summary><b>Android tablet</b></summary>
 <p align="center">
   <img src="docs/images/screenshots/android-tablet/02-home.webp" alt="Home on an Android tablet" width="49%">
@@ -60,6 +79,8 @@
   <img src="docs/images/screenshots/android-phone/10-skip-intro.webp" alt="Skip intro in the player on Android" width="49%">
   <img src="docs/images/screenshots/android-tablet/11-trickplay.webp" alt="A preview image above the scrubber while seeking on an Android tablet" width="49%">
   <img src="docs/images/screenshots/ios-phone/10-skip-intro.webp" alt="Skip Intro in the player on iPhone" width="49%">
+  <img src="docs/images/screenshots/ios-duo/09-player.webp" alt="The player on an open iPhone Duo with Skip Credits" width="49%">
+  <img src="docs/images/screenshots/ios-tablet/10-skip-credits.webp" alt="Skip Credits in the player on iPad" width="49%">
 </p>
 </details>
 
