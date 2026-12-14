@@ -18,7 +18,7 @@ scripts/test-server/start.sh   # idempotent: generates media, starts, completes 
 ## What `start.sh` sets up
 
 The first-run wizard is done through the Startup API (culture en-US, the admin user above, remote
-access on). Three libraries. Shows and Movies have trickplay extraction on (`EnableTrickplayImageExtraction`
+access on). Five libraries. Shows, Movies, Films and Series have trickplay extraction on (`EnableTrickplayImageExtraction`
 and `ExtractTrickplayImagesDuringLibraryScan`, set through the library options API); Failures has it off,
 so its items have no trickplay:
 
@@ -27,6 +27,8 @@ so its items have no trickplay:
 | Shows | `/media/shows` | "Test Show" S01E01 to S01E04 (3 min each, 640x360 H.264; four so "Are you still watching?" can be reached with the setting at After 2 episodes: two start by themselves, and the prompt replaces the countdown in the third because a fourth follows; about 8 minutes hands-off) with chapters `Scene 1` 0:00, `Intro` 0:10-0:40, `Episode` 0:40, `Credits` 2:30-end |
 | Movies | `/media/movies` | "HDR Sample (2026)": 20 s HEVC 10-bit, bt2020 / smpte2084 with mastering metadata |
 | Failures | `/media/failures` | 20 s clips, each with one thing a player may refuse (see the catalogue); no chapters, so no segments; no trickplay. `uhd-load` is 10 minutes long; `dv-p8` is added by hand |
+| Films | `/media/showcase/films` | Blender open movies with real artwork, for screenshots (see "Showcase") |
+| Series | `/media/showcase/series` | "Caminandes", three episodes with real stills, for screenshots |
 
 `make-media.sh` creates these with the ffmpeg inside the Jellyfin image (no host ffmpeg). Jellyfin
 names the first episode "Episode 1" and the HDR movie "HDR" because there is no online metadata
@@ -397,6 +399,37 @@ What Seerr 3.5.1 was seen to do (checked while writing plan 20):
   (`201`), so the app never offers it.
 - A request the requester deletes (`DELETE /api/v1/request/{id}`, `204`) takes the title back to `mediaInfo.status` 1.
 - `GET /api/v1/user/{id}/quota` without a limit is `{"movie":{"used":0,"restricted":false},"tv":{...}}` (no `limit`, no `remaining`).
+
+## Showcase: open movies for screenshots
+
+The README and the site show the apps with real-looking posters, so `make-media.sh` also builds a small library of
+Blender Foundation open movies, whose artwork is CC BY. Posters, backdrops and episode stills are downloaded once
+from Wikimedia Commons (so the first run needs network) into `data/work/` and cropped to fill; the videos are the 3 s
+page clip, except Sintel. Metadata comes from `.nfo` files with `<lockdata>true</lockdata>`.
+
+`seed-userdata.sh` creates the user **`showcase`** (password `vibeyfin-test`), who sees only the Films and Series
+libraries, so no test pattern shows in a published screenshot. As `showcase`: Sintel is in Continue watching (24 s of
+60 s), Caminandes S01E01 is watched (so Next up is S01E02), and My List holds Big Buck Bunny, Caminandes and Spring.
+Capture the screenshots with `scripts/screenshots/capture.sh` (`docs/CONTRIBUTING.md`).
+
+| Fixture | Path under `media/showcase/` | What it is | Needed by |
+| --- | --- | --- | --- |
+| `showcase-sintel` | `films/Sintel (2010)/Sintel (2010).mkv` | 60 s, 1280x720 H.264 of Sintel's still, 220 Hz AAC, chapters `Scene 1` 0:00, `Intro` 0:05-0:20, `Story` 0:20, `Credits` 0:50-end; poster and backdrop | Player, skip intro and trickplay screenshots, Continue watching |
+| `showcase-film` | `films/<Title> (<Year>)/` | Big Buck Bunny (2008), Elephants Dream (2006), Tears of Steel (2012), Cosmos Laundromat (2015), Spring (2019), Sprite Fright (2021): the 3 s clip, poster, backdrop (a still for Cosmos Laundromat, else cut from the poster), genres, director, plot | Home rows, Library, Search, detail and person pages |
+| `showcase-episode` | `series/Caminandes/Season 01/Caminandes S01E0n.mkv` | "Llama Drama", "Gran Dillama", "Llamigos": the 3 s clip, each with its cover as the still and a synopsis; the series poster is cut from the third cover | Series page with episodes, Next up |
+
+Artwork, all from Wikimedia Commons:
+
+| Title | Files | Licence |
+| --- | --- | --- |
+| Big Buck Bunny | `Big_buck_bunny_poster_big.jpg` | CC BY 3.0, Blender Foundation |
+| Elephants Dream | `ElephantsDreamPoster.jpg` | CC BY 4.0, Bassam Kurdali, Andy Goralczyk and the Blender Foundation |
+| Sintel | `Sintel_poster.jpg`, `Sintel-screenshot-1.jpg` | CC BY 3.0, Blender Foundation |
+| Tears of Steel | `Tos-poster.png` | CC BY 3.0, Blender Foundation |
+| Cosmos Laundromat | `CosmosLaundromatPoster.jpg` (CC BY 4.0, Andy Goralczyk and the Blender Foundation), `CosmosLaundromatYouTubeThumbnail.jpg` (CC BY 3.0, Blender Foundation) | CC BY |
+| Spring | `Spring2019AlphaPosterBlender.jpg` | CC BY 4.0, Blender Foundation |
+| Sprite Fright | `Sprite_Fright-movie_poster.jpg` | CC BY 4.0, Blender Studio |
+| Caminandes | the three episode cover thumbnails (`... - Cover thumbnail.png`) | CC BY 3.0 (episodes 1 and 2), CC BY 4.0 (episode 3), Pablo Vazquez and the Blender Foundation |
 
 ## Checking it
 

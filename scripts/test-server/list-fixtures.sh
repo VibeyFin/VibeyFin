@@ -62,6 +62,10 @@ FIXTURES = {
     "seerr-movie": ("movies/Night of the Living Dead (1968)/Night of the Living Dead (1968).mkv",
                     dict(CLIP, seconds=3)),  # TMDB 10331, for Seerr; too short for trickplay
     "seerr-show-e01": ("shows/Sherlock/Season 01/Sherlock S01E01.mkv", dict(CLIP, seconds=3)),  # TMDB 19885, for Seerr
+    "showcase-sintel": ("showcase/films/Sintel (2010)/Sintel (2010).mkv",
+                        dict(CLIP, seconds=60, chapters=4, segments=["Intro", "Outro"], trickplay=True)),
+    "showcase-film": ("showcase/films/Big Buck Bunny (2008)/Big Buck Bunny (2008).mkv", dict(CLIP, seconds=3)),
+    "showcase-episode": ("showcase/series/Caminandes/Season 01/Caminandes S01E01.mkv", dict(CLIP, seconds=3)),
     "truncated": ("failures/Truncated (2026)/Truncated (2026).mp4",
                   dict(container="mp4", video=None, audio=[], subtitles=[], seconds=0, chapters=0,
                        segments=[], trickplay=False)),  # in the library, but nothing can be read from it
