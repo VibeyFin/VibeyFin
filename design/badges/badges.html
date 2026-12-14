@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>VibeyFin download badges</title>
+  <style>
+    html,
+    body {
+      margin: 0;
+      background: transparent;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      box-sizing: border-box;
+      height: 64px;
+      padding: 0 24px 0 18px;
+      border: 1.5px solid #5a5a5a;
+      border-radius: 14px;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      white-space: nowrap;
+    }
+
+    .badge[hidden] {
+      display: none;
+    }
+
+    .badge svg {
+      width: 30px;
+      height: 30px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .small {
+      display: block;
+      font-size: 13px;
+      line-height: 1.1;
+      color: #c6c6c6;
+    }
+
+    .big {
+      display: block;
+      font-size: 23px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+    }
+  </style>
+</head>
+<body>
+  <div class="badge" id="android-apk">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+    <span><span class="small">Download the APK</span><span class="big">for Android</span></span>
+  </div>
+  <div class="badge" id="testflight">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3M7.5 15h9"/></svg>
+    <span><span class="small">Join the beta on</span><span class="big">TestFlight</span></span>
+  </div>
+  <div class="badge" id="google-play">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3M7.5 15h9"/></svg>
+    <span><span class="small">Join the test on</span><span class="big">Google Play</span></span>
+  </div>
+  <script>
+    const badge = document.getElementById(new URLSearchParams(location.search).get("badge"));
+    for (const other of document.querySelectorAll(".badge")) other.hidden = other !== badge;
+  </script>
+</body>
+</html>

@@ -236,6 +236,22 @@ h1 {
   color: var(--ink-muted);
 }
 
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 0;
+}
+
+.badges img {
+  height: 52px;
+  width: auto;
+}
+
+.badges a {
+  border-radius: 14px;
+}
+
 .platforms {
   display: flex;
   flex-wrap: wrap;
@@ -415,6 +431,35 @@ section.get {
   border-radius: var(--radius);
   border: 1px solid var(--line);
   scroll-snap-align: start;
+}
+
+/* Stores */
+
+section.stores {
+  padding-top: clamp(96px, 12vw, 160px);
+}
+
+.stores h2 {
+  font-size: clamp(36px, 4.4vw, 56px);
+}
+
+.lede {
+  color: var(--ink-muted);
+  font-size: 18px;
+  max-width: 36em;
+  margin: 16px 0 0;
+}
+
+.stores h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin: 40px 0 8px;
+}
+
+.store-rail img {
+  height: min(64vh, 520px);
+  border-color: #3a3a3a;
 }
 
 /* Features */
