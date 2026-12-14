@@ -23,6 +23,46 @@
   <img src="docs/images/screenshots/android-phone/06-search.webp" alt="Search on Android with results as you type" width="19%">
 </p>
 
+<details>
+<summary><b>iPhone</b></summary>
+<p align="center">
+  <img src="docs/images/screenshots/ios-phone/02-home.webp" alt="Home on iPhone: a featured title above Continue Watching and My List" width="19%">
+  <img src="docs/images/screenshots/ios-phone/03-movie.webp" alt="A movie's page on iPhone with Resume, the plot and More like this" width="19%">
+  <img src="docs/images/screenshots/ios-phone/04-series.webp" alt="A series on iPhone with its seasons and episodes" width="19%">
+  <img src="docs/images/screenshots/ios-phone/05-library.webp" alt="The Library on iPhone: a grid of movie and show posters" width="19%">
+  <img src="docs/images/screenshots/ios-phone/06-search.webp" alt="Search on iPhone with results as you type" width="19%">
+</p>
+</details>
+
+<details>
+<summary><b>Android tablet</b></summary>
+<p align="center">
+  <img src="docs/images/screenshots/android-tablet/02-home.webp" alt="Home on an Android tablet" width="49%">
+  <img src="docs/images/screenshots/android-tablet/03-movie.webp" alt="A movie's page on an Android tablet" width="49%">
+  <img src="docs/images/screenshots/android-tablet/04-series.webp" alt="A series on an Android tablet with its episodes" width="49%">
+  <img src="docs/images/screenshots/android-tablet/05-library.webp" alt="The Library on an Android tablet" width="49%">
+</p>
+</details>
+
+<details>
+<summary><b>Android foldable</b></summary>
+<p align="center">
+  <img src="docs/images/screenshots/android-fold/02-home.webp" alt="Home on an open foldable" width="38%">
+  <img src="docs/images/screenshots/android-fold/03-movie.webp" alt="A movie's page on an open foldable" width="38%">
+  <img src="docs/images/screenshots/android-fold/13-cover-home.webp" alt="Home on the foldable's cover screen when it is closed" width="18%">
+</p>
+</details>
+
+<details>
+<summary><b>Player</b></summary>
+<p align="center">
+  <img src="docs/images/screenshots/ios-phone/09-player.webp" alt="The player on iPhone with its controls" width="49%">
+  <img src="docs/images/screenshots/android-phone/10-skip-intro.webp" alt="Skip intro in the player on Android" width="49%">
+  <img src="docs/images/screenshots/android-tablet/11-trickplay.webp" alt="A preview image above the scrubber while seeking on an Android tablet" width="49%">
+  <img src="docs/images/screenshots/ios-phone/10-skip-intro.webp" alt="Skip Intro in the player on iPhone" width="49%">
+</p>
+</details>
+
 ## Features
 
 - **Feels like the big streaming apps.** "Who's watching?", a featured title on Home, rows of posters, Continue
