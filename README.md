@@ -15,15 +15,13 @@
   <img alt="Kotlin version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FVibeyFin%2FVibeyFin%2Fmain%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&label=Kotlin&style=flat-square&labelColor=161616&color=2b2b2b&logo=kotlin&logoColor=e9e9e9">
 </p>
 
-<!-- Screenshots: uncomment once scripts/screenshots/capture.sh has written docs/images/screenshots/ (docs/CONTRIBUTING.md).
 <p align="center">
-  <img src="docs/images/screenshots/ios-phone/02-home.webp" alt="Home on iPhone: a featured title above Continue watching and rows of posters" width="19%">
-  <img src="docs/images/screenshots/ios-phone/03-movie.webp" alt="A movie's detail page on iPhone with Play, the plot and the cast" width="19%">
+  <img src="docs/images/screenshots/android-phone/02-home.webp" alt="Home on Android: a featured title above Continue watching and My List" width="19%">
+  <img src="docs/images/screenshots/android-phone/03-movie.webp" alt="A movie's page on Android with Resume, the plot and More like this" width="19%">
   <img src="docs/images/screenshots/android-phone/04-series.webp" alt="A series on Android with its seasons and episodes" width="19%">
-  <img src="docs/images/screenshots/android-phone/05-library.webp" alt="The Library on Android, filtered by genre" width="19%">
-  <img src="docs/images/screenshots/ios-phone/09-player.webp" alt="The player on iPhone with its controls showing" width="19%">
+  <img src="docs/images/screenshots/android-phone/05-library.webp" alt="The Library on Android: a grid of movie and show posters" width="19%">
+  <img src="docs/images/screenshots/android-phone/06-search.webp" alt="Search on Android with results as you type" width="19%">
 </p>
--->
 
 ## Features
 
