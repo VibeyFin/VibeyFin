@@ -465,6 +465,7 @@ done
 COMMONS="https://upload.wikimedia.org/wikipedia/commons/thumb"
 FILMS="${MEDIA}/showcase/films"
 CAMINANDES="${MEDIA}/showcase/series/Caminandes"
+TITLE_FONT="${DIR}/../../androidApp/src/main/res/font/archivo_condensed_extra_bold.ttf"
 POSTER_BBB="c/c5/Big_buck_bunny_poster_big.jpg/960px-Big_buck_bunny_poster_big.jpg"
 POSTER_ED="0/0c/ElephantsDreamPoster.jpg/960px-ElephantsDreamPoster.jpg"
 POSTER_SINTEL="8/8f/Sintel_poster.jpg/960px-Sintel_poster.jpg"
@@ -476,6 +477,7 @@ POSTER_SPRING="2/25/Spring2019AlphaPosterBlender.jpg/960px-Spring2019AlphaPoster
 POSTER_SPRITE="e/e5/Sprite_Fright-movie_poster.jpg/960px-Sprite_Fright-movie_poster.jpg"
 COVER_LLAMA_DRAMA="6/61/Pablo_Vazquez_-_Caminandes_-_Episode_1_-_Llama_Drama_-_Cover_thumbnail.png/1280px-Pablo_Vazquez_-_Caminandes_-_Episode_1_-_Llama_Drama_-_Cover_thumbnail.png"
 COVER_GRAN_DILLAMA="a/a8/Blender_Foundation_-_Caminandes_-_Episode_2_-_Gran_Dillama_-_Cover_thumbnail.png/1280px-Blender_Foundation_-_Caminandes_-_Episode_2_-_Gran_Dillama_-_Cover_thumbnail.png"
+STILL_LLAMIGOS="b/b2/Blender_Foundation_-_Caminandes_-_Episode_3_-_Llamigos_-_Koro_and_Oti_share_more_food_to_eat_at_night.png/1280px-Blender_Foundation_-_Caminandes_-_Episode_3_-_Llamigos_-_Koro_and_Oti_share_more_food_to_eat_at_night.png"
 COVER_LLAMIGOS="a/aa/Blender_Foundation_-_Caminandes_-_Episode_3_-_Llamigos_-_Cover_thumbnail.png/1280px-Blender_Foundation_-_Caminandes_-_Episode_3_-_Llamigos_-_Cover_thumbnail.png"
 
 # commons_art <path under commons/thumb> <out relative to media> <width> <height> [crop x, default centred]
@@ -490,16 +492,32 @@ commons_art() {
      -frames:v 1 -update 1 -q:v 3 "/data/media/$2"
 }
 
-# showcase_movie <title> <year> <director> <genres, comma-separated> <plot> <poster> [backdrop]
+# title_logo <title> <out relative to media>: the brand's movie-logo stand-in, since these films publish no logo image.
+title_logo() {
+  [ -f "${MEDIA}/$2" ] && return 0
+  mkdir -p "$(dirname "${MEDIA}/$2")"
+  [ -f "${DATA}/work/archivo.ttf" ] || cp "$TITLE_FONT" "${DATA}/work/archivo.ttf"
+  ff -f lavfi -i "color=c=black@0.0:s=1800x240,format=rgba" \
+     -vf "drawtext=fontfile=/data/work/archivo.ttf:text='$1':fontcolor=white:fontsize=180:x=(w-tw)/2:y=(h-th)/2" \
+     -frames:v 1 -update 1 "/data/media/$2"
+}
+
+# showcase_movie <title> <year> <director> <genres, comma-separated> <plot> <poster> <backdrop, or "" to cut one from the
+# poster> [cast as "Name=Role" ...]
 showcase_movie() {
   local dir="${FILMS}/$1 ($2)"
   local backdrop="${7:-$6}"
   local genres
+  local cast=""
+  local member
   genres="$(echo "$4" | sed -E 's#([^,]+),?#<genre>\1</genre>#g')"
+  for member in "${@:8}"; do
+    cast="${cast}<actor><name>${member%%=*}</name><role>${member#*=}</role><type>Actor</type></actor>"
+  done
   clip "${dir}/$1 ($2).mkv"
   commons_art "$6" "showcase/films/$1 ($2)/poster.jpg" 600 900
   commons_art "$backdrop" "showcase/films/$1 ($2)/backdrop.jpg" 1280 720
-  echo "<movie><title>$1</title><lockdata>true</lockdata><year>$2</year><studio>Blender Foundation</studio>${genres}<plot>$5</plot><director>$3</director></movie>" > "${dir}/movie.nfo"
+  echo "<movie><title>$1</title><lockdata>true</lockdata><year>$2</year><studio>Blender Foundation</studio>${genres}<plot>$5</plot><director>$3</director>${cast}</movie>" > "${dir}/movie.nfo"
 }
 
 # caminandes_episode <number> <title> <cover> <plot>
@@ -538,28 +556,35 @@ title=Credits
 META
   ff -loop 1 -i "/data/media/showcase/films/Sintel (2010)/backdrop.jpg" -f lavfi -i "sine=frequency=220:duration=60" \
      -i /data/work/sintel-chapters.txt -map_metadata 2 -map_chapters 2 -map 0:v -map 1:a -t 60 \
-     -c:v libx264 -preset veryfast -tune stillimage -pix_fmt yuv420p -r 24 -g 48 -c:a aac -b:a 48k \
+     -vf "scale=1280:720,format=yuv420p" -c:v libx264 -preset veryfast -profile:v main -level 4.0 -r 24 -g 48 \
+     -color_range tv -c:a aac -b:a 48k \
      "/data/media/showcase/films/Sintel (2010)/Sintel (2010).mkv"
 fi
 
 showcase_movie "Big Buck Bunny" 2008 "Sacha Goedegebure" "Animation,Comedy" \
-  "A gentle giant of a rabbit takes his revenge on three rodents who bully the forest's smaller creatures." "$POSTER_BBB"
+  "A gentle giant of a rabbit takes his revenge on three rodents who bully the forest's smaller creatures." "$POSTER_BBB" ""
 showcase_movie "Elephants Dream" 2006 "Bassam Kurdali" "Animation,Science Fiction" \
-  "Two men wander a vast, shifting machine, one sure it is a world of wonders and the other less so." "$POSTER_ED"
+  "Two men wander a vast, shifting machine, one sure it is a world of wonders and the other less so." "$POSTER_ED" ""
 showcase_movie "Sintel" 2010 "Colin Levy" "Animation,Fantasy,Adventure" \
-  "A lonely young woman crosses a harsh world to find the baby dragon she once rescued and raised." "$POSTER_SINTEL" "$STILL_SINTEL"
+  "A lonely young woman crosses a harsh world to find the baby dragon she once rescued and raised." "$POSTER_SINTEL" "$STILL_SINTEL" \
+  "Halina Reijn=Sintel" "Thom Hoffman=Shaman"
 showcase_movie "Tears of Steel" 2012 "Ian Hubert" "Science Fiction,Action" \
-  "In a future Amsterdam, a band of scientists stage a last stand against the robots they created." "$POSTER_TOS"
+  "In a future Amsterdam, a band of scientists stage a last stand against the robots they created." "$POSTER_TOS" ""
 showcase_movie "Cosmos Laundromat" 2015 "Mathieu Auvray" "Animation,Comedy,Drama" \
   "On a desolate island a weary sheep named Franck meets a salesman who offers him the gift of a lifetime." "$POSTER_COSMOS" "$STILL_COSMOS"
 showcase_movie "Spring" 2019 "Andy Goralczyk" "Animation,Fantasy" \
-  "A shepherd girl and her dog face ancient spirits to keep the cycle of life turning." "$POSTER_SPRING"
+  "A shepherd girl and her dog face ancient spirits to keep the cycle of life turning." "$POSTER_SPRING" ""
 showcase_movie "Sprite Fright" 2021 "Matthew Luhn" "Animation,Comedy,Horror" \
-  "Teenagers on a woodland weekend learn the hard way that the local sprites do not like visitors." "$POSTER_SPRITE"
+  "Teenagers on a woodland weekend learn the hard way that the local sprites do not like visitors." "$POSTER_SPRITE" ""
+
+# The Home hero needs a backdrop and a logo: the titles with a real still get a logo.
+title_logo "Sintel" "showcase/films/Sintel (2010)/logo.png"
+title_logo "Cosmos Laundromat" "showcase/films/Cosmos Laundromat (2015)/logo.png"
+title_logo "Caminandes" "showcase/series/Caminandes/logo.png"
 
 # Every cover carries its title across the middle, so the poster is the left edge of the third, which has none.
 commons_art "$COVER_LLAMIGOS" "showcase/series/Caminandes/poster.jpg" 600 900 0
-commons_art "$COVER_LLAMA_DRAMA" "showcase/series/Caminandes/backdrop.jpg" 1280 720
+commons_art "$STILL_LLAMIGOS" "showcase/series/Caminandes/backdrop.jpg" 1280 720
 echo "<tvshow><title>Caminandes</title><lockdata>true</lockdata><year>2013</year><studio>Blender Foundation</studio><genre>Animation</genre><genre>Comedy</genre><plot>Koro the llama sets out across Patagonia, one stubborn plan at a time.</plot><director>Pablo Vazquez</director></tvshow>" > "${CAMINANDES}/tvshow.nfo"
 caminandes_episode 1 "Llama Drama" "$COVER_LLAMA_DRAMA" "Koro wants the grass on the other side of the road, and the road has other ideas."
 caminandes_episode 2 "Gran Dillama" "$COVER_GRAN_DILLAMA" "The grass is greener beyond an electric fence, so Koro tries every way through it."

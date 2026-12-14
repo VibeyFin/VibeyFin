@@ -405,7 +405,10 @@ What Seerr 3.5.1 was seen to do (checked while writing plan 20):
 The README and the site show the apps with real-looking posters, so `make-media.sh` also builds a small library of
 Blender Foundation open movies, whose artwork is CC BY. Posters, backdrops and episode stills are downloaded once
 from Wikimedia Commons (so the first run needs network) into `data/work/` and cropped to fill; the videos are the 3 s
-page clip, except Sintel. Metadata comes from `.nfo` files with `<lockdata>true</lockdata>`.
+page clip, except Sintel. Metadata comes from `.nfo` files with `<lockdata>true</lockdata>`. These films publish no logo
+image, so Sintel, Cosmos Laundromat and Caminandes get a `logo.png` with the title set in Archivo Condensed (the
+brand's movie-logo stand-in, from the app's bundled font); with their real stills as backdrops they are the Home hero's
+candidates.
 
 `seed-userdata.sh` creates the user **`showcase`** (password `vibeyfin-test`), who sees only the Films and Series
 libraries, so no test pattern shows in a published screenshot. As `showcase`: Sintel is in Continue watching (24 s of
@@ -414,9 +417,9 @@ Capture the screenshots with `scripts/screenshots/capture.sh` (`docs/CONTRIBUTIN
 
 | Fixture | Path under `media/showcase/` | What it is | Needed by |
 | --- | --- | --- | --- |
-| `showcase-sintel` | `films/Sintel (2010)/Sintel (2010).mkv` | 60 s, 1280x720 H.264 of Sintel's still, 220 Hz AAC, chapters `Scene 1` 0:00, `Intro` 0:05-0:20, `Story` 0:20, `Credits` 0:50-end; poster and backdrop | Player, skip intro and trickplay screenshots, Continue watching |
+| `showcase-sintel` | `films/Sintel (2010)/Sintel (2010).mkv` | 60 s, 1280x720 H.264 (Main profile) of Sintel's still, voice cast Halina Reijn and Thom Hoffman, 220 Hz AAC, chapters `Scene 1` 0:00, `Intro` 0:05-0:20, `Story` 0:20, `Credits` 0:50-end; poster and backdrop | Player, skip intro and trickplay screenshots, Continue watching |
 | `showcase-film` | `films/<Title> (<Year>)/` | Big Buck Bunny (2008), Elephants Dream (2006), Tears of Steel (2012), Cosmos Laundromat (2015), Spring (2019), Sprite Fright (2021): the 3 s clip, poster, backdrop (a still for Cosmos Laundromat, else cut from the poster), genres, director, plot | Home rows, Library, Search, detail and person pages |
-| `showcase-episode` | `series/Caminandes/Season 01/Caminandes S01E0n.mkv` | "Llama Drama", "Gran Dillama", "Llamigos": the 3 s clip, each with its cover as the still and a synopsis; the series poster is cut from the third cover | Series page with episodes, Next up |
+| `showcase-episode` | `series/Caminandes/Season 01/Caminandes S01E0n.mkv` | "Llama Drama", "Gran Dillama", "Llamigos": the 3 s clip, each with its cover as the still and a synopsis; the series poster is cut from the third cover, the backdrop is a Llamigos still | Series page with episodes, Next up |
 
 Artwork, all from Wikimedia Commons:
 
@@ -429,7 +432,7 @@ Artwork, all from Wikimedia Commons:
 | Cosmos Laundromat | `CosmosLaundromatPoster.jpg` (CC BY 4.0, Andy Goralczyk and the Blender Foundation), `CosmosLaundromatYouTubeThumbnail.jpg` (CC BY 3.0, Blender Foundation) | CC BY |
 | Spring | `Spring2019AlphaPosterBlender.jpg` | CC BY 4.0, Blender Foundation |
 | Sprite Fright | `Sprite_Fright-movie_poster.jpg` | CC BY 4.0, Blender Studio |
-| Caminandes | the three episode cover thumbnails (`... - Cover thumbnail.png`) | CC BY 3.0 (episodes 1 and 2), CC BY 4.0 (episode 3), Pablo Vazquez and the Blender Foundation |
+| Caminandes | the three episode cover thumbnails (`... - Cover thumbnail.png`) and `... Llamigos - Koro and Oti share more food to eat at night.png` | CC BY 3.0 (episodes 1 and 2), CC BY 4.0 (episode 3), Pablo Vazquez and the Blender Foundation |
 
 ## Checking it
 

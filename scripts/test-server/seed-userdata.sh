@@ -136,7 +136,7 @@ caminandes = one("Series", "Caminandes")
 llama_drama = next(e for e in call(f"/Shows/{caminandes['Id']}/Episodes?userId={uid}", token)["Items"] if e["IndexNumber"] == 1)
 showcase_data = {
     one("Movie", "Sintel")["Id"]: dict(PlaybackPositionTicks=24 * TICKS),
-    llama_drama["Id"]: dict(Played=True, PlayCount=1),
+    llama_drama["Id"]: dict(Played=True, PlayCount=1, LastPlayedDate=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
     one("Movie", "Big Buck Bunny")["Id"]: dict(IsFavorite=True),
     caminandes["Id"]: dict(IsFavorite=True),
     one("Movie", "Spring")["Id"]: dict(IsFavorite=True),
