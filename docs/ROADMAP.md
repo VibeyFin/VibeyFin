@@ -30,6 +30,24 @@ profiles under one account, so profiles are approximated rather than fought.
 | —     | Playback engine on iOS                | Done                                               |
 | —     | Advanced playback                     | Backlog, gated on demand                           |
 
+## What works today
+
+In user terms, per area. The README keeps a short version.
+
+- **Servers:** add a server by address, or find one on your network (UDP discovery). A server is saved once however many addresses reach it, and the one that last worked is tried first. Servers below Jellyfin 10.10 are rejected.
+- **Who's watching?** A profile grid per server. Sign in with a password or Quick Connect; a locked tile means its session ended and it needs signing in again. A profile can have a 4-digit PIN that guards opening it, Settings and switching profile.
+- **Sessions:** sign in once. A profile keeps its session until the server rejects its token or you sign out, and the app reopens straight into the last profile unless you turn on "Always ask who's watching". Passwords are never stored; tokens are encrypted at rest (Android Keystore, iOS Keychain).
+- **Navigation:** Home, Search, Library and Downloads, each with its own back stack. Android has a floating bar at the bottom on phones and tablets; iOS has the system tab bar, at the top on iPad.
+- **Home:** an optional featured title, category buttons (Shows, Movies, New, Categories), Continue watching with Next up, Recently added per library, My List, a row per genre and My media.
+- **Browsing:** a Library tab with filters (Movies, Shows, Collections, sort, genre, decade, people), detail pages for movies and series (cast, seasons and episodes, similar titles, special features, trailers, collections), person and collection pages, and a long-press menu on any poster.
+- **Search:** one search over movies, shows, episodes, people and collections, with filter buttons and a per-profile history.
+- **Playback:** direct play with a transcode fallback, audio and subtitle choice, resume from the server's position, auto-advance into the next episode, and a progress report to the server (also sent after a crash). A lost connection is retried and then explained.
+- **Player extras:** skip intro and credits from the server's media segments (or skip them automatically), scrub previews (trickplay), skip buttons and double-tap seek that add up taps in a row, playback speed, HDR output, picture-in-picture, an optional stats overlay and "Are you still watching?" after a few episodes in a row.
+- **Downloads and offline:** download a movie, an episode, a season or a whole show per profile, play it with no connection, and manage the space in the Downloads tab. When the server can't be reached the app opens on what is downloaded, or you can switch Offline mode on.
+- **Seerr requests:** connect a Seerr linked to the same server to request movies and shows that are not in the library, see their status, and find Seerr's titles on a person's page.
+- **Cast (Android):** play to a Chromecast or Google TV and control it from the app.
+- **Settings (per profile):** quality cap, subtitle style, skip lengths, auto-skip, buffer ahead, still watching, picture-in-picture, Home hero and genre rows, download rules, Kids profile (shows the server's parental limits), PIN, and new-title notifications (off by default; WorkManager on Android, background refresh on iOS). Tablets get a two-pane Settings.
+
 ## Stack
 
 - **Kotlin Multiplatform**: shared core in `shared/` (API client, playback beacon, state, ViewModels,
