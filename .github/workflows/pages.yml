@@ -8,7 +8,6 @@ on:
       - "docs/images/**"
       - "design/logos/**"
       - "iosApp/iosApp/Fonts/**"
-      - "design/store/**"
       - "scripts/site.sh"
       - ".github/workflows/pages.yml"
   workflow_dispatch:

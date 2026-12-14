@@ -450,18 +450,6 @@ section.stores {
   margin: 16px 0 0;
 }
 
-.stores h3 {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink-muted);
-  margin: 40px 0 8px;
-}
-
-.store-rail img {
-  height: min(64vh, 520px);
-  border-color: #3a3a3a;
-}
-
 /* Features */
 
 .features ul {
