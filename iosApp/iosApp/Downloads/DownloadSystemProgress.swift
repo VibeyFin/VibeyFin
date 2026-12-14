@@ -41,23 +41,34 @@ final class DownloadSystemProgress {
     }
 
     private func apply(_ snapshot: DownloadStatus?) {
-        let queueStarted = latest == nil && snapshot != nil
-        if let snapshot, snapshot.title != latest?.title || isWaiting(snapshot) {
+        let cardOpened = latest == nil && snapshot != nil
+        if let snapshot, snapshot.title != latest?.title {
             Self.log.notice("Now: \(snapshot.title, privacy: .public) | \(snapshot.subtitle, privacy: .public)")
         }
+        if latest != nil, snapshot == nil { Self.log.notice("Nothing to show: the queue ended or is waiting") }
         latest = snapshot
-        guard let snapshot else {
-            Self.log.notice("Download queue ended")
-            finish(success: true)
-            requested = false
-            return
-        }
-        if queueStarted { askForPermission() }
+        if cardOpened { askForPermission() }
         guard #available(iOS 26.0, *) else { return }
-        if let task = task as? BGContinuedProcessingTask {
-            update(task, snapshot)
-        } else if registered, !requested, UIApplication.shared.applicationState == .active {
-            submit(snapshot)
+        drive(snapshot)
+        if snapshot == nil { requested = false }
+    }
+
+    @available(iOS 26.0, *)
+    private func drive(_ snapshot: DownloadStatus?) {
+        let running = task as? BGContinuedProcessingTask
+        let canSubmit = registered && UIApplication.shared.applicationState == .active
+        switch DownloadCardStep.next(wanted: snapshot != nil, running: running != nil, requested: requested, canSubmit: canSubmit) {
+        case .update:
+            if let running, let snapshot { update(running, snapshot) }
+        case .submit:
+            if let snapshot { submit(snapshot) }
+        case .close:
+            finish()
+        case .withdraw:
+            // Left queued, it would start with nothing to report and be ended as failed.
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.taskIdentifier)
+        case .nothing:
+            break
         }
     }
 
@@ -73,7 +84,7 @@ final class DownloadSystemProgress {
 
     @available(iOS 26.0, *)
     private func submit(_ snapshot: DownloadStatus) {
-        // One try per queue: a refusal (the system wants a user's action to start one) is not repeated with every progress report.
+        // One try each time the card opens: a refusal (the system wants a user's action to start one) is not repeated with every progress report.
         requested = true
         let request = BGContinuedProcessingTaskRequest(identifier: Self.taskIdentifier, title: snapshot.title, subtitle: snapshot.subtitle)
         request.strategy = .queue
@@ -86,43 +97,39 @@ final class DownloadSystemProgress {
 
     @available(iOS 26.0, *)
     private func begin(_ task: BGContinuedProcessingTask) {
-        finish(success: true)
+        finish()
+        guard let latest else {
+            task.setTaskCompleted(success: true)
+            return
+        }
         self.task = task
+        throttle = ProgressUpdateThrottle(interval: 1)
         Self.log.notice("System progress started")
         // The system ends the task on its own too; the transfers belong to the background session, so they go on and a new task is asked for.
         task.expirationHandler = { [weak self, weak task] in
             DispatchQueue.main.async {
                 guard let self, let task, self.task === task else { return }
                 Self.log.notice("System progress ended by the system or cancelled; downloads go on")
-                self.finish(success: false)
+                self.finish()
                 self.requested = false
             }
         }
-        if let latest { update(task, latest) }
+        update(task, latest)
     }
 
     @available(iOS 26.0, *)
     private func update(_ task: BGContinuedProcessingTask, _ snapshot: DownloadStatus) {
-        guard self.task === task, throttle.allows(title: throttleKey(snapshot), at: Date()) else { return }
+        guard self.task === task, throttle.allows(title: snapshot.title, at: Date()) else { return }
         let units = DownloadProgressUnits.units(done: snapshot.queueDone, total: snapshot.queueTotal)
         DownloadProgressUnits.apply(units, to: task.progress)
         task.updateTitle(snapshot.title, subtitle: snapshot.subtitle)
     }
 
-    /// The title, and the waiting text too: that line does not change with every chunk, so it is not held back.
-    private func throttleKey(_ snapshot: DownloadStatus) -> String {
-        isWaiting(snapshot) ? "\(snapshot.title) \(snapshot.subtitle)" : snapshot.title
-    }
-
-    private func isWaiting(_ snapshot: DownloadStatus) -> Bool {
-        let waitingTexts: [String] = [Strings.shared.downloadWaitingForNetwork, Strings.shared.downloadWaitingForWifi, Strings.shared.downloadWaitingForServer]
-        return waitingTexts.contains(snapshot.subtitle)
-    }
-
-    private func finish(success: Bool) {
+    /// Always a success: the task only shows the downloads, which go on without it.
+    private func finish() {
         guard #available(iOS 26.0, *), let task = task as? BGContinuedProcessingTask else { return }
         self.task = nil
-        Self.log.notice("System progress finished, success \(success, privacy: .public)")
-        task.setTaskCompleted(success: success)
+        Self.log.notice("System progress finished")
+        task.setTaskCompleted(success: true)
     }
 }
