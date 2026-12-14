@@ -249,6 +249,7 @@ VibeyFin is free and open source. If it's useful to you, you can support its dev
 
 <p>
   <a href="https://github.com/sponsors/VibeyFin"><img alt="Sponsor on GitHub" src="https://img.shields.io/badge/Sponsor%20on%20GitHub-161616?style=for-the-badge&logo=githubsponsors&logoColor=e9e9e9"></a>
+  <a href="https://ko-fi.com/vibeyfin"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Support%20on%20Ko--fi-161616?style=for-the-badge&logo=kofi&logoColor=e9e9e9"></a>
   <a href="https://buymeacoffee.com/vibeyfin"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-161616?style=for-the-badge&logo=buymeacoffee&logoColor=e9e9e9"></a>
 </p>
 
