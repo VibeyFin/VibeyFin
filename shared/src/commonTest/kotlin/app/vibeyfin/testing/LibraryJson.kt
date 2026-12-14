@@ -106,7 +106,7 @@ fun itemJson(
             videoRange?.let {
                 """{"Index":0,"Type":"Video","VideoRangeType":""" + string(it) + "}"
             } ?: ""
-        ) + "]",
+            ) + "]",
         """"SomethingWeDontRead":true""",
     )
     return fields.joinToString(prefix = "{", postfix = "}")
