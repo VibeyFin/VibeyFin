@@ -1,11 +1,21 @@
 <p align="center">
-  <a href="https://vibeyfin.github.io/VibeyFin/"><img src="docs/images/banner.png" alt="VibeyFin: a fast, artwork-first Jellyfin client for Android and iOS" width="100%"></a>
+  <a href="https://vibeyfin.github.io/VibeyFin/"><img src="docs/images/readme/hero.webp" alt="VibeyFin: your Jellyfin library, ready to binge. Home, a movie and a series on three phones" width="100%"></a>
+</p>
+
+<h1 align="center">VibeyFin</h1>
+
+<p align="center">
+  A fast, artwork-first <a href="https://jellyfin.org">Jellyfin</a> client, native on Android, iPhone and iPad,<br>
+  with <a href="https://docs.seerr.dev">Seerr</a> requests built in. Free and open source.
 </p>
 
 <p align="center">
-  A fast, artwork-first <a href="https://jellyfin.org">Jellyfin</a> client, native on Android, iPhone and iPad,
-  with <a href="https://docs.seerr.dev">Seerr</a> requests built in.
+  <a href="https://github.com/VibeyFin/VibeyFin/releases"><img src="docs/images/badges/android-apk.png" alt="Download the APK for Android" height="52"></a>
+  <a href="#install"><img src="docs/images/badges/testflight.png" alt="Join the beta on TestFlight (coming soon)" height="52"></a>
+  <a href="#install"><img src="docs/images/badges/google-play.png" alt="Join the test on Google Play (coming soon)" height="52"></a>
 </p>
+
+<p align="center"><sub>TestFlight and Google Play testing open soon.</sub></p>
 
 <p align="center">
   <b><a href="https://vibeyfin.github.io/VibeyFin/">Website</a></b>
@@ -17,12 +27,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/VibeyFin/VibeyFin/releases"><img src="docs/images/badges/android-apk.png" alt="Download the APK for Android" height="52"></a>
-  <a href="#"><img src="docs/images/badges/testflight.png" alt="Join the beta on TestFlight (coming soon)" height="52"></a>
-  <a href="#"><img src="docs/images/badges/google-play.png" alt="Join the test on Google Play (coming soon)" height="52"></a>
-</p>
-
-<p align="center">
   <a href="https://github.com/VibeyFin/VibeyFin/actions/workflows/pr.yml?query=branch%3Amain"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/VibeyFin/VibeyFin/pr.yml?branch=main&label=CI&style=flat-square&labelColor=161616"></a>
   <a href="https://github.com/VibeyFin/VibeyFin/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/VibeyFin/VibeyFin?include_prereleases&label=release&style=flat-square&labelColor=161616&color=2b2b2b"></a>
   <a href="LICENSE"><img alt="Licence: MPL-2.0" src="https://img.shields.io/github/license/VibeyFin/VibeyFin?label=licence&style=flat-square&labelColor=161616&color=2b2b2b"></a>
@@ -30,60 +34,62 @@
   <img alt="Kotlin version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FVibeyFin%2FVibeyFin%2Fmain%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&label=Kotlin&style=flat-square&labelColor=161616&color=2b2b2b&logo=kotlin&logoColor=e9e9e9">
 </p>
 
-<p align="center">
-  <img src="design/store/ios-phone/01.jpg" alt="Your library, ready to binge: Home on iPhone" width="19%">
-  <img src="design/store/android-phone/02.jpg" alt="Who's watching? on Android" width="19%">
-  <img src="design/store/android-phone/03.jpg" alt="Straight to Play: a movie's page on Android" width="19%">
-  <img src="design/store/ios-phone/04.jpg" alt="Skip the intro: the player on iPhone" width="19%">
-  <img src="design/store/android-phone/05.jpg" alt="Tablets and foldables, too" width="19%">
-</p>
-
 ## Features
 
-<table>
-  <tr>
-    <td width="50%" valign="top"><b>Feels like the big streaming apps</b><br>"Who's watching?", a featured title on Home, rows of posters, Continue watching and Next up, and artwork everywhere.</td>
-    <td width="50%" valign="top"><b>Native on every device</b><br>SwiftUI on iPhone and iPad, Jetpack Compose with Material 3 on Android phones, tablets and foldables, over one shared Kotlin core.</td>
-  </tr>
-  <tr>
-    <td valign="top"><b>Plays almost anything</b><br>Direct play where the device can, a transcode where it can't, and on iOS an FFmpeg engine for MKV, AV1, DTS, TrueHD and the rest. HDR, picture-in-picture, and Chromecast on Android.</td>
-    <td valign="top"><b>Player extras</b><br>Skip intro and credits, scrub previews, playback speed, audio and subtitle choice, and "Are you still watching?".</td>
-  </tr>
-  <tr>
-    <td valign="top"><b>Sign in once</b><br>Profiles keep their session until the server ends it. Passwords are never stored; tokens are encrypted on the device. Profiles can have a PIN, and Kids profiles follow the server's parental limits.</td>
-    <td valign="top"><b>Downloads</b><br>Save a movie, an episode, a season or a whole show and watch it offline.</td>
-  </tr>
-  <tr>
-    <td valign="top"><b>Requests with Seerr</b><br>Ask for movies and shows that aren't in your library, without leaving the app.</td>
-    <td valign="top"><b>Yours to tune</b><br>Twelve themes, quality, subtitles, Home rows and more, set per profile.</td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/images/readme/artwork.webp" alt="Artwork first, then straight to Play: a movie on Android and the Library on iPhone" width="100%">
+</p>
+
+**Feels like the big streaming apps.** A featured title on Home, rows of posters, Continue watching and Next up. Title pages lead with the artwork.
+
+<p align="center">
+  <img src="docs/images/readme/player.webp" alt="A player that gets out of the way: a preview image above the scrubber on an Android tablet" width="100%">
+</p>
+
+**Plays almost anything.** Direct play where the device can, a transcode where it can't, and on iOS an FFmpeg engine for MKV, AV1, DTS, TrueHD and the rest. Skip intro and credits, scrub previews, playback speed, picture-in-picture, and Chromecast on Android.
+
+<p align="center">
+  <img src="docs/images/readme/screens.webp" alt="At home on tablets and foldables: Home on an iPad and on an open Android foldable" width="100%">
+</p>
+
+**Native on every device.** SwiftUI on iPhone and iPad, Jetpack Compose with Material 3 on Android, over one shared Kotlin core. Layouts follow a foldable, the iPhone Duo included, from closed to fully open.
+
+<p align="center">
+  <img src="docs/images/readme/yours.webp" alt="A profile for everyone, a look of their own: Who's watching? and the theme settings on Android" width="100%">
+</p>
+
+**Yours to tune.** Twelve themes, quality, subtitles, Home rows and more, set per profile.
+
+### And the rest
+
+| | |
+| --- | --- |
+| **Sign in once** | Profiles keep their session until the server ends it. Passwords are never stored; tokens are encrypted on the device. |
+| **PINs and Kids profiles** | Lock a profile with a PIN. Kids profiles follow the server's parental limits. |
+| **Downloads** | Save a movie, an episode, a season or a whole show and watch it offline. |
+| **Requests with Seerr** | Ask for movies and shows that aren't in your library, without leaving the app. |
 
 The full list, area by area, is in the [roadmap](docs/ROADMAP.md#what-works-today).
 
-## Runs on every screen
+## Install
 
-<table>
-  <tr>
-    <th>Phones</th>
-    <th>Tablets</th>
-    <th>Foldables</th>
-  </tr>
-  <tr>
-    <td align="center" valign="bottom"><img src="docs/images/screenshots/ios-phone/02-home.webp" alt="Home on iPhone" width="150"></td>
-    <td align="center" valign="bottom"><img src="docs/images/screenshots/ios-tablet/02-home.webp" alt="Home on iPad" width="320"></td>
-    <td align="center" valign="bottom"><img src="docs/images/screenshots/android-fold/02-home.webp" alt="Home on an open Android foldable" width="190"> <img src="docs/images/screenshots/android-fold/13-cover-home.webp" alt="Home on the foldable's cover screen" width="88"></td>
-  </tr>
-  <tr>
-    <td align="center">Android and iPhone</td>
-    <td align="center">iPad and Android tablets</td>
-    <td align="center">Android foldables and the iPhone Duo, open or closed</td>
-  </tr>
-</table>
+| | |
+| --- | --- |
+| **Android** | Download the APK from the [latest release](https://github.com/VibeyFin/VibeyFin/releases) and open it on your phone, tablet or foldable. Later releases install over it. A Google Play test track is coming. |
+| **iPhone and iPad** | A TestFlight beta is coming. Until then, build it from source with Xcode ([`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)). |
+
+## Requirements
+
+- A [Jellyfin](https://jellyfin.org) server, version 10.10 or newer. For skip intro, the server needs a segment
+  plugin (Intro Skipper or Chapter Segments Provider).
+- Android 8.0 or newer, or iOS and iPadOS 18 or newer.
+- [Seerr](https://docs.seerr.dev) is optional. Request features stay hidden until one is connected.
 
 ## Screenshots
 
-<details open>
+Every device, in the default theme. Open one to look around.
+
+<details>
 <summary><b>Android phone</b></summary>
 <p align="center">
   <img src="docs/images/screenshots/android-phone/02-home.webp" alt="Home on Android: a featured title above Continue watching and My List" width="19%">
@@ -155,12 +161,13 @@ The full list, area by area, is in the [roadmap](docs/ROADMAP.md#what-works-toda
 </p>
 </details>
 
-## In the stores
+<details>
+<summary><b>Store screenshots</b></summary>
 
-Store listings are on the way. These are the screenshots they will use, rendered from [`design/store/`](design/store) with `scripts/render-store.sh`.
+Store listings are on the way. These are rendered from [`design/store/`](design/store) with `scripts/render-store.sh`.
 
-<details open>
-<summary><b>Google Play: phone</b></summary>
+**Google Play: phone**
+
 <p align="center">
   <img src="design/store/android-phone/01.jpg" alt="Your library, ready to binge" width="16%">
   <img src="design/store/android-phone/02.jpg" alt="Who's watching?" width="16%">
@@ -169,10 +176,9 @@ Store listings are on the way. These are the screenshots they will use, rendered
   <img src="design/store/android-phone/05.jpg" alt="Tablets and foldables, too" width="16%">
   <img src="design/store/android-phone/06.jpg" alt="Make it yours" width="16%">
 </p>
-</details>
 
-<details open>
-<summary><b>App Store: iPhone</b></summary>
+**App Store: iPhone**
+
 <p align="center">
   <img src="design/store/ios-phone/01.jpg" alt="Your library, ready to binge" width="19%">
   <img src="design/store/ios-phone/02.jpg" alt="Who's watching?" width="19%">
@@ -180,10 +186,9 @@ Store listings are on the way. These are the screenshots they will use, rendered
   <img src="design/store/ios-phone/04.jpg" alt="Skip the intro" width="19%">
   <img src="design/store/ios-phone/05.jpg" alt="iPad and foldables, too" width="19%">
 </p>
-</details>
 
-<details>
-<summary><b>Google Play: tablet</b></summary>
+**Google Play: tablet**
+
 <p align="center">
   <img src="design/store/android-tablet/01.jpg" alt="Your library, ready to binge, on an Android tablet" width="49%">
   <img src="design/store/android-tablet/02.jpg" alt="Straight to Play, on an Android tablet" width="49%">
@@ -191,10 +196,9 @@ Store listings are on the way. These are the screenshots they will use, rendered
   <img src="design/store/android-tablet/04.jpg" alt="Who's watching?, on an Android tablet" width="49%">
   <img src="design/store/android-tablet/05.jpg" alt="Foldables, too" width="49%">
 </p>
-</details>
 
-<details>
-<summary><b>App Store: iPad</b></summary>
+**App Store: iPad**
+
 <p align="center">
   <img src="design/store/ios-tablet/01.jpg" alt="Your library, ready to binge, on iPad" width="49%">
   <img src="design/store/ios-tablet/02.jpg" alt="Straight to Play, on iPad" width="49%">
@@ -202,21 +206,8 @@ Store listings are on the way. These are the screenshots they will use, rendered
   <img src="design/store/ios-tablet/04.jpg" alt="Who's watching?, on iPad" width="49%">
   <img src="design/store/ios-tablet/05.jpg" alt="Your whole library, on iPad" width="49%">
 </p>
+
 </details>
-
-## Install
-
-| | |
-| --- | --- |
-| **Android** | Download the APK from the [latest release](https://github.com/VibeyFin/VibeyFin/releases) and open it on your phone, tablet or foldable. Later releases install over it. A Google Play test track is coming. |
-| **iPhone and iPad** | A TestFlight beta is coming. Until then, build it from source with Xcode ([`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)). |
-
-## Requirements
-
-- A [Jellyfin](https://jellyfin.org) server, version 10.10 or newer. For skip intro, the server needs a segment
-  plugin (Intro Skipper or Chapter Segments Provider).
-- Android 8.0 or newer, or iOS and iPadOS 18 or newer.
-- [Seerr](https://docs.seerr.dev) is optional. Request features stay hidden until one is connected.
 
 ## Status and known limitations
 
