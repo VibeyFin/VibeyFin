@@ -10,14 +10,17 @@
 #   User        "nodownload" (a second user, downloading switched off), created once and kept that way
 #   User        "nopassword" (no password: a tile that signs in without a sheet)
 #   User        "hidden" (password vibeyfin-test, hidden from the sign-in screen: only "Other user" reaches it)
+#   Showcase    "showcase" (password vibeyfin-test) sees only the Films and Series libraries: Sintel resumed at 24 s
+#               of 60 s, Caminandes S01E01 watched (so Next up is S01E02), My List Big Buck Bunny, Caminandes, Spring
 #   Sign-in     every other user is listed on the sign-in screen (Jellyfin hides new users by default)
 #   Cleared     everything else among these fixtures (not played, no resume, not a favourite)
-# The expectations are the "Page fixtures" section of docs/test-server.md.
+# The expectations are the "Page fixtures" and "Showcase" sections of docs/test-server.md.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 export JF_URL JF_USER JF_PASS AUTH_HDR JF_NODL_USER JF_NODL_PASS
 export KIDS_USER="kids" KIDS_PASS="vibeyfin-kids"
 export NOPW_USER="nopassword" HIDDEN_USER="hidden" HIDDEN_PASS="vibeyfin-test"
+export SHOWCASE_USER="showcase" SHOWCASE_PASS="vibeyfin-test"
 
 exec python3 -I - <<'PY'
 import json, os, sys, time, urllib.parse, urllib.request
@@ -47,7 +50,8 @@ def items(**query):
 
 
 # Wait (bounded) for the scan to find the fixtures.
-WANT = {"Series": {"Saga Show", "Solo Season"}, "Movie": {"Starlit Crown", "Starlit Crown II", "Neon Night", "Bare Item"}}
+WANT = {"Series": {"Saga Show", "Solo Season", "Caminandes"},
+        "Movie": {"Starlit Crown", "Starlit Crown II", "Neon Night", "Bare Item", "Sintel", "Big Buck Bunny", "Spring"}}
 for _ in range(60):
     found = {t: {i["Name"] for i in items(IncludeItemTypes=t)} for t in WANT}
     if all(WANT[t] <= found[t] for t in WANT):
@@ -120,6 +124,27 @@ if os.environ["NOPW_USER"] not in users:
     call("/Users/New", token, method="POST", body={"Name": os.environ["NOPW_USER"]})
 if os.environ["HIDDEN_USER"] not in users:
     call("/Users/New", token, method="POST", body={"Name": os.environ["HIDDEN_USER"], "Password": os.environ["HIDDEN_PASS"]})
+# Showcase user: created once by name; its libraries and user data are set every run.
+folders = {f["Name"]: f["ItemId"] for f in call("/Library/VirtualFolders", token)}
+users = {u["Name"]: u for u in call("/Users", token)}
+showcase = users.get(os.environ["SHOWCASE_USER"]) or call(
+    "/Users/New", token, method="POST", body={"Name": os.environ["SHOWCASE_USER"], "Password": os.environ["SHOWCASE_PASS"]})
+policy = call(f"/Users/{showcase['Id']}", token)["Policy"]
+policy.update(IsAdministrator=False, EnableAllFolders=False, EnabledFolders=[folders["Films"], folders["Series"]])
+call(f"/Users/{showcase['Id']}/Policy", token, method="POST", body=policy)
+caminandes = one("Series", "Caminandes")
+llama_drama = next(e for e in call(f"/Shows/{caminandes['Id']}/Episodes?userId={uid}", token)["Items"] if e["IndexNumber"] == 1)
+showcase_data = {
+    one("Movie", "Sintel")["Id"]: dict(PlaybackPositionTicks=24 * TICKS),
+    llama_drama["Id"]: dict(Played=True, PlayCount=1, LastPlayedDate=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
+    one("Movie", "Big Buck Bunny")["Id"]: dict(IsFavorite=True),
+    caminandes["Id"]: dict(IsFavorite=True),
+    one("Movie", "Spring")["Id"]: dict(IsFavorite=True),
+}
+for item_id, data in showcase_data.items():
+    call(f"/UserItems/{item_id}/UserData?userId={showcase['Id']}", token, method="POST",
+         body=dict(dict(Played=False, IsFavorite=False, PlaybackPositionTicks=0, PlayCount=0), **data))
+
 # Jellyfin hides new users from the sign-in screen; every test user is listed except "hidden".
 for user in call("/Users", token):
     policy = call(f"/Users/{user['Id']}", token)["Policy"]

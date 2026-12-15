@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>README panels</title>
+  <style>
+    @font-face {
+      font-family: "Archivo Condensed";
+      src: url("/iosApp/iosApp/Fonts/ArchivoCondensed-ExtraBold.ttf");
+      font-weight: 800;
+    }
+
+    * { box-sizing: border-box; margin: 0; }
+    html, body { background: transparent; }
+    img { display: block; }
+
+    .panel {
+      position: relative;
+      display: none;
+      width: 1760px;
+      height: 800px;
+      overflow: hidden;
+      border-radius: 40px;
+      background: #000000;
+      color: #e9e9e9;
+      isolation: isolate;
+    }
+    .panel:target { display: block; }
+    .panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 2px solid #2a2a2a;
+      border-radius: inherit;
+    }
+
+    .glow {
+      position: absolute;
+      inset: -80px;
+      z-index: -1;
+      width: calc(100% + 160px);
+      height: calc(100% + 160px);
+      object-fit: cover;
+      object-position: top;
+      filter: blur(70px) saturate(1.3);
+      opacity: 0.4;
+    }
+
+    .copy { position: absolute; left: 96px; top: 50%; width: 700px; transform: translateY(-50%); }
+    .right .copy { left: 1010px; width: 660px; }
+    .lockup { height: 84px; margin: 0 0 52px -18px; }
+    .bar {
+      width: 88px;
+      height: 10px;
+      margin-bottom: 36px;
+      border-radius: 5px;
+      background: linear-gradient(90deg, #e07a45 62%, #3a3a3c 62%);
+    }
+    h1 { font: 800 116px/0.98 "Archivo Condensed"; letter-spacing: -0.01em; text-wrap: balance; }
+    #hero h1 { font-size: 132px; }
+
+    .device {
+      position: absolute;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      background: #0e0e0e;
+      box-shadow: 0 40px 90px rgba(0, 0, 0, 0.75);
+    }
+    .phone { border-radius: 38px; }
+    .tablet { border-radius: 30px; }
+  </style>
+</head>
+<body>
+  <section class="panel" id="hero">
+    <img class="glow" src="/docs/images/screenshots/android-phone/04-series.webp" alt="">
+    <div class="copy">
+      <img class="lockup" src="/design/logos/logo-lockup-dark.svg" alt="">
+      <h1>Your Jellyfin library, ready to binge.</h1>
+    </div>
+    <img class="device phone" style="left:850px;top:190px;width:290px" src="/docs/images/screenshots/android-phone/03-movie.webp" alt="">
+    <img class="device phone" style="left:1400px;top:190px;width:290px" src="/docs/images/screenshots/android-phone/04-series.webp" alt="">
+    <img class="device phone" style="left:1100px;top:92px;width:340px" src="/docs/images/screenshots/ios-phone/02-home.webp" alt="">
+  </section>
+
+  <section class="panel right" id="artwork">
+    <img class="glow" src="/docs/images/screenshots/android-phone/03-movie.webp" alt="">
+    <img class="device phone" style="left:96px;top:72px;width:370px" src="/docs/images/screenshots/android-phone/03-movie.webp" alt="">
+    <img class="device phone" style="left:520px;top:150px;width:370px" src="/docs/images/screenshots/ios-phone/05-library.webp" alt="">
+    <div class="copy"><div class="bar"></div><h1>Artwork first, then straight to Play.</h1></div>
+  </section>
+
+  <section class="panel" id="player">
+    <img class="glow" src="/docs/images/screenshots/android-tablet/11-trickplay.webp" alt="">
+    <div class="copy" style="width:600px"><div class="bar"></div><h1>A player that gets out of the way.</h1></div>
+    <img class="device tablet" style="left:760px;top:96px;width:1120px" src="/docs/images/screenshots/android-tablet/11-trickplay.webp" alt="">
+  </section>
+
+  <section class="panel right" id="screens">
+    <img class="glow" src="/docs/images/screenshots/ios-tablet/02-home.webp" alt="">
+    <img class="device tablet" style="left:-120px;top:90px;width:820px" src="/docs/images/screenshots/ios-tablet/02-home.webp" alt="">
+    <img class="device tablet" style="left:470px;top:270px;width:440px" src="/docs/images/screenshots/android-fold/02-home.webp" alt="">
+    <div class="copy"><div class="bar"></div><h1>At home on tablets and foldables.</h1></div>
+  </section>
+
+  <section class="panel" id="yours">
+    <img class="glow" src="/docs/images/screenshots/android-phone/12-theme.webp" alt="">
+    <div class="copy"><div class="bar"></div><h1>A profile for everyone, a look of their own.</h1></div>
+    <img class="device phone" style="left:870px;top:72px;width:370px" src="/docs/images/screenshots/android-phone/01-whos-watching.webp" alt="">
+    <img class="device phone" style="left:1294px;top:150px;width:370px" src="/docs/images/screenshots/android-phone/12-theme.webp" alt="">
+  </section>
+</body>
+</html>

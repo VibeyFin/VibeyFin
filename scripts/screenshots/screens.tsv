@@ -1,0 +1,13 @@
+# name	devices	where to go (signed in as "showcase" on the test server, VibeyFin theme)
+# No person page: Jellyfin fetches cast photos from TMDb, and those are not ours to publish.
+01-whos-watching	phone,tablet	Who's watching? (Settings › Switch profile), the showcase tile and a few others
+02-home	phone,tablet	Home, scrolled to the top with Sintel in the hero: Continue watching (Sintel, Caminandes) and My List
+03-movie	phone,tablet	Sintel's detail page, top
+04-series	phone,tablet	Caminandes' detail page, scrolled so the episode list shows
+05-library	phone,tablet	Library, Movies and Shows together, sorted by name
+06-search	phone,tablet	Search for "sp": Spring and Sprite Fright
+08-seerr-request	phone,tablet	A Seerr title that is not in the library, with the request sheet open
+09-player	phone,tablet	Sintel playing at about 0:30 with the controls showing
+10-skip-intro	phone	Sintel from the start, at about 0:08: the Skip intro button
+11-trickplay	phone,tablet	Sintel, dragging the scrubber: the scrub preview
+12-theme	phone,tablet	Settings › Home and look › Theme, VibeyFin selected

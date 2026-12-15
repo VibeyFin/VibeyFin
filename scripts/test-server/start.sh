@@ -65,6 +65,8 @@ add_lib() { # name, type, path, options
 add_lib Shows tvshows /media/shows "$(library_options true)"
 add_lib Movies movies /media/movies "$(library_options true)"
 add_lib Failures movies /media/failures "$(library_options false)"
+add_lib Films movies /media/showcase/films "$(library_options true)"
+add_lib Series tvshows /media/showcase/series "$(library_options true)"
 curl -sf "${AUTHED[@]}" -X POST "${JF_URL}/Library/Refresh" >/dev/null || true
 
 # Wait for the scan to find every media file we generated (bounded), then run the trickplay and segment tasks now
