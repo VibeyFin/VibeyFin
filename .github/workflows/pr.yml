@@ -74,6 +74,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew :shared:iosSimulatorArm64Test
       - run: >-
-          xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp
+          xcodebuild test -project iosApp/VibeyFin-iOS.xcodeproj -scheme VibeyFin-iOS
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2'
           CODE_SIGNING_ALLOWED=NO

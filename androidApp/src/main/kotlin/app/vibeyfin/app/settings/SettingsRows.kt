@@ -38,6 +38,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +57,7 @@ import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.ui.common.AvatarTint
 import app.vibeyfin.ui.settings.ActionItem
 import app.vibeyfin.ui.settings.ChoiceItem
+import app.vibeyfin.ui.settings.ExternalLinkItem
 import app.vibeyfin.ui.settings.InfoItem
 import app.vibeyfin.ui.settings.LinkItem
 import app.vibeyfin.ui.settings.SettingKey
@@ -253,6 +256,15 @@ fun ActionRow(item: ActionItem, onClick: () -> Unit) {
             Modifier.weight(1f),
             titleColor = if (item.destructive) VibeyFinTokens.Colors.danger else MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+@Composable
+fun ExternalLinkRow(item: ExternalLinkItem) {
+    val uriHandler: UriHandler = LocalUriHandler.current
+
+    RowFrame(modifier = Modifier.dimmedUnless(item.enabled).clickable(enabled = item.enabled, role = Role.Button) { uriHandler.openUri(item.url) }) {
+        RowText(item.title, item.help, Modifier.weight(1f))
     }
 }
 

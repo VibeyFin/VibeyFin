@@ -77,7 +77,7 @@ Gaps: I found no Apple page on AVKit or `AVPlayerViewController` full-screen beh
 ## 5. VibeyFin: what exists and what is affected
 
 Current state (grep of `iosApp/iosApp`):
-- Deployment target is iOS 18.0 (`iosApp/iosApp.xcodeproj/project.pbxproj`). Duo APIs are iOS 27.1, so they need `#available(iOS 27.1, *)`.
+- Deployment target is iOS 18.0 (`iosApp/VibeyFin-iOS.xcodeproj/project.pbxproj`). Duo APIs are iOS 27.1, so they need `#available(iOS 27.1, *)`.
 - `horizontalSizeClass` is already used in about 15 views (Home hero and carousel, Item, Library children and collection header, Seerr rows and title, Person, Downloads, Settings split view, `Theme.swift` margins, `TabHeader`, `Skeletons`, Who's watching). Regular width gives wider margins (`Space.regularMargin`).
 - Good: `TabHeader.swift` branches on `userInterfaceIdiom == .pad && sizeClass == .regular` (lines 101 and 262). On Duo the inner display is regular width with the phone idiom, so it takes the phone path. This is the main idiom-based assumption to remove.
 - `OrientationLock.swift` returns portrait for the phone idiom and forces landscape for the player. On the inner display, orientations are not honoured as listed, so the "iPhone stays portrait" rule and the player landscape lock behave differently there.
@@ -262,7 +262,7 @@ Separate small bugs found on the way (file as their own issues): the extra top g
 - [ ] VoiceOver and Dynamic Type spot-checked on the inner display.
 - [ ] Any iOS 27.1 API sits behind `#available(iOS 27.1, *)`; the iOS 18 deployment target is unchanged.
 - [ ] Mockup added to the design system artifact; docs/design/ios.md updated.
-- [ ] `./gradlew :shared:iosSimulatorArm64Test` and `xcodebuild test` (iosAppTests) pass; `swiftlint lint --strict` clean. New Swift helpers have XCTest cases.
+- [ ] `./gradlew :shared:iosSimulatorArm64Test` and `xcodebuild test` (VibeyFin-iOSTests) pass; `swiftlint lint --strict` clean. New Swift helpers have XCTest cases.
 - [ ] PR description states plainly whether verification was in the simulator only (no physical Duo).
 ```
 

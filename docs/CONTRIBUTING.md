@@ -37,7 +37,7 @@ Android:
 ./gradlew :androidApp:installDebug      # install on the connected device or emulator
 ```
 
-iOS: open `iosApp/iosApp.xcodeproj` in Xcode and run. Xcode builds the shared framework itself
+iOS: open `iosApp/VibeyFin-iOS.xcodeproj` in Xcode and run. Xcode builds the shared framework itself
 (`./gradlew :shared:embedAndSignAppleFrameworkForXcode`). To run on a device, put `TEAM_ID=<your team>` in
 `iosApp/Configuration/Local.xcconfig` (git-ignored); the simulator doesn't need it.
 
@@ -48,7 +48,7 @@ iOS: open `iosApp/iosApp.xcodeproj` in Xcode and run. Xcode builds the shared fr
 ./gradlew :shared:connectedAndroidDeviceTest   # the platform tests (Keystore vault, discovery, wiring) on a device or emulator
 ./gradlew :shared:iosSimulatorArm64Test        # the shared tests on the iOS simulator (needs Xcode)
 ./gradlew :shared:allTests                     # the shared tests on every target (needs Xcode)
-xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp \
+xcodebuild test -project iosApp/VibeyFin-iOS.xcodeproj -scheme VibeyFin-iOS \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'   # the Swift unit tests in iosApp/Tests/
 ```
 

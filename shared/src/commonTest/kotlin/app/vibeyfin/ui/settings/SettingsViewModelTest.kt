@@ -2083,6 +2083,15 @@ class SettingsViewModelTest {
         assertTrue(SettingKey.AdvancedPage in viewModel(appVersion = "1.0").uiState.first { !it.locked }.rootKeys())
     }
 
+    @Test
+    fun `the privacy policy is one tap from Advanced with nobody signed in`() = runTest {
+        val advanced: List<SettingItem> = viewModel(appVersion = "1.0").uiState.first { !it.locked }.items(SettingsPageId.Advanced)
+        val policy: ExternalLinkItem = advanced.filterIsInstance<ExternalLinkItem>().single { it.key == SettingKey.PrivacyPolicy }
+
+        assertEquals("Privacy policy", policy.title)
+        assertEquals("https://github.com/VibeyFin/VibeyFin/blob/main/PRIVACY.md", policy.url)
+    }
+
     // Runs [block] against a [SlowDatabase], letting its reads through until the block is done.
     private suspend fun SlowDatabase.now(block: suspend () -> Unit) {
         // Outside the test's scheduler: a read on the slow database's own scheduler from inside it is refused.

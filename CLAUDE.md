@@ -152,8 +152,8 @@ apps share are in `guardrails.md`; which Jellyfin field drives which UI is in `j
 - **iOS unit tests are required when the tools are available** (macOS with Xcode and an iOS simulator).
   Every implementation that touches iOS code or shared code the iOS app uses must then pass both
   `./gradlew :shared:iosSimulatorArm64Test` (the `iosMain` facades) and
-  `xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`
-  (XCTest target `iosAppTests` in `iosApp/Tests/`, for non-UI Swift logic) before it is called done.
+  `xcodebuild test -project iosApp/VibeyFin-iOS.xcodeproj -scheme VibeyFin-iOS -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`
+  (XCTest target `VibeyFin-iOSTests` in `iosApp/Tests/`, for non-UI Swift logic) before it is called done.
   When a tool is missing, skip it and say which one. There are no UI or end-to-end tests on iOS, as on
   Android: put behaviour in the ViewModel and test it in `shared/`, and test pure Swift helpers with
   XCTest. New Swift logic that isn't a view gets a test in `iosApp/Tests/`. Say plainly when the iOS
