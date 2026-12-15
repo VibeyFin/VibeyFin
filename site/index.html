@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VibeyFin: a fast, artwork-first Jellyfin client</title>
-  <meta name="description" content="VibeyFin is a free, open-source Jellyfin client, native on Android, iPhone and iPad, with Seerr requests built in.">
+  <title>VibeyFin: a Jellyfin client that feels like the big streaming apps</title>
+  <meta name="description" content="A Jellyfin client that feels like the big streaming apps, truly native on Android, iPhone and iPad. Free and open source.">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://vibeyfin.github.io/VibeyFin/">
@@ -13,13 +13,13 @@
   <link rel="preload" href="fonts/ArchivoCondensed-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="VibeyFin">
-  <meta property="og:title" content="VibeyFin: a fast, artwork-first Jellyfin client">
-  <meta property="og:description" content="Free and open source. Native on Android, iPhone and iPad, with Seerr requests built in.">
+  <meta property="og:title" content="VibeyFin: a Jellyfin client that feels like the big streaming apps">
+  <meta property="og:description" content="Truly native on Android, iPhone and iPad. Free and open source.">
   <meta property="og:url" content="https://vibeyfin.github.io/VibeyFin/">
   <meta property="og:image" content="https://vibeyfin.github.io/VibeyFin/images/social-preview.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="The VibeyFin logo on black: a fast, artwork-first Jellyfin client for Android and iOS">
+  <meta property="og:image:alt" content="The VibeyFin logo on black: a Jellyfin client that feels like the big streaming apps">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="styles.css">
   <script src="release.js" defer></script>
@@ -45,16 +45,12 @@
     <div class="hero-copy">
       <p class="eyebrow">Free and open-source Jellyfin client</p>
       <h1 id="hero-title">Your Jellyfin library, ready to binge.</h1>
-      <p class="pitch">Profiles, a featured title, rows of artwork and a player that gets out of the way. Native on Android, iPhone and iPad, with Seerr requests built in.</p>
+      <p class="pitch">A Jellyfin client that feels like the big streaming apps, truly native on Android, iPhone and iPad.</p>
       <div class="actions">
         <a class="button" id="download" href="https://github.com/VibeyFin/VibeyFin/releases">Download for Android</a>
         <a class="ghost" href="https://github.com/VibeyFin/VibeyFin">View on GitHub <span aria-hidden="true">→</span></a>
       </div>
-      <div class="badges">
-        <a href="#" aria-label="Join the beta on TestFlight (coming soon)"><img src="images/badges/testflight.png" alt="Join the beta on TestFlight" width="190" height="64"></a>
-        <a href="#" aria-label="Join the test on Google Play (coming soon)"><img src="images/badges/google-play.png" alt="Join the test on Google Play" width="211" height="64"></a>
-      </div>
-      <p class="note" id="release-note">TestFlight and Google Play testing open soon. Until then, iPhone and iPad build from source.</p>
+      <p class="note"><b class="beta">Beta</b> There's no iPhone or iPad build to install yet. TestFlight and Google Play testing open soon.</p>
       <ul class="platforms" aria-label="Runs on">
         <li>Android phones</li>
         <li>iPhone</li>
@@ -87,9 +83,9 @@
           <img class="device phone" src="images/screenshots/android-phone/03-movie.webp" alt="A movie's page on Android with Resume, the plot and More like this" loading="lazy" width="720" height="1600">
         </div>
         <div class="highlight-copy">
-          <p class="kicker">Artwork first</p>
-          <h2>Feels like the big streaming apps.</h2>
-          <p>A featured title on Home, rows of posters, Continue watching and Next up. Title pages lead with the backdrop and logo, then get straight to Play.</p>
+          <p class="kicker">Browsing</p>
+          <h2>Artwork first, then straight to Play.</h2>
+          <p>A featured title on Home, rows of posters, Continue watching and Next up. Title pages lead with the backdrop and logo.</p>
         </div>
       </article>
 
@@ -126,6 +122,17 @@
           <p>Twelve themes, from true black to midnight blue, plus quality, subtitles and Home rows, all set per profile.</p>
         </div>
       </article>
+
+      <article class="highlight flip">
+        <div class="highlight-media">
+          <img class="device phone" src="images/screenshots/android-phone/08-seerr-request.webp" alt="A requested movie on Android, waiting for approval, with Cancel request" loading="lazy" width="1054" height="1600">
+        </div>
+        <div class="highlight-copy">
+          <p class="kicker">Requests</p>
+          <h2>Not in your library? Ask for it.</h2>
+          <p>Connect Seerr to request movies and shows without leaving the app, then see whether each request is waiting or approved.</p>
+        </div>
+      </article>
     </section>
 
     <section class="screens" id="screens" aria-labelledby="screens-title">
@@ -141,17 +148,13 @@
       </div>
 
       <div class="rail" role="tabpanel" id="panel-android-phone" aria-labelledby="tab-android-phone" tabindex="0">
-        <img src="images/screenshots/android-phone/01-whos-watching.webp" alt="Who's watching? on Android with the profiles on one server" loading="lazy">
         <img src="images/screenshots/android-phone/02-home.webp" alt="Home on Android: a featured title above Continue watching and My List" loading="lazy">
-        <img src="images/screenshots/android-phone/03-movie.webp" alt="A movie's page on Android with Resume, the plot and More like this" loading="lazy">
         <img src="images/screenshots/android-phone/04-series.webp" alt="A series on Android with its seasons and episodes" loading="lazy">
         <img src="images/screenshots/android-phone/05-library.webp" alt="The Library on Android: a grid of movie and show posters" loading="lazy">
         <img src="images/screenshots/android-phone/06-search.webp" alt="Search on Android with results as you type" loading="lazy">
-        <img src="images/screenshots/android-phone/12-theme.webp" alt="Theme settings on Android with the VibeyFin theme selected" loading="lazy">
       </div>
       <div class="rail" role="tabpanel" id="panel-iphone" aria-labelledby="tab-iphone" tabindex="0" hidden>
         <img src="images/screenshots/ios-phone/01-whos-watching.webp" alt="Who's Watching? on iPhone" loading="lazy">
-        <img src="images/screenshots/ios-phone/02-home.webp" alt="Home on iPhone: a featured title above Continue Watching and My List" loading="lazy">
         <img src="images/screenshots/ios-phone/03-movie.webp" alt="A movie's page on iPhone with Resume, the plot and More like this" loading="lazy">
         <img src="images/screenshots/ios-phone/04-series.webp" alt="A series on iPhone with its seasons and episodes" loading="lazy">
         <img src="images/screenshots/ios-phone/05-library.webp" alt="The Library on iPhone: a grid of movie and show posters" loading="lazy">
@@ -165,18 +168,15 @@
       </div>
       <div class="rail" role="tabpanel" id="panel-android-tablet" aria-labelledby="tab-android-tablet" tabindex="0" hidden>
         <img src="images/screenshots/android-tablet/01-whos-watching.webp" alt="Who's watching? on an Android tablet" loading="lazy">
-        <img src="images/screenshots/android-tablet/02-home.webp" alt="Home on an Android tablet" loading="lazy">
         <img src="images/screenshots/android-tablet/03-movie.webp" alt="A movie's page on an Android tablet" loading="lazy">
         <img src="images/screenshots/android-tablet/04-series.webp" alt="A series on an Android tablet with its episodes" loading="lazy">
         <img src="images/screenshots/android-tablet/05-library.webp" alt="The Library on an Android tablet" loading="lazy">
         <img src="images/screenshots/android-tablet/12-theme.webp" alt="Theme settings on an Android tablet" loading="lazy">
       </div>
       <div class="rail" role="tabpanel" id="panel-fold" aria-labelledby="tab-fold" tabindex="0" hidden>
-        <img src="images/screenshots/android-fold/02-home.webp" alt="Home on an open foldable" loading="lazy">
         <img src="images/screenshots/android-fold/03-movie.webp" alt="A movie's page on an open foldable" loading="lazy">
         <img src="images/screenshots/android-fold/04-series.webp" alt="A series on an open foldable" loading="lazy">
         <img src="images/screenshots/android-fold/05-library.webp" alt="The Library on an open foldable" loading="lazy">
-        <img src="images/screenshots/android-fold/13-cover-home.webp" alt="Home on the foldable's cover screen when it is closed" loading="lazy">
       </div>
       <div class="rail" role="tabpanel" id="panel-duo" aria-labelledby="tab-duo" tabindex="0" hidden>
         <img src="images/screenshots/ios-duo/01-whos-watching.webp" alt="Who's Watching? on an open iPhone Duo" loading="lazy">
@@ -189,20 +189,10 @@
       <div class="rail" role="tabpanel" id="panel-player" aria-labelledby="tab-player" tabindex="0" hidden>
         <img src="images/screenshots/ios-phone/09-player.webp" alt="The player on iPhone with its controls" loading="lazy">
         <img src="images/screenshots/android-phone/10-skip-intro.webp" alt="Skip intro in the player on Android" loading="lazy">
-        <img src="images/screenshots/android-tablet/11-trickplay.webp" alt="A preview image above the scrubber while seeking on an Android tablet" loading="lazy">
         <img src="images/screenshots/ios-phone/10-skip-intro.webp" alt="Skip Intro in the player on iPhone" loading="lazy">
         <img src="images/screenshots/android-fold/09-player.webp" alt="The player on an open foldable" loading="lazy">
         <img src="images/screenshots/ios-duo/10-skip-intro.webp" alt="Skip Intro in the player on an open iPhone Duo" loading="lazy">
         <img src="images/screenshots/ios-tablet/10-skip-credits.webp" alt="Skip Credits in the player on iPad" loading="lazy">
-      </div>
-    </section>
-
-    <section class="stores" id="stores" aria-labelledby="stores-title">
-      <h2 id="stores-title">Coming to the stores</h2>
-      <p class="lede">Public testing on TestFlight and Google Play opens soon.</p>
-      <div class="badges">
-        <a href="#" aria-label="Join the beta on TestFlight (coming soon)"><img src="images/badges/testflight.png" alt="Join the beta on TestFlight" width="190" height="64"></a>
-        <a href="#" aria-label="Join the test on Google Play (coming soon)"><img src="images/badges/google-play.png" alt="Join the test on Google Play" width="211" height="64"></a>
       </div>
     </section>
 
@@ -225,14 +215,14 @@
           <p>Save a movie, an episode, a season or a whole show and watch it offline.</p>
         </li>
         <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8 11h6"/></svg>
-          <h3>Requests with Seerr</h3>
-          <p>Ask for movies and shows that aren't in your library, without leaving the app.</p>
-        </li>
-        <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
           <h3>Sign in once</h3>
           <p>Profiles keep their session until the server ends it. Tokens are encrypted on the device.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0116 0"/></svg>
+          <h3>PINs and Kids profiles</h3>
+          <p>Lock a profile with a PIN. Kids profiles follow the server's parental limits.</p>
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 019-9M3 14a5 5 0 015-5"/><rect x="10" y="12" width="11" height="8" rx="1.5"/></svg>

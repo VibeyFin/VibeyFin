@@ -1,5 +1,5 @@
 // Reveals sections as they scroll into view and marks the top bar once the page has scrolled.
-const REVEAL_SELECTOR = ".highlight, .screens, .stores, .features h2, .features li, .get";
+const REVEAL_SELECTOR = ".highlight, .screens, .features h2, .features li, .get";
 const STAGGER_MS      = 70;
 
 const topbar = document.querySelector(".topbar");
