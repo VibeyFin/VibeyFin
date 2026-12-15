@@ -45,6 +45,17 @@ const SETS = {
       { layout: "wide", files: ["ios-tablet/05-library"], title: "Your whole library.", sub: "Movies, shows and collections, sorted your way." },
     ],
   },
+  "ios-duo": {
+    width: 2853,
+    height: 2007,
+    shots: [
+      { layout: "wide", files: ["ios-duo/02-home"], title: "Your library, ready to binge.", sub: "An artwork-first Home that uses the whole inner screen." },
+      { layout: "wide", files: ["ios-duo/03-movie"], title: "Straight to Play.", sub: "Backdrops, logos and what's next, up front." },
+      { layout: "wide", files: ["ios-duo/10-skip-intro"], title: "Skip the intro.", sub: "Skip intro and credits, and plays almost any file." },
+      { layout: "wide-pair", files: ["ios-duo/02-home", "ios-duo/13-cover-home"], title: "Made for iPhone Duo.", sub: "From the cover screen to fully open." },
+      { layout: "wide", files: ["ios-duo/05-library"], title: "Your whole library.", sub: "Movies, shows and collections, sorted your way." },
+    ],
+  },
 };
 
 function screenshot(name, className) {

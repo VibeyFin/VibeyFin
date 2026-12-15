@@ -1,12 +1,12 @@
 #!/bin/bash
 # Renders the store screenshots (design/store/store.html with the captions in store.js) to design/store/<set>/NN.jpg
-# at each store's size: Play phone 1080x1920, Play tablet 2560x1600, App Store iPhone 6.9" 1320x2868, iPad 13" 2752x2064.
+# at each store's size: Play phone 1080x1920, Play tablet 2560x1600, App Store iPhone 6.9" 1320x2868, iPad 13" 2752x2064, iPhone Duo 2853x2007.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 PORT=8766
-SETS="android-phone:1080x1920:6 android-tablet:2560x1600:5 ios-phone:1320x2868:5 ios-tablet:2752x2064:5"
+SETS="android-phone:1080x1920:6 android-tablet:2560x1600:5 ios-phone:1320x2868:5 ios-tablet:2752x2064:5 ios-duo:2853x2007:5"
 WORK="$(mktemp -d)"
 
 [ -x "$CHROME" ] || { echo "Chrome not found; set CHROME to its binary" >&2; exit 1; }
