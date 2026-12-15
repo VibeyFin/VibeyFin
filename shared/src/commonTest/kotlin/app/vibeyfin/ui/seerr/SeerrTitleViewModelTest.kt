@@ -105,12 +105,12 @@ class SeerrTitleViewModelTest {
                 Reply.json(
                     movieJson.replace(
                         "\"credits\"",
-                        "\"collection\":{\"id\":119,\"name\":\"Bridge Collection\",\"posterPath\":\"/c.jpg\"}," +
-                            "\"productionCompanies\":[{\"id\":12,\"name\":\"Harbour Films\",\"logoPath\":\"/l.png\"},{\"id\":13,\"name\":\"Quay\"}],\"credits\"",
+                        """"collection":{"id":119,"name":"Bridge Collection","posterPath":"/c.jpg"},""" +
+                            """"productionCompanies":[{"id":12,"name":"Harbour Films","logoPath":"/l.png"},{"id":13,"name":"Quay"}],"credits"""",
                     ),
                 )
             }
-            onSignedIn("GET", "/api/v1/tv/19885") { Reply.json(showJson().replace("\"mediaInfo\"", "\"networks\":[{\"id\":49,\"name\":\"Harbour TV\"}],\"mediaInfo\"")) }
+            onSignedIn("GET", "/api/v1/tv/19885") { Reply.json(showJson().replace(""""mediaInfo"""", """"networks":[{"id":49,"name":"Harbour TV"}],"mediaInfo"""")) }
         }
 
         val movie = viewModel(SeerrMediaType.Movie, 603).await { !it.loading }
@@ -147,7 +147,7 @@ class SeerrTitleViewModelTest {
         seerr.onSignedIn("POST", "/api/v1/request") {
             // From now on Seerr knows it as requested by Alex.
             seerr.onSignedIn("GET", "/api/v1/movie/603") {
-                Reply.json(movieJson.replace("\"credits\"", "\"mediaInfo\":{\"status\":2,\"requests\":[{\"id\":9,\"status\":1,\"type\":\"movie\",\"requestedBy\":{\"id\":7},\"createdAt\":\"2023-11-14T22:13:20Z\"}]},\"credits\""))
+                Reply.json(movieJson.replace(""""credits"""", """"mediaInfo":{"status":2,"requests":[{"id":9,"status":1,"type":"movie","requestedBy":{"id":7},"createdAt":"2023-11-14T22:13:20Z"}]},"credits""""))
             }
             Reply.json("""{"id":9,"status":1,"type":"movie","requestedBy":{"id":7}}""", HttpStatusCode.Created)
         }
@@ -341,7 +341,7 @@ class SeerrTitleViewModelTest {
     fun theProfilesOwnPendingRequestCanBeCancelled() = runTest {
         val seerr = connected {
             onSignedIn("GET", "/api/v1/movie/603") {
-                Reply.json(movieJson.replace("\"credits\"", "\"mediaInfo\":{\"status\":2,\"requests\":[{\"id\":9,\"status\":1,\"type\":\"movie\",\"requestedBy\":{\"id\":7}}]},\"credits\""))
+                Reply.json(movieJson.replace(""""credits"""", """"mediaInfo":{"status":2,"requests":[{"id":9,"status":1,"type":"movie","requestedBy":{"id":7}}]},"credits""""))
             }
         }
         seerr.onSignedIn("DELETE", "/api/v1/request/9") {
@@ -362,7 +362,7 @@ class SeerrTitleViewModelTest {
     fun someoneElsesRequestSaysWhoAndLeavesNothingToDo() = runTest {
         connected {
             onSignedIn("GET", "/api/v1/movie/603") {
-                Reply.json(movieJson.replace("\"credits\"", "\"mediaInfo\":{\"status\":3,\"requests\":[{\"id\":4,\"status\":2,\"type\":\"movie\",\"requestedBy\":{\"id\":8,\"displayName\":\"Sam\"}}]},\"credits\""))
+                Reply.json(movieJson.replace(""""credits"""", """"mediaInfo":{"status":3,"requests":[{"id":4,"status":2,"type":"movie","requestedBy":{"id":8,"displayName":"Sam"}}]},"credits""""))
             }
         }
 

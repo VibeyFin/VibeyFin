@@ -67,11 +67,17 @@ fun itemJson(
         """"CommunityRating":${communityRating ?: "null"}""",
         """"CriticRating":${criticRating ?: "null"}""",
         """"OfficialRating":${string(officialRating)}""",
-        """"ImageTags":{${listOfNotNull(primaryTag?.let { "\"Primary\":\"$it\"" }, thumbTag?.let { "\"Thumb\":\"$it\"" }, logoTag?.let { "\"Logo\":\"$it\"" }).joinToString(",")}}""",
+        """"ImageTags":{""" + listOfNotNull(
+            primaryTag?.let { string("Primary") + ":" + string(it) },
+            thumbTag?.let { string("Thumb") + ":" + string(it) },
+            logoTag?.let { string("Logo") + ":" + string(it) },
+        ).joinToString(",") + "}",
         """"BackdropImageTags":[${backdropTag?.let { "\"$it\"" } ?: ""}]""",
         """"ImageBlurHashes":{${
             blurHashes.entries.joinToString(",") { (type, byTag) ->
-                "\"$type\":{${byTag.entries.joinToString(",") { (tag, hash) -> "\"$tag\":\"$hash\"" }}}"
+                string(type) + ":{" +
+                    byTag.entries.joinToString(",") { (tag, hash) -> string(tag) + ":" + string(hash) } +
+                    "}"
             }
         }}""",
         """"PrimaryImageAspectRatio":${aspectRatio ?: "null"}""",
@@ -88,7 +94,7 @@ fun itemJson(
             }
         }""",
         """"LocalTrailerCount":${localTrailerCount ?: "null"}""",
-        """"RemoteTrailers":[${remoteTrailers.joinToString(",") { "{\"Url\":\"$it\"}" }}]""",
+        """"RemoteTrailers":[""" + remoteTrailers.joinToString(",") { """{"Url":""" + string(it) + "}" } + "]",
         """"MovieCount":${movieCount ?: "null"}""",
         """"SeriesCount":${seriesCount ?: "null"}""",
         """"People":[${people.joinToString(",")}]""",
@@ -96,7 +102,11 @@ fun itemJson(
         """"PremiereDate":${string(premiereDate)}""",
         """"ProductionLocations":[${productionLocations.joinToString(",") { "\"$it\"" }}]""",
         """"DateCreated":${string(dateCreated)}""",
-        """"MediaStreams":[${videoRange?.let { "{\"Index\":0,\"Type\":\"Video\",\"VideoRangeType\":\"$it\"}" } ?: ""}]""",
+        """"MediaStreams":[""" + (
+            videoRange?.let {
+                """{"Index":0,"Type":"Video","VideoRangeType":""" + string(it) + "}"
+            } ?: ""
+            ) + "]",
         """"SomethingWeDontRead":true""",
     )
     return fields.joinToString(prefix = "{", postfix = "}")

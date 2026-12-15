@@ -2317,12 +2317,12 @@ class SettingsViewModelTest {
 
         val saved = viewModel.uiState.first { it.linkValue(SettingKey.AudioLanguage) == "German" && it.languagesReady() }
         assertEquals(german.value, saved.languageChoice(SettingsPageId.AudioLanguage).value)
-        assertTrue(app.jellyfin.requestsTo("POST", "/Users/Configuration").last().body.contains("\"AudioLanguagePreference\":\"ger\""))
+        assertTrue(app.jellyfin.requestsTo("POST", "/Users/Configuration").last().body.contains(""""AudioLanguagePreference":"ger""""))
 
         // "Any language" clears it.
         viewModel.onChooseLanguage(SettingKey.AudioLanguage, "")
         viewModel.uiState.first { it.linkValue(SettingKey.AudioLanguage) == Strings.anyLanguage }
-        assertTrue(app.jellyfin.requestsTo("POST", "/Users/Configuration").last().body.contains("\"AudioLanguagePreference\":\"\""))
+        assertTrue(app.jellyfin.requestsTo("POST", "/Users/Configuration").last().body.contains(""""AudioLanguagePreference":"""""))
     }
 
     @Test
@@ -2377,7 +2377,7 @@ class SettingsViewModelTest {
 
         assertEquals(Strings.subtitleModeFooter(SubtitleMode.Smart), state.pages.getValue(SettingsPageId.AudioSubtitles).sections[1].footer)
         val body = app.jellyfin.requestsTo("POST", "/Users/Configuration").last().body
-        assertTrue(body.contains("\"SubtitleMode\":\"Smart\""))
+        assertTrue(body.contains(""""SubtitleMode":"Smart""""))
         assertTrue(body.contains("\"RememberSubtitleSelections\":false"))
     }
 

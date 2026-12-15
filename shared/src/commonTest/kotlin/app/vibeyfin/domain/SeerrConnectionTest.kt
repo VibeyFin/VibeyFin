@@ -107,7 +107,7 @@ class SeerrConnectionTest {
         assertEquals(SeerrPasswordResult.SignedIn, app.seerr.signInWithPassword("secret"))
 
         assertIs<SeerrState.Ready>(app.seerr.state.value)
-        assertTrue(app.jellyfin.requestsTo("POST", "/api/v1/auth/jellyfin").last().body.contains("\"username\":\"Alex\""))
+        assertTrue(app.jellyfin.requestsTo("POST", "/api/v1/auth/jellyfin").last().body.contains(""""username":"Alex""""))
         // Only the cookie is stored.
         assertEquals("sess-1", app.seerrStore.session("srv-1", "u1")?.session)
     }

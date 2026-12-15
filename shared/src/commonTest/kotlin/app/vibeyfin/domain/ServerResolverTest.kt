@@ -180,7 +180,7 @@ class ServerResolverTest {
         resolver.resolve("http://nas:8096")
 
         assertEquals(
-            "MediaBrowser Client=\"VibeyFin\", Device=\"Test phone\", DeviceId=\"device-1\", Version=\"1.0.0\"",
+            """MediaBrowser Client="VibeyFin", Device="Test phone", DeviceId="device-1", Version="1.0.0"""",
             authorization.single(),
         )
     }

@@ -74,7 +74,7 @@ class ItemSeerrSimilarTest {
     @Test
     fun aShowSeerrKnowsCanAskForItsMissingSeasons() = runTest {
         val jellyfin = app.signedIn()
-        jellyfin.on("GET", "/Items", Reply.json(movie.replace("\"Type\":\"Movie\"", "\"Type\":\"Series\"")))
+        jellyfin.on("GET", "/Items", Reply.json(movie.replace(""""Type":"Movie"""", """"Type":"Series"""")))
         val seerr = FakeSeerr(app.jellyfin.server("http://seerr:5055"), jellyfin)
         seerr.onSignedIn("GET", "/api/v1/tv/603/recommendations") { Reply.json(recommendations) }
         withContext(Dispatchers.Default) { withTimeout(5.seconds) { app.seerr.state.first { it == SeerrState.NotSet } } }
@@ -86,7 +86,7 @@ class ItemSeerrSimilarTest {
     @Test
     fun withoutSeerrAShowOffersNoSeasonsToRequest() = runTest {
         val jellyfin = app.signedIn()
-        jellyfin.on("GET", "/Items", Reply.json(movie.replace("\"Type\":\"Movie\"", "\"Type\":\"Series\"")))
+        jellyfin.on("GET", "/Items", Reply.json(movie.replace(""""Type":"Movie"""", """"Type":"Series"""")))
 
         assertNull(viewModel().await { !it.loading }.requestSeasonsOf)
     }

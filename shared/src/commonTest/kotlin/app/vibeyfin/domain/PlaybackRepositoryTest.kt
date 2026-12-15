@@ -105,7 +105,7 @@ class PlaybackRepositoryTest {
         assertEquals(listOf("vtt" to "External"), subtitles)
         val codecProfiles = profile.getValue("CodecProfiles").jsonArray.map { it.jsonObject }
         val h264 = codecProfiles.single { it.getValue("Type").jsonPrimitive.content == "Video" }
-        assertTrue(h264.toString().contains("\"Value\":\"41\""), h264.toString())
+        assertTrue(h264.toString().contains(""""Value":"41""""), h264.toString())
         // The receiver can't switch audio tracks in a file, so another track than the first is remuxed
         val audio = codecProfiles.single { it.getValue("Type").jsonPrimitive.content == "VideoAudio" }
         assertTrue(audio.toString().contains("IsSecondaryAudio"), audio.toString())
