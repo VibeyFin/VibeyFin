@@ -6,7 +6,7 @@ VibeyFin is a client for [Jellyfin](https://jellyfin.org), a media server you ru
 
 ## The short version
 
-VibeyFin collects no data. It has no analytics, no advertising and no tracking, and it sends nothing to the developer. The app talks only to the servers you add, with two exceptions: if you connect Seerr, artwork for Seerr titles comes from TMDB's image server, and on Android, casting hands the stream to your Cast device (see below).
+VibeyFin collects no data. It has no analytics, no advertising and no tracking, and it sends nothing to the developer. The app talks only to the servers you add, with two exceptions: if you connect Seerr, artwork for Seerr titles comes from TMDB's image server, and on Android, Google's Cast software and your Cast device are involved when you cast (see below).
 
 ## What stays on your device
 
@@ -25,7 +25,7 @@ Nothing here leaves your device except to talk to your own server, as described 
 - **Your Seerr server, if you connect one.** Requests and searches for titles go to it.
 - **Playback and library artwork** are loaded from your Jellyfin server.
 - **TMDB, only with Seerr connected.** Posters, backdrops, logos, cast pictures and episode stills for the titles and people Seerr lists are loaded directly from [The Movie Database](https://www.themoviedb.org) (`image.tmdb.org`), as Seerr's own web app does. TMDB sees your device's IP address and which images are asked for; VibeyFin sends it no name, account or token. [TMDB's privacy policy](https://www.themoviedb.org/privacy-policy) applies.
-- **Google Cast, Android only, when you cast.** VibeyFin looks for Cast devices on your local network, and when you choose one it sends your server's stream address, which includes your access token, to that device, which then loads the video from your server. The receiver is Google's Default Media Receiver. Google's Cast software on your device and the Cast device handle the connection under [Google's privacy policy](https://policies.google.com/privacy); VibeyFin sends nothing to Google itself.
+- **Google Cast, Android only, when you cast.** VibeyFin looks for Cast devices on your local network, and when you choose one it sends your server's stream address, which includes your access token, to that device, which then loads the video from your server. The receiver is Google's Default Media Receiver. Google's Cast software, which is part of the app, also sends anonymous usage events about discovery and casting sessions to Google; they carry no identifier that can be traced to you, and neither you nor VibeyFin can switch that off. [Google's privacy policy](https://policies.google.com/privacy) applies. VibeyFin itself sends nothing to Google.
 
 Every request names the app and your device (its name and an ID the app made up on first start), as Jellyfin expects. VibeyFin does not choose or run those servers.
 
