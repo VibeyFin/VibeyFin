@@ -60,6 +60,8 @@ jobs:
       - run: ./gradlew :shared:testAndroidHostTest :androidApp:testDebugUnitTest :androidApp:assembleDebug
 
   ios:
+    # Off to save macOS runner credits; run the iOS tests locally.
+    if: false
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
