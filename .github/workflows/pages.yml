@@ -2,7 +2,7 @@ name: Pages
 
 on:
   push:
-    branches: [main, feature/public-launch-50]
+    branches: [main]
     paths:
       - "site/**"
       - "docs/images/**"
