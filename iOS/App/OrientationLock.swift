@@ -19,7 +19,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         handleEventsForBackgroundURLSession identifier: String,
         completionHandler: @escaping () -> Void
     ) {
-        IosEntryKt.handleBackgroundDownloadEvents(identifier: identifier, completion: completionHandler)
+        IosBackgroundEntryKt.handleBackgroundDownloadEvents(identifier: identifier, completion: completionHandler)
     }
 }
 

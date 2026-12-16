@@ -9,12 +9,12 @@ The app should become very configurable over time, so settings live per profile 
 
 - `shared/`: KMP library (`com.android.kotlin.multiplatform.library`). Logic only: data, domain,
   DI and the ViewModels with their UI state. No UI toolkit. Source sets: `commonMain`,
-  `androidMain`, `iosMain`, `commonTest`, `androidHostTest`, `androidDeviceTest`.
+  `androidMain`, `appleMain` (iOS and tvOS), `iosMain`, `tvosMain`, `commonTest`, `androidHostTest`, `androidDeviceTest`.
 - `androidMobile/`: the native Android app: Jetpack Compose screens, navigation and theme (package
   `app.vibeyfin.app`), plus Activity, manifest and icons. AGP 9 does not allow the KMP
   plugin and `com.android.application` in one module, which is why this is separate.
 - `iOS/`: the native iOS app in SwiftUI (`VibeyFin.xcodeproj` at the root, synchronized folders). It reads
-  shared state through the facades in `shared/src/iosMain/.../ios`.
+  shared state through the facades in `shared/src/appleMain/.../ios` (download ones in `iosMain`).
   Swift files sit in feature folders under `iOS/` (`App`, `Home`, `Item`, `Library`, `Player`,
   `Components` and so on), like the packages in `androidMobile`. A new screen goes in its feature's folder.
 
@@ -28,7 +28,7 @@ Targets: `androidTarget`, `iosArm64`, `iosSimulatorArm64`.
 - Navigation: AndroidX Navigation Compose with type-safe `@Serializable` routes on Android;
   `NavigationStack` on iOS.
 - ViewModels: JetBrains multiplatform lifecycle-viewmodel, in `shared/`. Android uses them
-  directly (`koinViewModel`); iOS reaches each one through a facade in `shared/src/iosMain` that
+  directly (`koinViewModel`); iOS reaches each one through a facade in `shared/src/appleMain` that
   takes typed callbacks and owns its own `ViewModelStore`.
 - DI: Koin (multiplatform).
 - Networking: Ktor client + kotlinx.serialization (OkHttp engine on Android, Darwin on iOS).
@@ -151,7 +151,7 @@ apps share are in `guardrails.md`; which Jellyfin field drives which UI is in `j
   parsed, not built or run.
 - **iOS unit tests are required when the tools are available** (macOS with Xcode and an iOS simulator).
   Every implementation that touches iOS code or shared code the iOS app uses must then pass both
-  `./gradlew :shared:iosSimulatorArm64Test` (the `iosMain` facades) and
+  `./gradlew :shared:iosSimulatorArm64Test` (the `appleMain` and `iosMain` facades) and
   `xcodebuild test -project VibeyFin.xcodeproj -scheme VibeyFin-iOS -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`
   (XCTest target `VibeyFin-iOSTests` in `iOS/Tests/`, for non-UI Swift logic) before it is called done.
   When a tool is missing, skip it and say which one. There are no UI or end-to-end tests on iOS, as on

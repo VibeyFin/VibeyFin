@@ -10,7 +10,7 @@ ideas go in [GitHub Issues](https://github.com/VibeyFin/VibeyFin/issues/new/choo
 |---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `shared/`     | The Kotlin Multiplatform library: API client, storage, repositories, connection and session handling, and the ViewModels with their UI state. Logic only, no UI toolkit. |
 | `androidMobile/` | The Android app: Compose screens, navigation, theme, Activity and manifest.                                                                                              |
-| `iOS/`        | The iOS app: SwiftUI screens, reading shared state through the Kotlin facades in `shared/src/iosMain`.                                                                   |
+| `iOS/`        | The iOS app: SwiftUI screens, reading shared state through the Kotlin facades in `shared/src/appleMain`.                                                                   |
 | `docs/`       | The [roadmap](ROADMAP.md), the [design system](design/brand.md), the [test server](test-server.md) and these guides.                                                      |
 | `design/`     | Design tokens, logos and the promo artwork (`design/promo/`).                                                                                                            |
 | `site/`       | The project site, [vibeyfin.github.io/VibeyFin](https://vibeyfin.github.io/VibeyFin/), published by GitHub Pages.                                                                                       |
