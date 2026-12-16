@@ -11,9 +11,10 @@
 
 <p align="center">
   <a href="https://github.com/VibeyFin/VibeyFin/releases"><img src="docs/images/badges/android-apk.png" alt="Download the APK for Android" height="52"></a>
+  <a href="https://testflight.apple.com/join/fKUSEqe2"><img src="docs/images/badges/testflight.png" alt="Join the iOS beta on TestFlight" height="52"></a>
 </p>
 
-<p align="center"><sub><b>Beta.</b> There's no iPhone or iPad build to install yet. TestFlight and Google Play testing open soon.</sub></p>
+<p align="center"><sub><b>Beta.</b> Join the iPhone and iPad beta on TestFlight. Google Play testing opens soon.</sub></p>
 
 <p align="center">
   <b><a href="https://vibeyfin.github.io/VibeyFin/">Website</a></b>
@@ -75,7 +76,7 @@ See every device in the [gallery on the website](https://vibeyfin.github.io/Vibe
 | | |
 | --- | --- |
 | **Android** | Download the APK from the [latest release](https://github.com/VibeyFin/VibeyFin/releases) and open it on your phone, tablet or foldable. Later releases install over it. A Google Play test track is coming. |
-| **iPhone and iPad** | A TestFlight beta is coming. Until then, build it from source with Xcode ([`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)). |
+| **iPhone and iPad** | Join the [TestFlight beta](https://testflight.apple.com/join/fKUSEqe2), or build it from source with Xcode ([`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)). |
 
 ## Requirements
 
@@ -90,7 +91,7 @@ VibeyFin is in beta. Android is the most tested; the iOS app builds and its test
 have been walked through by hand.
 
 - No real-device pass yet: testing has been on emulators and simulators, so real HDR output is unverified.
-- No iOS build to install (App Store or TestFlight) yet.
+- iOS is only on TestFlight for now, not the App Store.
 - Customisation of Home rows and tabs is still in progress; Seerr-based recommendations and TV apps are planned.
 - Translations are in progress.
 
