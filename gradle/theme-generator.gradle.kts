@@ -9,7 +9,7 @@ val tokensFile: File = rootProject.file("design/tokens.json")
 val androidThemeFile: File = rootProject.file("androidShared/src/main/kotlin/app/vibeyfin/app/theme/GeneratedThemes.kt")
 val iosThemeFile: File = rootProject.file("iosApp/iosApp/App/GeneratedTheme.swift")
 val themeIdsFile: File = rootProject.file("shared/src/commonMain/kotlin/app/vibeyfin/domain/ThemeIds.kt")
-val windowColorsFile: File = rootProject.file("androidMobile/src/main/res/values/colors.xml")
+val windowColorsFile: File = rootProject.file("androidShared/src/main/res/values/colors.xml")
 val accentColorsetFile: File = rootProject.file("iosApp/iosApp/Assets.xcassets/AccentColor.colorset/Contents.json")
 val launchColorsetFile: File = rootProject.file("iosApp/iosApp/Assets.xcassets/LaunchBackground.colorset/Contents.json")
 
