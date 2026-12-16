@@ -14,7 +14,7 @@
   <a href="https://testflight.apple.com/join/fKUSEqe2"><img src="docs/images/badges/testflight.png" alt="Join the iOS beta on TestFlight" height="52"></a>
 </p>
 
-<p align="center"><sub><b>Beta.</b> Join the iPhone and iPad beta on TestFlight. Google Play testing opens soon.</sub></p>
+<p align="center"><sub><b>Beta.</b> Join the iPhone and iPad beta on TestFlight. Join the Android beta on Google Play: first <a href="https://groups.google.com/g/vibeyfin-testers">join the testers group</a>, then <a href="https://play.google.com/apps/internaltest/4701203704178092081">open the test link</a> with the same Google account.</sub></p>
 
 <p align="center">
   <b><a href="https://vibeyfin.github.io/VibeyFin/">Website</a></b>
@@ -75,7 +75,7 @@ See every device in the [gallery on the website](https://vibeyfin.github.io/Vibe
 
 | | |
 | --- | --- |
-| **Android** | Download the APK from the [latest release](https://github.com/VibeyFin/VibeyFin/releases) and open it on your phone, tablet or foldable. Later releases install over it. A Google Play test track is coming. |
+| **Android** | Download the APK from the [latest release](https://github.com/VibeyFin/VibeyFin/releases) and open it on your phone, tablet or foldable. Later releases install over it. Or join the Google Play beta: first [join the testers group](https://groups.google.com/g/vibeyfin-testers), then [open the test link](https://play.google.com/apps/internaltest/4701203704178092081) with the same Google account. |
 | **iPhone and iPad** | Join the [TestFlight beta](https://testflight.apple.com/join/fKUSEqe2), or build it from source with Xcode ([`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)). |
 
 ## Requirements
