@@ -436,7 +436,9 @@ final class AVPlayerEngine: PlaybackEngine {
         view.playerLayer.player = player
         view.playerLayer.videoGravity = videoGravity
         videoLayer = view.playerLayer
+#if os(iOS)
         view.backgroundColor = .systemBackground
+#endif
         // The controls carry the accessibility; the picture is not an element of its own.
         view.isAccessibilityElement = false
         pip.replace(with: view.playerLayer)

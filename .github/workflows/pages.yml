@@ -7,7 +7,7 @@ on:
       - "site/**"
       - "docs/images/**"
       - "design/logos/**"
-      - "iOS/Fonts/**"
+      - "appleShared/Fonts/**"
       - "scripts/site.sh"
       - ".github/workflows/pages.yml"
   workflow_dispatch:

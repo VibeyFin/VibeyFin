@@ -28,7 +28,9 @@ final class SwitchingEngine: PlaybackEngine {
 
     init() {
         current = native
+#if os(iOS)
         container.backgroundColor = .systemBackground
+#endif
     }
 
     var currentSeconds: TimeInterval? { current.currentSeconds }

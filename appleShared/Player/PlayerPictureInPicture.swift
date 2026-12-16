@@ -23,7 +23,7 @@ final class PlayerPictureInPicture: NSObject, ObservableObject, AVPictureInPictu
     /// The engine learns when the window is up or gone, for engines that keep their own state about it.
     var activeChanged: (Bool) -> Void = { _ in }
 
-    private static let turnDuration: UInt64 = 500_000_000
+    static let turnDuration: UInt64 = 500_000_000
 
     private var controller: AVPictureInPictureController?
     private weak var boundLayer: CALayer?
@@ -37,7 +37,9 @@ final class PlayerPictureInPicture: NSObject, ObservableObject, AVPictureInPictu
         guard controller == nil, AVPictureInPictureController.isPictureInPictureSupported() else { return }
         let pip = AVPictureInPictureController(playerLayer: layer)
         pip?.delegate = self
+#if os(iOS)
         pip?.canStartPictureInPictureAutomaticallyFromInline = allowsStart
+#endif
         controller = pip
         isSupported = pip != nil
     }
@@ -65,7 +67,9 @@ final class PlayerPictureInPicture: NSObject, ObservableObject, AVPictureInPictu
         }
         controller?.delegate = nil
         pip?.delegate = self
+#if os(iOS)
         pip?.canStartPictureInPictureAutomaticallyFromInline = allowsStart
+#endif
         controller = pip
         boundLayer = layer
         self.playback = playback
@@ -74,7 +78,9 @@ final class PlayerPictureInPicture: NSObject, ObservableObject, AVPictureInPictu
 
     /// The profile allows picture-in-picture: without it, leaving the app does not turn the video into a window.
     func allow(_ allowed: Bool) {
+#if os(iOS)
         controller?.canStartPictureInPictureAutomaticallyFromInline = allowed
+#endif
         allowsStart = allowed
     }
 
@@ -82,7 +88,11 @@ final class PlayerPictureInPicture: NSObject, ObservableObject, AVPictureInPictu
     /// Whether the system may open the window by itself as the app leaves: supported, possible now, and playing.
     func mayStartAutomatically(whilePlaying playing: Bool) -> Bool {
         guard playing, let controller else { return false }
+#if os(iOS)
         return controller.canStartPictureInPictureAutomaticallyFromInline && controller.isPictureInPicturePossible
+#else
+        return false
+#endif
     }
 
     /// Returns whether the window was asked for.
@@ -91,14 +101,6 @@ final class PlayerPictureInPicture: NSObject, ObservableObject, AVPictureInPictu
         guard allowsStart, let controller, controller.isPictureInPicturePossible else { return false }
         controller.startPictureInPicture()
         return true
-    }
-
-    /// The screen turns upright first and the window opens after, so the window does not turn with it.
-    func startAfterTurningUpright() {
-        Task { @MainActor in
-            if OrientationLock.restore() { try? await Task.sleep(nanoseconds: Self.turnDuration) }
-            if !start() { OrientationLock.lockLandscape() }
-        }
     }
 
     /// Closes the window without reporting it: the caller has ended the session itself.

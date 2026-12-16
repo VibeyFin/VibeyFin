@@ -7,7 +7,7 @@ import java.util.Locale
 
 val tokensFile: File = rootProject.file("design/tokens.json")
 val androidThemeFile: File = rootProject.file("androidShared/src/main/kotlin/app/vibeyfin/app/theme/GeneratedThemes.kt")
-val iosThemeFile: File = rootProject.file("iOS/App/GeneratedTheme.swift")
+val iosThemeFile: File = rootProject.file("appleShared/App/GeneratedTheme.swift")
 val themeIdsFile: File = rootProject.file("shared/src/commonMain/kotlin/app/vibeyfin/domain/ThemeIds.kt")
 val windowColorsFile: File = rootProject.file("androidShared/src/main/res/values/colors.xml")
 val accentColorsetFile: File = rootProject.file("iOS/Assets.xcassets/AccentColor.colorset/Contents.json")

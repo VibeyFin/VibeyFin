@@ -10,6 +10,9 @@
 		A1000000000000000000F005 /* AetherEngine in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000F006 /* AetherEngine */; };
 		A1000000000000000000F010 /* strings in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F011 /* strings */; };
 		A1000000000000000000F012 /* languages.json in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F013 /* languages.json */; };
+		A2000000000000000000000F /* AetherEngine in Frameworks */ = {isa = PBXBuildFile; productRef = A2000000000000000000000E /* AetherEngine */; };
+		A20000000000000000000010 /* strings in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F011 /* strings */; };
+		A20000000000000000000011 /* languages.json in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F013 /* languages.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -41,6 +44,7 @@
 		A10000000000000000000014 /* VibeyFin-iOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "VibeyFin-iOSTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000F011 /* strings */ = {isa = PBXFileReference; lastKnownFileType = folder; name = strings; path = shared/strings; sourceTree = "<group>"; };
 		A1000000000000000000F013 /* languages.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = languages.json; path = shared/languages.json; sourceTree = "<group>"; };
+		A20000000000000000000001 /* VibeyFin.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VibeyFin.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -50,6 +54,13 @@
 				Info.plist,
 			);
 			target = A10000000000000000000005 /* VibeyFin-iOS */;
+		};
+		A2000000000000000000000C /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A20000000000000000000002 /* VibeyFin-tvOS */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -76,6 +87,27 @@
 			path = iOS/Tests;
 			sourceTree = "<group>";
 		};
+		A2000000000000000000000B /* tvOS */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A2000000000000000000000C /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = tvOS;
+			sourceTree = "<group>";
+		};
+		A2000000000000000000000D /* appleShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = appleShared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,6 +126,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A20000000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A2000000000000000000000F /* AetherEngine in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -105,6 +145,8 @@
 				A1000000000000000000F013 /* languages.json */,
 				A10000000000000000000015 /* Tests */,
 				A10000000000000000000004 /* iOS */,
+				A2000000000000000000000B /* tvOS */,
+				A2000000000000000000000D /* appleShared */,
 				A10000000000000000000009 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -122,6 +164,7 @@
 			children = (
 				A10000000000000000000001 /* VibeyFin.app */,
 				A10000000000000000000014 /* VibeyFin-iOSTests.xctest */,
+				A20000000000000000000001 /* VibeyFin.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -145,6 +188,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000004 /* iOS */,
+				A2000000000000000000000D /* appleShared */,
 			);
 			name = "VibeyFin-iOS";
 			packageProductDependencies = (
@@ -177,6 +221,31 @@
 			productReference = A10000000000000000000014 /* VibeyFin-iOSTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		A20000000000000000000002 /* VibeyFin-tvOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A20000000000000000000003 /* Build configuration list for PBXNativeTarget "VibeyFin-tvOS" */;
+			buildPhases = (
+				A20000000000000000000004 /* Compile Kotlin Framework */,
+				A20000000000000000000005 /* Sources */,
+				A20000000000000000000006 /* Frameworks */,
+				A20000000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A2000000000000000000000B /* tvOS */,
+				A2000000000000000000000D /* appleShared */,
+			);
+			name = "VibeyFin-tvOS";
+			packageProductDependencies = (
+				A2000000000000000000000E /* AetherEngine */,
+			);
+			productName = "VibeyFin-tvOS";
+			productReference = A20000000000000000000001 /* VibeyFin.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -195,7 +264,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A1000000000000000000000F /* Build configuration list for PBXProject "VibeyFin-iOS" */;
+			buildConfigurationList = A1000000000000000000000F /* Build configuration list for PBXProject "VibeyFin" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -214,6 +283,7 @@
 			targets = (
 				A10000000000000000000005 /* VibeyFin-iOS */,
 				A10000000000000000000019 /* VibeyFin-iOSTests */,
+				A20000000000000000000002 /* VibeyFin-tvOS */,
 			);
 		};
 /* End PBXProject section */
@@ -235,10 +305,38 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A20000000000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A20000000000000000000010 /* strings in Resources */,
+				A20000000000000000000011 /* languages.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
 		A1000000000000000000000B /* Compile Kotlin Framework */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Compile Kotlin Framework";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\n# Xcode runs scripts with a bare environment. With no system JDK, fall back to Android Studio's.\nif [ -z \"$JAVA_HOME\" ] && ! /usr/libexec/java_home >/dev/null 2>&1; then\n  for jbr in \"$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Home\" \"/Applications/Android Studio.app/Contents/jbr/Contents/Home\"; do\n    if [ -d \"$jbr\" ]; then export JAVA_HOME=\"$jbr\"; break; fi\n  done\nfi\ncd \"$SRCROOT\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
+		};
+		A20000000000000000000004 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -268,6 +366,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A10000000000000000000017 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000000000000000000005 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -610,6 +715,121 @@
 			};
 			name = TestFlight;
 		};
+		A20000000000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = tvOS/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(DISPLAY_NAME)";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "VibeyFin connects to your Jellyfin server on your local network.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					Shared,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID)";
+				PRODUCT_NAME = "$(APP_NAME)";
+				SDKROOT = appletvos;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Debug;
+		};
+		A20000000000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = tvOS/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(DISPLAY_NAME)";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "VibeyFin connects to your Jellyfin server on your local network.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					Shared,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID)";
+				PRODUCT_NAME = "$(APP_NAME)";
+				SDKROOT = appletvos;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Release;
+		};
+		A2000000000000000000000A /* TestFlight */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = tvOS/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(DISPLAY_NAME)";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "VibeyFin connects to your Jellyfin server on your local network.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				KOTLIN_FRAMEWORK_BUILD_TYPE = release;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					Shared,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID)";
+				PRODUCT_NAME = "$(APP_NAME)";
+				SDKROOT = appletvos;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = TestFlight;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -623,7 +843,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A1000000000000000000000F /* Build configuration list for PBXProject "VibeyFin-iOS" */ = {
+		A1000000000000000000000F /* Build configuration list for PBXProject "VibeyFin" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000010 /* Debug */,
@@ -643,6 +863,16 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A20000000000000000000003 /* Build configuration list for PBXNativeTarget "VibeyFin-tvOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A20000000000000000000008 /* Debug */,
+				A20000000000000000000009 /* Release */,
+				A2000000000000000000000A /* TestFlight */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -658,6 +888,11 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		A1000000000000000000F006 /* AetherEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000F007 /* XCRemoteSwiftPackageReference "AetherEngine" */;
+			productName = AetherEngine;
+		};
+		A2000000000000000000000E /* AetherEngine */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000F007 /* XCRemoteSwiftPackageReference "AetherEngine" */;
 			productName = AetherEngine;
