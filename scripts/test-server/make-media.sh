@@ -465,7 +465,7 @@ done
 COMMONS="https://upload.wikimedia.org/wikipedia/commons/thumb"
 FILMS="${MEDIA}/showcase/films"
 CAMINANDES="${MEDIA}/showcase/series/Caminandes"
-TITLE_FONT="${DIR}/../../androidMobile/src/main/res/font/archivo_condensed_extra_bold.ttf"
+TITLE_FONT="${DIR}/../../androidShared/src/main/res/font/archivo_condensed_extra_bold.ttf"
 POSTER_BBB="c/c5/Big_buck_bunny_poster_big.jpg/960px-Big_buck_bunny_poster_big.jpg"
 POSTER_ED="0/0c/ElephantsDreamPoster.jpg/960px-ElephantsDreamPoster.jpg"
 POSTER_SINTEL="8/8f/Sintel_poster.jpg/960px-Sintel_poster.jpg"

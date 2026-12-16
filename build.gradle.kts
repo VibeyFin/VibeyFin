@@ -1,6 +1,7 @@
 plugins {
     // Plugins are declared here (not applied) so every module resolves the same versions.
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.test) apply false
     alias(libs.plugins.androidx.baselineprofile) apply false
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
@@ -20,7 +21,7 @@ apply(from = "gradle/theme-generator.gradle.kts")
 // Style checks: ./gradlew ktlintCheck and detekt; ktlintFormat fixes what it can
 val ktlintVersion = libs.versions.ktlint.get()
 
-listOf(":androidMobile", ":shared").map { project(it) }.forEach { module ->
+listOf(":androidMobile", ":androidShared", ":shared").map { project(it) }.forEach { module ->
     module.run {
         apply(plugin = "org.jlleitschuh.gradle.ktlint")
         apply(plugin = "dev.detekt")

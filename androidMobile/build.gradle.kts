@@ -8,7 +8,7 @@ plugins {
 }
 
 composeCompiler {
-    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_stability.conf"))
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("androidShared/compose_stability.conf"))
 }
 
 android {
@@ -88,6 +88,7 @@ baselineProfile {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":androidShared"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

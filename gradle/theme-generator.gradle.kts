@@ -6,7 +6,7 @@ import java.util.Locale
 // theme overrides only the roles it changes. `color.themes` is the artifact's own platform list, not these.
 
 val tokensFile: File = rootProject.file("design/tokens.json")
-val androidThemeFile: File = rootProject.file("androidMobile/src/main/kotlin/app/vibeyfin/app/theme/GeneratedThemes.kt")
+val androidThemeFile: File = rootProject.file("androidShared/src/main/kotlin/app/vibeyfin/app/theme/GeneratedThemes.kt")
 val iosThemeFile: File = rootProject.file("iosApp/iosApp/App/GeneratedTheme.swift")
 val themeIdsFile: File = rootProject.file("shared/src/commonMain/kotlin/app/vibeyfin/domain/ThemeIds.kt")
 val windowColorsFile: File = rootProject.file("androidMobile/src/main/res/values/colors.xml")

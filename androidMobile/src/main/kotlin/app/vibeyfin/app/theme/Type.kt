@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import app.vibeyfin.R
+import app.vibeyfin.design.R
 
 /**
  * Standard Material 3 type scale on the system font (Roboto). The design's `m3-*` styles are the M3
