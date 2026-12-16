@@ -10,7 +10,7 @@ ideas go in [GitHub Issues](https://github.com/VibeyFin/VibeyFin/issues/new/choo
 |---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `shared/`     | The Kotlin Multiplatform library: API client, storage, repositories, connection and session handling, and the ViewModels with their UI state. Logic only, no UI toolkit. |
 | `androidMobile/` | The Android app: Compose screens, navigation, theme, Activity and manifest.                                                                                              |
-| `iosApp/`     | The iOS app: SwiftUI screens, reading shared state through the Kotlin facades in `shared/src/iosMain`.                                                                   |
+| `iOS/`        | The iOS app: SwiftUI screens, reading shared state through the Kotlin facades in `shared/src/iosMain`.                                                                   |
 | `docs/`       | The [roadmap](ROADMAP.md), the [design system](design/brand.md), the [test server](test-server.md) and these guides.                                                      |
 | `design/`     | Design tokens, logos and the promo artwork (`design/promo/`).                                                                                                            |
 | `site/`       | The project site, [vibeyfin.github.io/VibeyFin](https://vibeyfin.github.io/VibeyFin/), published by GitHub Pages.                                                                                       |
@@ -37,9 +37,9 @@ Android:
 ./gradlew :androidMobile:installDebug      # install on the connected device or emulator
 ```
 
-iOS: open `iosApp/VibeyFin-iOS.xcodeproj` in Xcode and run. Xcode builds the shared framework itself
+iOS: open `VibeyFin.xcodeproj` in Xcode and run. Xcode builds the shared framework itself
 (`./gradlew :shared:embedAndSignAppleFrameworkForXcode`). To run on a device, put `TEAM_ID=<your team>` in
-`iosApp/Configuration/Local.xcconfig` (git-ignored); the simulator doesn't need it.
+`Configuration/Local.xcconfig` (git-ignored); the simulator doesn't need it.
 
 ## Tests
 
@@ -48,8 +48,8 @@ iOS: open `iosApp/VibeyFin-iOS.xcodeproj` in Xcode and run. Xcode builds the sha
 ./gradlew :shared:connectedAndroidDeviceTest   # the platform tests (Keystore vault, discovery, wiring) on a device or emulator
 ./gradlew :shared:iosSimulatorArm64Test        # the shared tests on the iOS simulator (needs Xcode)
 ./gradlew :shared:allTests                     # the shared tests on every target (needs Xcode)
-xcodebuild test -project iosApp/VibeyFin-iOS.xcodeproj -scheme VibeyFin-iOS \
-  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'   # the Swift unit tests in iosApp/Tests/
+xcodebuild test -project VibeyFin.xcodeproj -scheme VibeyFin-iOS \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'   # the Swift unit tests in iOS/Tests/
 ```
 
 The shared tests use real repositories over an in-memory database and a fake Jellyfin network (Ktor `MockEngine`).

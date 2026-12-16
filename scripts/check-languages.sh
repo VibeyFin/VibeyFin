@@ -19,7 +19,7 @@ if not layers:
 listed = [entry['tag'] for entry in json.load(open('shared/languages.json'))]
 names = [entry.get('name') for entry in json.load(open('shared/languages.json'))]
 android = set(re.findall(r'android:name="([^"]+)"', open('androidShared/src/main/res/xml/locales_config.xml').read()))
-ios = set(plistlib.load(open('iosApp/iosApp/Info.plist', 'rb')).get('CFBundleLocalizations', []))
+ios = set(plistlib.load(open('iOS/Info.plist', 'rb')).get('CFBundleLocalizations', []))
 
 if len(listed) != len(set(listed)):
     errors.append('languages.json lists a tag twice')

@@ -13,9 +13,9 @@ The app should become very configurable over time, so settings live per profile 
 - `androidMobile/`: the native Android app: Jetpack Compose screens, navigation and theme (package
   `app.vibeyfin.app`), plus Activity, manifest and icons. AGP 9 does not allow the KMP
   plugin and `com.android.application` in one module, which is why this is separate.
-- `iosApp/`: the native iOS app in SwiftUI (Xcode project with synchronized folders). It reads
+- `iOS/`: the native iOS app in SwiftUI (`VibeyFin.xcodeproj` at the root, synchronized folders). It reads
   shared state through the facades in `shared/src/iosMain/.../ios`.
-  Swift files sit in feature folders under `iosApp/iosApp/` (`App`, `Home`, `Item`, `Library`, `Player`,
+  Swift files sit in feature folders under `iOS/` (`App`, `Home`, `Item`, `Library`, `Player`,
   `Components` and so on), like the packages in `androidMobile`. A new screen goes in its feature's folder.
 
 Targets: `androidTarget`, `iosArm64`, `iosSimulatorArm64`.
@@ -152,11 +152,11 @@ apps share are in `guardrails.md`; which Jellyfin field drives which UI is in `j
 - **iOS unit tests are required when the tools are available** (macOS with Xcode and an iOS simulator).
   Every implementation that touches iOS code or shared code the iOS app uses must then pass both
   `./gradlew :shared:iosSimulatorArm64Test` (the `iosMain` facades) and
-  `xcodebuild test -project iosApp/VibeyFin-iOS.xcodeproj -scheme VibeyFin-iOS -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`
-  (XCTest target `VibeyFin-iOSTests` in `iosApp/Tests/`, for non-UI Swift logic) before it is called done.
+  `xcodebuild test -project VibeyFin.xcodeproj -scheme VibeyFin-iOS -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`
+  (XCTest target `VibeyFin-iOSTests` in `iOS/Tests/`, for non-UI Swift logic) before it is called done.
   When a tool is missing, skip it and say which one. There are no UI or end-to-end tests on iOS, as on
   Android: put behaviour in the ViewModel and test it in `shared/`, and test pure Swift helpers with
-  XCTest. New Swift logic that isn't a view gets a test in `iosApp/Tests/`. Say plainly when the iOS
+  XCTest. New Swift logic that isn't a view gets a test in `iOS/Tests/`. Say plainly when the iOS
   tests could not run.
 - **Mockups:** every new feature or UI change adds a mockup to the VibeyFin design system
   artifact (https://claude.ai/artifact/MPryZWZRno4kWcKtxQZdgA, the mockups are its `components/`) before or with the

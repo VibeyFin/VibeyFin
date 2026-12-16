@@ -17,7 +17,7 @@
                BlueprintIdentifier = "A10000000000000000000005"
                BuildableName = "VibeyFin.app"
                BlueprintName = "VibeyFin-iOS"
-               ReferencedContainer = "container:VibeyFin-iOS.xcodeproj">
+               ReferencedContainer = "container:VibeyFin.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -31,7 +31,7 @@
                BlueprintIdentifier = "A10000000000000000000019"
                BuildableName = "VibeyFin-iOSTests.xctest"
                BlueprintName = "VibeyFin-iOSTests"
-               ReferencedContainer = "container:VibeyFin-iOS.xcodeproj">
+               ReferencedContainer = "container:VibeyFin.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -49,7 +49,7 @@
                BlueprintIdentifier = "A10000000000000000000019"
                BuildableName = "VibeyFin-iOSTests.xctest"
                BlueprintName = "VibeyFin-iOSTests"
-               ReferencedContainer = "container:VibeyFin-iOS.xcodeproj">
+               ReferencedContainer = "container:VibeyFin.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -71,7 +71,7 @@
             BlueprintIdentifier = "A10000000000000000000005"
             BuildableName = "VibeyFin.app"
             BlueprintName = "VibeyFin-iOS"
-            ReferencedContainer = "container:VibeyFin-iOS.xcodeproj">
+            ReferencedContainer = "container:VibeyFin.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <LocationScenarioReference
@@ -92,7 +92,7 @@
             BlueprintIdentifier = "A10000000000000000000005"
             BuildableName = "VibeyFin.app"
             BlueprintName = "VibeyFin-iOS"
-            ReferencedContainer = "container:VibeyFin-iOS.xcodeproj">
+            ReferencedContainer = "container:VibeyFin.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

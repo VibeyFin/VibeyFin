@@ -12,7 +12,7 @@ build() {
   mkdir -p "$out/logos" "$out/images" "$out/fonts"
   cp -R site/. "$out/"
   cp design/logos/*.svg "$out/logos/"
-  cp iosApp/iosApp/Fonts/ArchivoCondensed-ExtraBold.ttf "$out/fonts/"
+  cp iOS/Fonts/ArchivoCondensed-ExtraBold.ttf "$out/fonts/"
   cp -R docs/images/. "$out/images/"
 }
 

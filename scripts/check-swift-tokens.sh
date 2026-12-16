@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fails when the spacing, radius and size values in iosApp/iosApp/App/Theme.swift drift from design/tokens.json.
+# Fails when the spacing, radius and size values in iOS/App/Theme.swift drift from design/tokens.json.
 # The colours are generated (./gradlew generateThemes), and CI fails when the generated files differ.
 set -e
 cd "$(dirname "$0")/.."
@@ -7,7 +7,7 @@ python3 -I - <<'PY'
 import json, re, sys
 
 tokens = json.load(open('design/tokens.json'))
-swift = open('iosApp/iosApp/App/Theme.swift').read()
+swift = open('iOS/App/Theme.swift').read()
 errors = []
 
 def family(name):

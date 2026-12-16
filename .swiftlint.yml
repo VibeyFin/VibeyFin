@@ -1,11 +1,11 @@
 included:
-  - iosApp/iosApp
-  - iosApp/Tests
+  - iOS
+  - iOS/Tests
 
 excluded:
-  - iosApp/Vendor
+  - iOS/Vendor
   # Written by ./gradlew generateThemes; it grows with every theme
-  - iosApp/iosApp/App/GeneratedTheme.swift
+  - iOS/App/GeneratedTheme.swift
 
 disabled_rules:
   # As in the Kotlin code, where ktlint and detekt leave the line length alone
@@ -38,18 +38,18 @@ custom_rules:
     name: "No raw white"
     regex: '(?<![A-Za-z.])(Color)?\.white\b(?!space)(?!\w)'
     match_kinds: [identifier]
-    excluded: 'iosApp/iosApp/(App/Theme|App/GeneratedTheme|Components/Logo|Settings/SettingsRows)\.swift'
+    excluded: 'iOS/(App/Theme|App/GeneratedTheme|Components/Logo|Settings/SettingsRows)\.swift'
     message: "Use Brand.onMedia, Brand.action or Brand.overlay* instead of raw white."
     severity: error
   no_raw_black:
     name: "No raw black"
     regex: '(?<![A-Za-z])(Color|UIColor)?\.black\b'
-    excluded: 'iosApp/iosApp/(App/Theme|App/GeneratedTheme|Components/Logo|Settings/SettingsRows)\.swift'
+    excluded: 'iOS/(App/Theme|App/GeneratedTheme|Components/Logo|Settings/SettingsRows)\.swift'
     message: "Use Brand.scrim, Brand.scrimStrong or Brand.onAction instead of raw black."
     severity: error
   no_color_literals:
     name: "No colour literals"
     regex: '\b(Color|UIColor)\((hex|red|white):'
-    excluded: 'iosApp/iosApp/(App/Theme|App/GeneratedTheme|Components/Logo)\.swift'
+    excluded: 'iOS/(App/Theme|App/GeneratedTheme|Components/Logo)\.swift'
     message: "Colours come from Brand in App/Theme.swift."
     severity: error
