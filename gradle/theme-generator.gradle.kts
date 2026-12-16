@@ -3,7 +3,7 @@ import java.util.Locale
 
 // ./gradlew generateThemes writes every colour the apps read from design/tokens.json. CI runs it and fails on a diff.
 // `themes` lists the app's themes; the role values at the top (`color.tokens`) are the default theme's, and every other
-// theme overrides only the roles it changes. `color.themes` is the artifact's own platform list (ios, android), not these.
+// theme overrides only the roles it changes. `color.themes` is the artifact's own platform list, not these.
 
 val tokensFile: File = rootProject.file("design/tokens.json")
 val androidThemeFile: File = rootProject.file("androidApp/src/main/kotlin/app/vibeyfin/app/theme/GeneratedThemes.kt")
