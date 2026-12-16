@@ -10,15 +10,19 @@ ideas go in [GitHub Issues](https://github.com/VibeyFin/VibeyFin/issues/new/choo
 |---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `shared/`     | The Kotlin Multiplatform library: API client, storage, repositories, connection and session handling, and the ViewModels with their UI state. Logic only, no UI toolkit. |
 | `androidMobile/` | The Android app: Compose screens, navigation, theme, Activity and manifest.                                                                                              |
+| `androidShared/` | Theme tokens, brand font, launcher icon and locale list for both Android apps.                                                                                   |
+| `androidTv/`  | The Android TV app (Compose for TV).                                                                                                                                      |
+| `tvOS/`       | The Apple TV app (SwiftUI).                                                                                                                                               |
+| `appleShared/` | Swift compiled into both Apple apps: player engines, theme, artwork loading.                                                                                             |
 | `iOS/`        | The iOS app: SwiftUI screens, reading shared state through the Kotlin facades in `shared/src/appleMain`.                                                                   |
 | `docs/`       | The [roadmap](ROADMAP.md), the [design system](design/brand.md), the [test server](test-server.md) and these guides.                                                      |
 | `design/`     | Design tokens, logos and the promo artwork (`design/promo/`).                                                                                                            |
 | `site/`       | The project site, [vibeyfin.github.io/VibeyFin](https://vibeyfin.github.io/VibeyFin/), published by GitHub Pages.                                                                                       |
 | `scripts/`    | Design drift and language checks, screenshot capture and a disposable local Jellyfin for testing (`scripts/test-server/`).                                              |
 
-Targets are `androidTarget`, `iosArm64` and `iosSimulatorArm64`. The Android application ID and iOS bundle ID are
+Targets are `androidTarget`, `iosArm64`, `iosSimulatorArm64`, `tvosArm64` and `tvosSimulatorArm64`. The Android application ID and iOS bundle ID are
 `app.vibeyfin` (`app.vibeyfin.debug` for debug builds, so both can be installed side by side). Android needs API 26
-or newer (compile SDK 37.1, target SDK 37); iOS and iPadOS need 18 or newer.
+or newer (compile SDK 37.1, target SDK 37); iOS, iPadOS and tvOS need 18 or newer.
 
 ## Requirements
 
@@ -35,11 +39,13 @@ Android:
 ```sh
 ./gradlew :androidMobile:assembleDebug     # build
 ./gradlew :androidMobile:installDebug      # install on the connected device or emulator
+./gradlew :androidTv:installDebug          # the TV app, on a TV device or emulator
 ```
 
 iOS: open `VibeyFin.xcodeproj` in Xcode and run. Xcode builds the shared framework itself
 (`./gradlew :shared:embedAndSignAppleFrameworkForXcode`). To run on a device, put `TEAM_ID=<your team>` in
 `Configuration/Local.xcconfig` (git-ignored); the simulator doesn't need it.
+The Apple TV app is the `VibeyFin-tvOS` scheme of the same project.
 
 ## Tests
 

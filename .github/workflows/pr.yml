@@ -57,7 +57,7 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
       # The iOS targets of allTests run in the ios job, on macOS.
-      - run: ./gradlew :shared:testAndroidHostTest :androidMobile:testDebugUnitTest :androidMobile:assembleDebug
+      - run: ./gradlew :shared:testAndroidHostTest :androidMobile:testDebugUnitTest :androidMobile:assembleDebug :androidTv:assembleDebug
 
   ios:
     # Off to save macOS runner credits; run the iOS tests locally.
@@ -72,8 +72,12 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :shared:iosSimulatorArm64Test
+      - run: ./gradlew :shared:iosSimulatorArm64Test :shared:linkDebugFrameworkTvosSimulatorArm64
       - run: >-
           xcodebuild test -project VibeyFin.xcodeproj -scheme VibeyFin-iOS
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2'
+          CODE_SIGNING_ALLOWED=NO
+      - run: >-
+          xcodebuild build -project VibeyFin.xcodeproj -scheme VibeyFin-tvOS
+          -destination 'generic/platform=tvOS Simulator' ARCHS=arm64
           CODE_SIGNING_ALLOWED=NO

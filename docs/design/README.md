@@ -22,7 +22,7 @@ tvos and androidtv.) On iOS only the brand roles (action, spark, tonal, scrim, o
 ## Where the two differ on purpose
 
 - **The artifact's SKIE / KMP-NativeCoroutines notes** are not followed here: iOS reaches the shared
-  ViewModels through the facades in `shared/src/iosMain`.
+  ViewModels through the facades in `shared/src/appleMain`.
 - **`review.md`** is repo-only: a historical snapshot of the built UI against these docs.
 - **Mockups** (`components/` in the artifact) are the interactive previews; the repo holds their rules in
   `screens.md`, `player.md` and the platform docs, not the previews.

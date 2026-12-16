@@ -199,8 +199,8 @@ _Exit: reorder and hide Home rows, add a row from a genre, change how its cards 
 
 ### Phase 11: TV apps (Android TV, Apple TV)
 Level 1 is issue #123 (umbrella #18). The earlier per-screen TV issues (#113 to #122) are closed. A household signs in with the phone (Quick Connect), picks a profile, browses and plays a title on both platforms at once.
-- [ ] Android TV module (mobile/TV split, shared Android design module, Compose for TV; needs approval before the dependency is added).
-- [ ] Apple TV setup: Apple targets added to `shared` with `iosMain` code moved to `appleMain`, a shared Swift package for the engines, theme and helpers, and a separate `tvosApp` target.
+- [x] Android TV app (`androidTv`), with the theme and brand font in `androidShared`.
+- [x] Apple TV app (`tvOS`): tvOS targets in `shared` with the Apple code in `appleMain`, and `appleShared` for the engines, theme and helpers.
 - [ ] A `tv` strings layer with remote-friendly wording (after #111, which is done).
 - [ ] Core loop on both: connect and sign in, Who's watching, Home and detail pages, and the player.
 - Out of scope for level 1: skip intro, Up next, trickplay, frame-rate and HDR matching, passthrough, version picker, Top Shelf and Watch Next (#41), voice search, Live TV, music, downloads, PiP and notifications.
