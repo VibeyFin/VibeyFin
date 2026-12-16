@@ -20,7 +20,7 @@ apply(from = "gradle/theme-generator.gradle.kts")
 // Style checks: ./gradlew ktlintCheck and detekt; ktlintFormat fixes what it can
 val ktlintVersion = libs.versions.ktlint.get()
 
-listOf(":androidApp", ":shared").map { project(it) }.forEach { module ->
+listOf(":androidMobile", ":shared").map { project(it) }.forEach { module ->
     module.run {
         apply(plugin = "org.jlleitschuh.gradle.ktlint")
         apply(plugin = "dev.detekt")
@@ -51,11 +51,11 @@ listOf(":androidApp", ":shared").map { project(it) }.forEach { module ->
 // Screens take colours from VibeyFinTokens; raw ones live in app/theme only. Runs with detekt, which has no rule for a property like Color.White.
 val rawColorPattern = """Color\.(White|Black)\b|\bColor\(\s*(0x|red\s*=|green\s*=|blue\s*=|alpha\s*=)"""
 
-val checkRawColors = project(":androidApp").tasks.register("checkRawColors") {
+val checkRawColors = project(":androidMobile").tasks.register("checkRawColors") {
     group = "verification"
     description = "Fails when a screen types a raw colour instead of a VibeyFinTokens one"
 
-    val sources = project(":androidApp").fileTree("src") {
+    val sources = project(":androidMobile").fileTree("src") {
         include("**/*.kt")
         exclude("**/app/theme/**")
     }
@@ -77,7 +77,7 @@ val checkRawColors = project(":androidApp").tasks.register("checkRawColors") {
     }
 }
 
-project(":androidApp").tasks.withType<dev.detekt.gradle.Detekt>().configureEach { dependsOn(checkRawColors) }
+project(":androidMobile").tasks.withType<dev.detekt.gradle.Detekt>().configureEach { dependsOn(checkRawColors) }
 
 // Only stable releases count as updates (see CLAUDE.md). For local checks: ./gradlew dependencyUpdates, versionCatalogUpdate.
 fun isUnstable(version: String): Boolean {

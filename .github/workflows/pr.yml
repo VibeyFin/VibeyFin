@@ -57,7 +57,7 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
       # The iOS targets of allTests run in the ios job, on macOS.
-      - run: ./gradlew :shared:testAndroidHostTest :androidApp:testDebugUnitTest :androidApp:assembleDebug
+      - run: ./gradlew :shared:testAndroidHostTest :androidMobile:testDebugUnitTest :androidMobile:assembleDebug
 
   ios:
     # Off to save macOS runner credits; run the iOS tests locally.

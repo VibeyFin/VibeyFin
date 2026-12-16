@@ -53,7 +53,7 @@ Once the English change reaches `main`, the GitHub webhook tells Weblate and the
 2. A maintainer adds the rest on that pull request:
    - a branch for the language in `PluralRules.kt` (CLDR rules; `de` and `en` are one/other),
    - an entry in `shared/languages.json` with the language's own name (`{ "tag": "de", "name": "Deutsch" }`),
-   - the tag in `androidApp/src/main/res/xml/locales_config.xml`,
+   - the tag in `androidMobile/src/main/res/xml/locales_config.xml`,
    - the tag in `CFBundleLocalizations` in `iosApp/iosApp/Info.plist`.
 3. `scripts/check-languages.sh` fails CI until the three lists agree, every layer folder has a file for the language and the language has a plural rule. A language file that is not listed yet is still being translated: it may be empty, `{}` or partial and CI does not mind. Run the script locally to check.
 

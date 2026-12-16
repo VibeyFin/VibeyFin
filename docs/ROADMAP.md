@@ -132,8 +132,8 @@ notifications (off by default; WorkManager on Android, `BGAppRefreshTask` on iOS
 cap, subtitle style, skipping and autoplay, PiP, tablet two-pane); profile page with Switch profile
 and Sign out.
 - _Decided_: the iOS mini player was dropped.
-- **Baseline profile**: generated and committed on 2026-11-01 (`androidApp/src/main/generated/baselineProfiles/baseline-prof.txt`, with R8 on for release). The `:benchmark` module regenerates it (`./gradlew :androidApp:generateBaselineProfile`, needs a device signed in on the test server). `StartupBenchmark` has never been run and no numbers are recorded.
-- The `benchmark` build type (`./gradlew :androidApp:installBenchmark`) is the build to judge smoothness with, because the debug build is slow.
+- **Baseline profile**: generated and committed on 2026-11-01 (`androidMobile/src/main/generated/baselineProfiles/baseline-prof.txt`, with R8 on for release). The `:benchmark` module regenerates it (`./gradlew :androidMobile:generateBaselineProfile`, needs a device signed in on the test server). `StartupBenchmark` has never been run and no numbers are recorded.
+- The `benchmark` build type (`./gradlew :androidMobile:installBenchmark`) is the build to judge smoothness with, because the debug build is slow.
 - **Debug and release are told apart** (2026-11-24): debug builds are `app.vibeyfin.debug` on both platforms and install next to release (`app.vibeyfin`); the app name is the same and a Debug label on the icon tells them apart.
 
 - **System integration**: iOS has Now Playing in Control Center and on the lock screen (remote commands, live card, artwork) and PiP; Android has a `MediaSession` with a media notification and PiP. Background playback is out of scope.

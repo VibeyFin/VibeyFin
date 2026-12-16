@@ -9,7 +9,7 @@ ideas go in [GitHub Issues](https://github.com/VibeyFin/VibeyFin/issues/new/choo
 | Module        | What it is                                                                                                                                                               |
 |---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `shared/`     | The Kotlin Multiplatform library: API client, storage, repositories, connection and session handling, and the ViewModels with their UI state. Logic only, no UI toolkit. |
-| `androidApp/` | The Android app: Compose screens, navigation, theme, Activity and manifest.                                                                                              |
+| `androidMobile/` | The Android app: Compose screens, navigation, theme, Activity and manifest.                                                                                              |
 | `iosApp/`     | The iOS app: SwiftUI screens, reading shared state through the Kotlin facades in `shared/src/iosMain`.                                                                   |
 | `docs/`       | The [roadmap](ROADMAP.md), the [design system](design/brand.md), the [test server](test-server.md) and these guides.                                                      |
 | `design/`     | Design tokens, logos and the promo artwork (`design/promo/`).                                                                                                            |
@@ -33,8 +33,8 @@ or newer (compile SDK 37.1, target SDK 37); iOS and iPadOS need 18 or newer.
 Android:
 
 ```sh
-./gradlew :androidApp:assembleDebug     # build
-./gradlew :androidApp:installDebug      # install on the connected device or emulator
+./gradlew :androidMobile:assembleDebug     # build
+./gradlew :androidMobile:installDebug      # install on the connected device or emulator
 ```
 
 iOS: open `iosApp/VibeyFin-iOS.xcodeproj` in Xcode and run. Xcode builds the shared framework itself

@@ -20854,13 +20854,13 @@ HSPLapp/vibeyfin/app/components/ArtworkKt$rememberBlurHashPainter$painter$2$1$1;
 Lapp/vibeyfin/app/components/ComposableSingletons$ActionSnackbarKt;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$ActionSnackbarKt;-><clinit>()V
 HSPLapp/vibeyfin/app/components/ComposableSingletons$ActionSnackbarKt;-><init>()V
-HSPLapp/vibeyfin/app/components/ComposableSingletons$ActionSnackbarKt;->getLambda$-1150181133$androidApp()Lkotlin/jvm/functions/Function3;
+HSPLapp/vibeyfin/app/components/ComposableSingletons$ActionSnackbarKt;->getLambda$-1150181133$androidMobile()Lkotlin/jvm/functions/Function3;
 Lapp/vibeyfin/app/components/ComposableSingletons$ActionSnackbarKt$$ExternalSyntheticLambda0;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$ActionSnackbarKt$$ExternalSyntheticLambda0;-><init>()V
 Lapp/vibeyfin/app/components/ComposableSingletons$ContinueCardKt;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$ContinueCardKt;-><clinit>()V
 HSPLapp/vibeyfin/app/components/ComposableSingletons$ContinueCardKt;-><init>()V
-HSPLapp/vibeyfin/app/components/ComposableSingletons$ContinueCardKt;->getLambda$1790686226$androidApp()Lkotlin/jvm/functions/Function2;
+HSPLapp/vibeyfin/app/components/ComposableSingletons$ContinueCardKt;->getLambda$1790686226$androidMobile()Lkotlin/jvm/functions/Function2;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$ContinueCardKt;->lambda_1790686226$lambda$0(Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;
 Lapp/vibeyfin/app/components/ComposableSingletons$ContinueCardKt$$ExternalSyntheticLambda0;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$ContinueCardKt$$ExternalSyntheticLambda0;-><init>()V
@@ -20868,7 +20868,7 @@ HSPLapp/vibeyfin/app/components/ComposableSingletons$ContinueCardKt$$ExternalSyn
 Lapp/vibeyfin/app/components/ComposableSingletons$FilterChipButtonKt;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$FilterChipButtonKt;-><clinit>()V
 HSPLapp/vibeyfin/app/components/ComposableSingletons$FilterChipButtonKt;-><init>()V
-HSPLapp/vibeyfin/app/components/ComposableSingletons$FilterChipButtonKt;->getLambda$335990178$androidApp()Lkotlin/jvm/functions/Function2;
+HSPLapp/vibeyfin/app/components/ComposableSingletons$FilterChipButtonKt;->getLambda$335990178$androidMobile()Lkotlin/jvm/functions/Function2;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$FilterChipButtonKt;->lambda_335990178$lambda$0(Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;
 Lapp/vibeyfin/app/components/ComposableSingletons$FilterChipButtonKt$$ExternalSyntheticLambda0;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$FilterChipButtonKt$$ExternalSyntheticLambda0;-><init>()V
@@ -20876,7 +20876,7 @@ HSPLapp/vibeyfin/app/components/ComposableSingletons$FilterChipButtonKt$$Externa
 Lapp/vibeyfin/app/components/ComposableSingletons$MediaRowsKt;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$MediaRowsKt;-><clinit>()V
 HSPLapp/vibeyfin/app/components/ComposableSingletons$MediaRowsKt;-><init>()V
-HSPLapp/vibeyfin/app/components/ComposableSingletons$MediaRowsKt;->getLambda$1867577472$androidApp()Lkotlin/jvm/functions/Function3;
+HSPLapp/vibeyfin/app/components/ComposableSingletons$MediaRowsKt;->getLambda$1867577472$androidMobile()Lkotlin/jvm/functions/Function3;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$MediaRowsKt;->lambda_1867577472$lambda$0(Landroidx/compose/foundation/layout/RowScope;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;
 Lapp/vibeyfin/app/components/ComposableSingletons$MediaRowsKt$$ExternalSyntheticLambda0;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$MediaRowsKt$$ExternalSyntheticLambda0;-><init>()V
@@ -20884,7 +20884,7 @@ HSPLapp/vibeyfin/app/components/ComposableSingletons$MediaRowsKt$$ExternalSynthe
 Lapp/vibeyfin/app/components/ComposableSingletons$TabHeaderKt;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$TabHeaderKt;-><clinit>()V
 HSPLapp/vibeyfin/app/components/ComposableSingletons$TabHeaderKt;-><init>()V
-HSPLapp/vibeyfin/app/components/ComposableSingletons$TabHeaderKt;->getLambda$-642602417$androidApp()Lkotlin/jvm/functions/Function3;
+HSPLapp/vibeyfin/app/components/ComposableSingletons$TabHeaderKt;->getLambda$-642602417$androidMobile()Lkotlin/jvm/functions/Function3;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$TabHeaderKt;->lambda__642602417$lambda$0(Landroidx/compose/foundation/layout/RowScope;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;
 Lapp/vibeyfin/app/components/ComposableSingletons$TabHeaderKt$$ExternalSyntheticLambda0;
 HSPLapp/vibeyfin/app/components/ComposableSingletons$TabHeaderKt$$ExternalSyntheticLambda0;-><init>()V
@@ -21066,7 +21066,7 @@ HSPLapp/vibeyfin/app/home/CategoryButtonsKt$CategoryButtonRow$lambda$1$0$$inline
 Lapp/vibeyfin/app/home/ComposableSingletons$HomeHeroSectionKt;
 HSPLapp/vibeyfin/app/home/ComposableSingletons$HomeHeroSectionKt;-><clinit>()V
 HSPLapp/vibeyfin/app/home/ComposableSingletons$HomeHeroSectionKt;-><init>()V
-HSPLapp/vibeyfin/app/home/ComposableSingletons$HomeHeroSectionKt;->getLambda$839916420$androidApp()Lkotlin/jvm/functions/Function3;
+HSPLapp/vibeyfin/app/home/ComposableSingletons$HomeHeroSectionKt;->getLambda$839916420$androidMobile()Lkotlin/jvm/functions/Function3;
 HSPLapp/vibeyfin/app/home/ComposableSingletons$HomeHeroSectionKt;->lambda_839916420$lambda$0(Landroidx/compose/foundation/layout/RowScope;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;
 Lapp/vibeyfin/app/home/ComposableSingletons$HomeHeroSectionKt$$ExternalSyntheticLambda0;
 HSPLapp/vibeyfin/app/home/ComposableSingletons$HomeHeroSectionKt$$ExternalSyntheticLambda0;-><init>()V

@@ -31,5 +31,5 @@ dependencyResolutionManagement {
 }
 
 include(":shared")
-include(":androidApp")
+include(":androidMobile")
 include(":benchmark")
