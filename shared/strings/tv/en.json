@@ -1,0 +1,5 @@
+{
+    "addresses_swipe_help": "Select an address to remove it.",
+    "nothing_matches_filters": "Nothing matches these filters. Try taking one off, or select Clear.",
+    "sort_row_description": "{{label}}, {{direction}}. Select again to turn it round."
+}

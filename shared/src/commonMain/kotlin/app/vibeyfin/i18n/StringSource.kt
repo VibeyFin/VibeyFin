@@ -10,8 +10,10 @@ interface StringSource {
 object StringLayers {
     const val COMMON: String = "common"
     const val MOBILE: String = "mobile"
+    const val TV: String = "tv"
 
     val mobileClient: List<String> = listOf(COMMON, MOBILE)
+    val tvClient: List<String> = listOf(COMMON, TV)
 }
 
 expect fun platformStringSource(): StringSource

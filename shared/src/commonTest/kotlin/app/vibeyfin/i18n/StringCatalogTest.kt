@@ -166,6 +166,17 @@ class StringCatalogTest {
     }
 
     @Test
+    fun aTvClientShowsRemoteWordingForTouchText() {
+        Texts.useLayers(StringLayers.tvClient)
+        assertEquals("Select an address to remove it.", Strings.addressesSwipeHelp)
+        assertEquals("Name, ascending. Select again to turn it round.", Strings.sortRowDescription("Name", "ascending"))
+        assertEquals("Nothing matches these filters. Try taking one off, or select Clear.", Strings.nothingMatchesFilters)
+        assertEquals("", Strings.downloadedTitle("Heat"))
+        Texts.reset()
+        assertEquals("Swipe an address to remove it.", Strings.addressesSwipeHelp)
+    }
+
+    @Test
     fun aClientThatLoadsOnlyCommonDoesNotShowMobileText() {
         Texts.useLayers(listOf(StringLayers.COMMON))
         assertEquals("", Strings.downloadedTitle("Heat"))

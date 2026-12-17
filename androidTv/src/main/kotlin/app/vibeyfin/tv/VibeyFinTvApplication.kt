@@ -9,7 +9,7 @@ class VibeyFinTvApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        initKoin(StringLayers.mobileClient) {
+        initKoin(StringLayers.tvClient) {
             androidContext(this@VibeyFinTvApplication)
         }
     }

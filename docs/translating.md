@@ -10,13 +10,13 @@ A client loads the `common` layer plus the layers for its own device. The layers
 | --- | --- | --- | --- |
 | Common | `shared/strings/common/` | Text every client shows, Seerr included | Every client |
 | Mobile | `shared/strings/mobile/` | Downloads and offline text for phones and tablets | iPhone, iPad, Android phone and tablet |
-| TV | `shared/strings/tv/` | Not created yet | A future TV client |
+| TV | `shared/strings/tv/` | Remote wording for text that says tap or swipe, and TV-only text | Android TV, Apple TV |
 
-Each layer has a file for every language in `shared/languages.json` (`common/en.json`, `common/de.json`, `mobile/en.json`, ...). On Weblate each layer is a component of the one VibeyFin project (Common: `shared/strings/common/*.json`, Mobile: `shared/strings/mobile/*.json`), so shared text is translated once and device text sits in its own list.
+Each layer has a file for every language in `shared/languages.json` (`common/en.json`, `common/de.json`, `mobile/en.json`, ...). On Weblate each layer is a component of the one VibeyFin project (Common: `shared/strings/common/*.json`, Mobile: `shared/strings/mobile/*.json`, Tv: `shared/strings/tv/*.json`), so shared text is translated once and device text sits in its own list.
 
-A client names its layers at startup (`initKoin(stringLayers = ...)`; phones and tablets use `StringLayers.mobileClient`). A key found in two layers is an override: the later layer's text replaces the earlier one on that client, and its English text must differ. An identical duplicate is a copy, and `scripts/check-languages.sh` fails on it.
+A client names its layers at startup (`initKoin(stringLayers = ...)`; phones and tablets use `StringLayers.mobileClient`, TVs `StringLayers.tvClient`). A key found in two layers is an override: the later layer's text replaces the earlier one on that client, and its English text must differ. An identical duplicate is a copy, and `scripts/check-languages.sh` fails on it.
 
-Example: a TV client would pass `listOf("common", "tv")`. If `common/en.json` has `empty_list_help` ("Tap Clear to start over") and `tv/en.json` has the same key ("Press Back to start over"), the TV client shows its own text and phones keep the common one. A key's layer is never visible to a caller: `Strings` stays one object.
+Example: `common/en.json` has `addresses_swipe_help` ("Swipe an address to remove it.") and `tv/en.json` has the same key ("Select an address to remove it."), so a TV shows its own text and phones keep the common one. A language without the TV override shows its common text until it is translated. A key's layer is never visible to a caller: `Strings` stays one object.
 
 ## Translating
 
@@ -31,7 +31,7 @@ Rules for translators:
 - Names stay as they are: VibeyFin, Jellyfin, Seerr, Quick Connect.
 - Words in the glossary (My List, Who's watching?, Continue watching, Home, Downloads) stay consistent.
 - Tab, button and chip labels have a length limit set in Weblate per component; stay under it.
-- The layer a text lives in does not matter to you; pick the component (Common or Mobile) and translate what it lists.
+- The layer a text lives in does not matter to you; pick the component (Common, Mobile or Tv) and translate what it lists.
 - System dialogs (permission prompts, the share sheet) use the device language and are not part of these files.
 
 ## Adding or changing English text (developers)
