@@ -81,5 +81,7 @@ UI text stays native: SF Pro with Dynamic Type on iOS, Roboto and the M3 scale o
 | iOS chips and seasons are capsules, Android uses 8dp rounded rectangles | M3 chip shape |
 | iOS 10pt tab labels | System tab bar |
 | Back, share and menu glyph sets | SF Symbols vs Material Symbols |
+| TV: Apple TV buttons are grey until focused, Play included; Android TV keeps the primary button white | tvOS shows focus as a white fill, so a white button would look focused |
+| TV focus: white fill and lift on Apple TV, outline and scale on Android TV | Each platform's focus effect |
 
 Anything not in this table is a bug.

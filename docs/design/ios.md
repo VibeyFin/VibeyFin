@@ -63,6 +63,10 @@ Glass is the **navigation and controls layer** floating above content — never 
 | Player | Custom SwiftUI controls over `AVPlayerLayer` (Jellyfin trickplay and skip segments need it); PiP via `AVPictureInPictureController`; Now Playing via `MPNowPlayingInfoCenter`; while video AirPlay is active the item's artwork shows blurred behind the controls, the PiP button is hidden and a "Playing on <device>" pill shows (`player.md`) |
 | Loading | `ProgressView` in the player only. Skeletons are the real view fed `Placeholders`, wrapped in one modifier over `.redacted(reason: .placeholder)` (grey fill and shimmer, grey and still under Reduce Motion); a row's count comes from `PlaceholderCount.forRow` (the visible width plus one peeking tile, the real count when known) and a grid fills the screen height, large image shapes from `MediaAspect` |
 
+## TV (Apple TV)
+
+Apple TV follows **Devices**, TV. Focus is the system's: a focused control fills white and lifts, so every button is grey until focused, Play included. One custom player draws every file and behaves like the system one.
+
 ## Go
 
 - Keep the interactive edge-swipe back working everywhere; rows start at the margin so they don't fight it.
