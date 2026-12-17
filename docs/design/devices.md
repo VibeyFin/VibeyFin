@@ -29,6 +29,7 @@ The device follows the **width class**, not the hardware: an iPad in Split View 
 | Settings | `SettingsPhone` | `SettingsTablet` (two panes) | Planned |
 | Search | `SearchResultsPhone` | `SearchResultsTablet` | Planned |
 | Sign-in | `SignInFlow`, `ServersPhone`, `AddServerPhone`, `WhoIsWatchingPhone`, `SignInSheetPhone`, `QuickConnectPhone` | `SignInTablet` | `AddServerTV`, `WhoIsWatchingTV`, `SignInTV`, `PinTV` |
+| Launch and app icon | `SplashPhone` | Not yet | `LaunchTV` |
 | Library, Downloads | Not yet | Not yet | Planned (no Downloads on TV) |
 
 ## Tablet rules (today)

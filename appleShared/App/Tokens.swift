@@ -24,7 +24,11 @@ enum Size {
 
 extension Font {
     /// Scales with `.largeTitle`; apply `.tracking(-0.4)` at the call site.
-    static let brandDisplay = Font.custom("ArchivoCondensed-ExtraBold", size: 40, relativeTo: .largeTitle)
+    static let brandDisplay = brandDisplay(size: 40)
+
+    static func brandDisplay(size: CGFloat) -> Font {
+        custom("ArchivoCondensed-ExtraBold", size: size, relativeTo: .largeTitle)
+    }
 }
 
 extension Color {

@@ -10,22 +10,24 @@ struct VibeyFinTVApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WordmarkView()
+            StartView()
                 .preferredColorScheme(.dark)
         }
     }
 }
 
-private struct WordmarkView: View {
+private struct StartView: View {
     var body: some View {
         ZStack {
             Brand.bg.ignoresSafeArea()
-            Button {} label: {
+            HStack(spacing: Space.s7) {
+                Logo(markSize: 240, showsWordmark: false)
                 Text(Strings.shared.appName)
-                    .font(.brandDisplay)
-                    .padding(.horizontal, Space.s5)
-                    .padding(.vertical, Space.s3)
+                    .font(.brandDisplay(size: 144))
+                    .foregroundStyle(LogoColors.mark)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Strings.shared.appName)
         }
     }
 }

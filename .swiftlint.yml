@@ -40,18 +40,18 @@ custom_rules:
     name: "No raw white"
     regex: '(?<![A-Za-z.])(Color)?\.white\b(?!space)(?!\w)'
     match_kinds: [identifier]
-    excluded: '(appleShared/App/(Tokens|GeneratedTheme)|iOS/(App/Theme|Components/Logo|Settings/SettingsRows))\.swift'
+    excluded: '(appleShared/(App/Tokens|App/GeneratedTheme|Components/Logo)|iOS/(App/Theme|Settings/SettingsRows))\.swift'
     message: "Use Brand.onMedia, Brand.action or Brand.overlay* instead of raw white."
     severity: error
   no_raw_black:
     name: "No raw black"
     regex: '(?<![A-Za-z])(Color|UIColor)?\.black\b'
-    excluded: '(appleShared/App/(Tokens|GeneratedTheme)|iOS/(App/Theme|Components/Logo|Settings/SettingsRows))\.swift'
+    excluded: '(appleShared/(App/Tokens|App/GeneratedTheme|Components/Logo)|iOS/(App/Theme|Settings/SettingsRows))\.swift'
     message: "Use Brand.scrim, Brand.scrimStrong or Brand.onAction instead of raw black."
     severity: error
   no_color_literals:
     name: "No colour literals"
     regex: '\b(Color|UIColor)\((hex|red|white):'
-    excluded: '(appleShared/App/(Tokens|GeneratedTheme)|iOS/(App/Theme|Components/Logo))\.swift'
+    excluded: '(appleShared/(App/Tokens|App/GeneratedTheme|Components/Logo)|iOS/App/Theme)\.swift'
     message: "Colours come from Brand in appleShared/App/GeneratedTheme.swift."
     severity: error
