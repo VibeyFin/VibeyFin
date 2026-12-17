@@ -20,7 +20,7 @@ ktor = "3.6.2"
 # Native Android UI (Jetpack Compose), resolved 2026-10-19 (latest stable).
 androidx-compose-bom = "2026.12.00"
 androidx-navigation = "2.10.2"
-coil = "3.6.3"
+coil = "3.7.0"
 # Media3 (ExoPlayer) for the Android player, resolved 2026-10-20 on Google Maven (latest stable).
 androidx-media3 = "1.11.1"
 # Jellyfin's build of the Media3 ffmpeg audio decoder (DTS, TrueHD, AC-3), resolved 2026-10-20 on Maven Central.
@@ -41,7 +41,7 @@ android-compileSdkMinor = "1"
 android-targetSdk = "37"
 android-minSdk = "26"
 ktlint = "1.8.0"
-jlleitschuh-ktlint = "15.0.0"
+jlleitschuh-ktlint = "15.0.1"
 detekt = "2.0.0-alpha.7"
 
 [libraries]
