@@ -53,7 +53,8 @@ import app.vibeyfin.domain.model.Profile
 import app.vibeyfin.domain.model.ProfileRef
 import app.vibeyfin.tv.R
 import app.vibeyfin.tv.components.TvButton
-import app.vibeyfin.tv.components.tvSafeArea
+import app.vibeyfin.tv.components.TvSideMargin
+import app.vibeyfin.tv.components.TvVerticalMargin
 import app.vibeyfin.tv.theme.TvType
 import app.vibeyfin.ui.common.AvatarTint
 import app.vibeyfin.ui.common.Placeholders
@@ -68,6 +69,7 @@ private const val FOCUS_ATTEMPTS: Int = 20
 private const val QUICK_CONNECT_KEY: String = "quick-connect"
 private const val OTHER_USER_KEY: String = "other-user"
 private const val SKELETON_TILES = 4
+private const val TILE_LABEL_LINES = 2
 private const val DIMMED_ALPHA = 0.38f
 private const val FOCUSED_SCALE = 1.06f
 private val TileSize = 112.dp
@@ -153,7 +155,7 @@ private fun TvProfilesScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().tvSafeArea(),
+        modifier = Modifier.fillMaxSize().padding(vertical = TvVerticalMargin),
         verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -167,7 +169,7 @@ private fun TvProfilesScreen(
 
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s5, Alignment.CenterHorizontally),
-                contentPadding = PaddingValues(horizontal = VibeyFinTokens.Space.s4, vertical = VibeyFinTokens.Space.s5),
+                contentPadding = PaddingValues(horizontal = TvSideMargin, vertical = VibeyFinTokens.Space.s5),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.loading) {
@@ -247,7 +249,7 @@ private fun ProfileTile(profile: Profile, opening: Boolean, dimmed: Boolean, ena
                 }
             }
         }
-        Text(profile.name, style = TvType.heading, color = VibeyFinTokens.Colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(profile.name, style = TvType.heading, color = VibeyFinTokens.Colors.ink, textAlign = TextAlign.Center, maxLines = TILE_LABEL_LINES, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -263,7 +265,7 @@ private fun ActionTile(label: String, icon: ImageVector, enabled: Boolean, onCli
                 Icon(icon, contentDescription = null, tint = VibeyFinTokens.Colors.inkMuted, modifier = Modifier.size(TileSize * 0.4f))
             }
         }
-        Text(label, style = TvType.heading, color = VibeyFinTokens.Colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = TvType.heading, color = VibeyFinTokens.Colors.ink, textAlign = TextAlign.Center, maxLines = TILE_LABEL_LINES, overflow = TextOverflow.Ellipsis)
     }
 }
 

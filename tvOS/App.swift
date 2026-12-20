@@ -10,24 +10,8 @@ struct VibeyFinTVApp: App {
 
     var body: some Scene {
         WindowGroup {
-            StartView()
+            TvRootView()
                 .preferredColorScheme(.dark)
-        }
-    }
-}
-
-private struct StartView: View {
-    var body: some View {
-        ZStack {
-            Brand.bg.ignoresSafeArea()
-            HStack(spacing: Space.s7) {
-                Logo(markSize: 240, showsWordmark: false)
-                Text(Strings.shared.appName)
-                    .font(.brandDisplay(size: 144))
-                    .foregroundStyle(LogoColors.mark)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Strings.shared.appName)
         }
     }
 }
