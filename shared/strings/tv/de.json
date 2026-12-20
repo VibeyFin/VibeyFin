@@ -4,5 +4,6 @@
     "sort_row_description": "{{label}}, {{direction}}. Erneut auswählen, um umzudrehen.",
     "sign_out_confirm_message": "Deine Kachel bleibt bei «Wer schaut?» und fragt beim nächsten Mal nach dem Passwort.",
     "cant_reach_server_help": "Prüfe, ob der Server läuft und dieses Gerät ihn erreicht.",
-    "quick_connect_scan": "Oder scanne mit dem Handy"
+    "quick_connect_scan": "Scanne mit dem Handy",
+    "quick_connect_or_enter_code": "Oder gib den Code auf einem anderen Gerät ein"
 }
