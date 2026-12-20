@@ -94,7 +94,7 @@ internal fun TvWhoIsWatchingRoute(
     BackHandler(enabled = sheet != null) { viewModel.onDismissSheet() }
 
     when (sheet) {
-        is SignInSheet.QuickConnect -> TvQuickConnectScreen(sheet, onNewCode = viewModel::onQuickConnectTapped, onUsePassword = viewModel::onOtherUserTapped)
+        is SignInSheet.QuickConnect -> TvQuickConnectScreen(sheet, serverName = state.serverName, onNewCode = viewModel::onQuickConnectTapped, onUsePassword = viewModel::onOtherUserTapped)
 
         is SignInSheet.Password, SignInSheet.OtherUser -> TvPasswordScreen(
             sheet = sheet,
