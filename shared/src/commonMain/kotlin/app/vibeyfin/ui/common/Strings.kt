@@ -83,6 +83,7 @@ object Strings {
         text("quick_connect_step_enter_code"),
     )
     val quickConnectGettingCode: String get() = text("quick_connect_getting_code")
+    val quickConnectScan: String get() = text("quick_connect_scan")
     val quickConnectApproved: String get() = text("quick_connect_approved")
     val quickConnectSigningIn: String get() = text("quick_connect_signing_in")
     val quickConnectNewCode: String get() = text("quick_connect_new_code")
