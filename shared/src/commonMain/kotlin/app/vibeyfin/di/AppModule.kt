@@ -49,7 +49,7 @@ fun appModule() = module {
     single { ServerRemoval(get(), get(), get(), get(), get()) }
     viewModelOf(::ServersViewModel)
     viewModel { params -> ServerDetailsViewModel(params.get(), get(), get(), get()) }
-    viewModel { params -> AddServerViewModel(params.getOrNull(), get(), get()) }
+    viewModel { params -> AddServerViewModel(params.getOrNull(), get(), get(), params.getOrNull<Boolean>() ?: false) }
     viewModel { params ->
         WhoIsWatchingViewModel(params.get(), get(), get(), get(), get(), get(), get(), params.getOrNull(), get())
     }
