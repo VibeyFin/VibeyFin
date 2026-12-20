@@ -76,6 +76,8 @@
     "purge_downloads_confirm_title":"Delete all downloaded files?",
     "purge_downloads_help":"Removes every download of this profile and any leftover files, also those shown in the Files app.",
     "purge_downloads_title":"Delete downloaded files",
+    "quick_connect_link_needs_pin":"This profile’s PIN guards Settings. Open Settings, then Quick Connect, and enter the code there.",
+    "quick_connect_link_other_server":"This code is for a different server than the one you’re signed in to.",
     "remove_all_downloads":"Remove all downloads",
     "remove_download":"Remove download",
     "remove_downloads_of_one":"Remove 1 download",

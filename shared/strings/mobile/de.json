@@ -76,6 +76,8 @@
     "purge_downloads_confirm_title":"Alle heruntergeladenen Dateien löschen?",
     "purge_downloads_help":"Entfernt alle Downloads dieses Profils und alle übrig gebliebenen Dateien, auch die, die in der Dateien-App angezeigt werden.",
     "purge_downloads_title":"Heruntergeladene Dateien löschen",
+    "quick_connect_link_needs_pin":"Die PIN dieses Profils schützt die Einstellungen. Öffne die Einstellungen, dann Quick Connect, und gib den Code dort ein.",
+    "quick_connect_link_other_server":"Dieser Code gehört zu einem anderen Server als dem, bei dem du angemeldet bist.",
     "remove_all_downloads":"Alle Downloads entfernen",
     "remove_download":"Download entfernen",
     "remove_downloads_of_one":"1 Download entfernen",

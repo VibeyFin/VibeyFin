@@ -16,6 +16,7 @@ import app.vibeyfin.ui.person.PersonViewModel
 import app.vibeyfin.ui.playback.PlaybackViewModel
 import app.vibeyfin.ui.profile.ProfileMenuViewModel
 import app.vibeyfin.ui.quickconnect.ApproveQuickConnectViewModel
+import app.vibeyfin.ui.quickconnect.QuickConnectLinkViewModel
 import app.vibeyfin.ui.search.SearchViewModel
 import app.vibeyfin.ui.seerr.MyRequestsViewModel
 import app.vibeyfin.ui.seerr.SeerrCollectionViewModel
@@ -68,6 +69,7 @@ fun appModule() = module {
     viewModelOf(::StartupViewModel)
     viewModel { ThemeViewModel(get(), get()) }
     viewModelOf(::NotificationOpenViewModel)
+    viewModelOf(::QuickConnectLinkViewModel)
     viewModel {
         val device = get<DeviceInfo>()
         SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(ApplicationScope), device.appVersion, device.subtitleStyleApplies, downloadAlerts = device.downloadAlerts, seerr = get(), devFlags = get(), appLanguages = if (device.languagePickedInSystem) emptyList() else get<AppLocale>().languages, searchHistory = get())
