@@ -10,8 +10,9 @@ final class AddServerObservable: ObservableObject {
     private let model: AddServerModel
     private var started = false
 
-    init(initialAddress: String?) {
-        model = AddServerModel(initialAddress: initialAddress)
+    /// With `saveOnConnect` a server that connects is saved at once, with no confirm step.
+    init(initialAddress: String?, saveOnConnect: Bool = false) {
+        model = AddServerModel(initialAddress: initialAddress, saveOnConnect: saveOnConnect)
     }
 
     /// Starts watching. Called when the screen appears, not from `init`, because SwiftUI may build
