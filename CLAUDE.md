@@ -145,7 +145,7 @@ apps share are in `guardrails.md`; which Jellyfin field drives which UI is in `j
   in the `themes` list of `tokens.json` that overrides only the roles it changes (the role values at the top are the
   default theme's; `color.themes` is the artifact's platform list, not these), and the profile's `themeId` picks it.
   Spacing, radius and size are hand-written in `app/theme` (`androidShared`) and `appleShared/App/Tokens.swift`; `DesignTokensTest` and
-  `scripts/check-swift-tokens.sh` fail when they drift. A contrast test covers every theme and its high-contrast
+  `scripts/check-swift-tokens.sh` fail when they drift. The TV text styles (`TvType` in `androidTv` and `tvOS`) are hand-written from the `tvos-*` and `androidtv-*` styles, and `scripts/check-tv-type-tokens.sh` fails when they drift. A contrast test covers every theme and its high-contrast
   variant on both platforms.
 - Netflix patterns stay: "Who's watching?" profile grid, hero billboard, rows of posters.
 
