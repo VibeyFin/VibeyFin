@@ -2,6 +2,7 @@
 
 package app.vibeyfin.app.navigation
 
+import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterTransition
@@ -90,6 +91,7 @@ import app.vibeyfin.app.seerr.SeerrTitleRoute
 import app.vibeyfin.app.servers.ServerDetailsRoute
 import app.vibeyfin.app.servers.ServersRoute
 import app.vibeyfin.app.settings.QuickConnectApproveRoute
+import app.vibeyfin.app.settings.QuickConnectConfirmSheet
 import app.vibeyfin.app.settings.SeerrSettingsRoute
 import app.vibeyfin.app.settings.SettingsRoute
 import app.vibeyfin.app.settings.pageIdOrRoot
@@ -257,7 +259,7 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel, quickConnectLin
     val tabs: List<Tab> = tabsState.tabs.map { Tab.valueOf(it.name) }
 
     NotificationRouteEffect(notificationOpen, backStackEntry, currentTab, select, leave, navController)
-    QuickConnectLinkEffect(quickConnectLink, backStackEntry, navController)
+    QuickConnectLinkEffect(quickConnectLink, backStackEntry)
 
     // Back from the root of Library or Downloads goes to Home, as on any app with a bar, not out of the app
     val atOtherRoot = currentTab != null && currentTab != Tab.Home && backStackEntry?.destination?.hasRoute(currentTab.root::class) == true
@@ -779,7 +781,7 @@ private fun NavGraphBuilder.appScreens(navController: NavHostController, leave: 
         }
 
         if (id == SettingsPageId.QuickConnect) {
-            QuickConnectApproveRoute(onBack = { navController.popBackStack() }, code = entry.toRoute<SettingsPageRoute>().code)
+            QuickConnectApproveRoute(onBack = { navController.popBackStack() })
             return@composable
         }
 
@@ -839,24 +841,26 @@ private fun NotificationRouteEffect(
     }
 }
 
-// A scanned Quick Connect link opens the approval page with the code filled in, once the app is inside a profile
+// A scanned Quick Connect link asks to approve the code in a sheet over the current page, once the app is inside a profile
 @Composable
-private fun QuickConnectLinkEffect(quickConnectLink: QuickConnectLinkViewModel, backStackEntry: NavBackStackEntry?, navController: NavHostController) {
-    val inApp = backStackEntry?.destination?.isInProfile() == true
-    val context = LocalContext.current
+private fun QuickConnectLinkEffect(quickConnectLink: QuickConnectLinkViewModel, backStackEntry: NavBackStackEntry?) {
+    val inApp: Boolean = backStackEntry?.destination?.isInProfile() == true
+    val context: Context = LocalContext.current
+    val route: QuickConnectLinkRoute? by quickConnectLink.route.collectAsStateWithLifecycle()
+    var codeToConfirm: String? by remember { mutableStateOf(null) }
 
     LaunchedEffect(inApp) { quickConnectLink.onInApp(inApp) }
 
-    val route by quickConnectLink.route.collectAsStateWithLifecycle()
-
     LaunchedEffect(route) {
-        when (val current = route ?: return@LaunchedEffect) {
-            is QuickConnectLinkRoute.Approve -> navController.navigate(SettingsPageRoute(SettingsPageId.QuickConnect.name, current.code))
+        when (val current: QuickConnectLinkRoute = route ?: return@LaunchedEffect) {
+            is QuickConnectLinkRoute.Approve -> codeToConfirm = current.code
             is QuickConnectLinkRoute.Refused -> Toast.makeText(context, current.message, Toast.LENGTH_LONG).show()
         }
 
         quickConnectLink.onRouted()
     }
+
+    codeToConfirm?.let { code -> QuickConnectConfirmSheet(code, onDismiss = { codeToConfirm = null }) }
 }
 
 private fun NavDestination.isInProfile() = !(hasRoute<Startup>() || hasRoute<Servers>() || hasRoute<WhoIsWatching>() || hasRoute<AddServer>() || hasRoute<ServerDetails>())

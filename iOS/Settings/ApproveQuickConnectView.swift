@@ -4,7 +4,6 @@ import Shared
 
 struct ApproveQuickConnectView: View {
     @StateObject private var model = ApproveQuickConnectObservable()
-    @EnvironmentObject private var link: QuickConnectLinkObservable
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -24,10 +23,7 @@ struct ApproveQuickConnectView: View {
         .navigationTitle(Strings.shared.quickConnect.titleCased())
         .navigationBarTitleDisplayMode(.inline)
         .toolbarRole(.editor)
-        .onAppear {
-            model.start()
-            if let code = link.takePrefill() { model.setCode(code) }
-        }
+        .onAppear { model.start() }
     }
 
     @ViewBuilder

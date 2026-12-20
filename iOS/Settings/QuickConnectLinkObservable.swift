@@ -9,8 +9,6 @@ enum QuickConnectLinkEvent: Equatable {
 /// A scanned `vibeyfin://quick-connect` link, from the TV's QR code, held until the app is inside a profile.
 final class QuickConnectLinkObservable: ObservableObject {
     @Published private(set) var event: QuickConnectLinkEvent?
-    /// The code the approval page fills in when it opens; read once.
-    private(set) var prefill: String?
 
     private let model = QuickConnectLinkModel()
     private var started = false
@@ -32,15 +30,9 @@ final class QuickConnectLinkObservable: ObservableObject {
         model.onInApp(inApp: inApp)
     }
 
-    func consume(prefilling code: String?) {
-        prefill = code
+    func consume() {
         event = nil
         model.onRouted()
-    }
-
-    func takePrefill() -> String? {
-        defer { prefill = nil }
-        return prefill
     }
 
     private static func event(from route: QuickConnectLinkRoute?) -> QuickConnectLinkEvent? {
@@ -56,8 +48,8 @@ final class QuickConnectLinkObservable: ObservableObject {
 
 private struct QuickConnectLinkHandling: ViewModifier {
     @EnvironmentObject private var link: QuickConnectLinkObservable
-    let openApproval: () -> Void
 
+    @State private var codeToConfirm: ConfirmationCode?
     @State private var refusal: String?
 
     func body(content: Content) -> some View {
@@ -65,6 +57,7 @@ private struct QuickConnectLinkHandling: ViewModifier {
             .onAppear { link.setInApp(true) }
             .onDisappear { link.setInApp(false) }
             .onChange(of: link.event) { _, event in handle(event) }
+            .sheet(item: $codeToConfirm) { QuickConnectConfirmSheet(code: $0.code) }
             .alert(
                 refusal ?? "",
                 isPresented: Binding(get: { refusal != nil }, set: { if !$0 { refusal = nil } })
@@ -76,10 +69,10 @@ private struct QuickConnectLinkHandling: ViewModifier {
     private func handle(_ event: QuickConnectLinkEvent?) {
         switch event {
         case .approve(let code):
-            link.consume(prefilling: code)
-            openApproval()
+            link.consume()
+            codeToConfirm = ConfirmationCode(code: code)
         case .refused(let message):
-            link.consume(prefilling: nil)
+            link.consume()
             refusal = message
         case nil:
             break
@@ -87,9 +80,14 @@ private struct QuickConnectLinkHandling: ViewModifier {
     }
 }
 
+private struct ConfirmationCode: Identifiable {
+    let code: String
+    var id: String { code }
+}
+
 extension View {
-    /// Opens the Quick Connect approval page for a scanned link, or says why it can't be approved.
-    func handlesQuickConnectLinks(openApproval: @escaping () -> Void) -> some View {
-        modifier(QuickConnectLinkHandling(openApproval: openApproval))
+    /// Asks to approve a scanned Quick Connect code in a sheet over the current screen, or says why it can't be approved.
+    func handlesQuickConnectLinks() -> some View {
+        modifier(QuickConnectLinkHandling())
     }
 }

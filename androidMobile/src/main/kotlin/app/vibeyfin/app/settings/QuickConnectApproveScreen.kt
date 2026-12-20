@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,9 +41,7 @@ import app.vibeyfin.ui.quickconnect.ApproveQuickConnectViewModel
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun QuickConnectApproveRoute(onBack: () -> Unit, code: String? = null, viewModel: ApproveQuickConnectViewModel = koinViewModel()) {
-    LaunchedEffect(code) { code?.let(viewModel::onCodeChange) }
-
+fun QuickConnectApproveRoute(onBack: () -> Unit, viewModel: ApproveQuickConnectViewModel = koinViewModel()) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
             Column(

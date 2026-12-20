@@ -182,6 +182,15 @@ class StringCatalogTest {
     }
 
     @Test
+    fun aScannedQuickConnectCodeIsConfirmedWithTheCodeAndTheProfile() {
+        assertEquals("Sign in the other device?", Strings.quickConnectConfirmTitle)
+        assertEquals(
+            "Code 482 913 signs the other device in as Lena. Only approve it if you just started this on your own device.",
+            Strings.quickConnectConfirmLead("482 913", "Lena"),
+        )
+    }
+
+    @Test
     fun aClientThatLoadsOnlyCommonDoesNotShowMobileText() {
         Texts.useLayers(listOf(StringLayers.COMMON))
         assertEquals("", Strings.downloadedTitle("Heat"))

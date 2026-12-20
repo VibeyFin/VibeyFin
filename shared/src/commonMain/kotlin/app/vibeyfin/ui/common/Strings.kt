@@ -85,6 +85,10 @@ object Strings {
     val quickConnectGettingCode: String get() = text("quick_connect_getting_code")
     val quickConnectScan: String get() = text("quick_connect_scan")
     val quickConnectOrEnterCode: String get() = text("quick_connect_or_enter_code")
+    val quickConnectConfirmTitle: String get() = text("quick_connect_confirm_title")
+
+    fun quickConnectConfirmLead(code: String, name: String): String = text("quick_connect_confirm_lead", "code" to code, "name" to name)
+
     val quickConnectLinkOtherServer: String get() = text("quick_connect_link_other_server")
     val quickConnectLinkNeedsPin: String get() = text("quick_connect_link_needs_pin")
     val quickConnectApproved: String get() = text("quick_connect_approved")
