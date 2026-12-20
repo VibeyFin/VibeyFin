@@ -1,5 +1,7 @@
 {
     "addresses_swipe_help": "Wähle eine Adresse, um sie zu entfernen.",
     "nothing_matches_filters": "Nichts passt zu diesen Filtern. Entferne einen Filter oder wähle Zurücksetzen.",
-    "sort_row_description": "{{label}}, {{direction}}. Erneut auswählen, um umzudrehen."
+    "sort_row_description": "{{label}}, {{direction}}. Erneut auswählen, um umzudrehen.",
+    "sign_out_confirm_message": "Deine Kachel bleibt bei «Wer schaut?» und fragt beim nächsten Mal nach dem Passwort.",
+    "cant_reach_server_help": "Prüfe, ob der Server läuft und dieses Gerät ihn erreicht."
 }

@@ -1,5 +1,7 @@
 {
     "addresses_swipe_help": "Select an address to remove it.",
     "nothing_matches_filters": "Nothing matches these filters. Try taking one off, or select Clear.",
-    "sort_row_description": "{{label}}, {{direction}}. Select again to turn it round."
+    "sort_row_description": "{{label}}, {{direction}}. Select again to turn it round.",
+    "sign_out_confirm_message": "Your tile stays in “Who’s watching?” and asks for the password next time.",
+    "cant_reach_server_help": "Check that the server is on and that this device can reach it."
 }

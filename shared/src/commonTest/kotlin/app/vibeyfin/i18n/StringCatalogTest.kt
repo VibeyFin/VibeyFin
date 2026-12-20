@@ -171,9 +171,12 @@ class StringCatalogTest {
         assertEquals("Select an address to remove it.", Strings.addressesSwipeHelp)
         assertEquals("Name, ascending. Select again to turn it round.", Strings.sortRowDescription("Name", "ascending"))
         assertEquals("Nothing matches these filters. Try taking one off, or select Clear.", Strings.nothingMatchesFilters)
+        assertEquals("Your tile stays in “Who’s watching?” and asks for the password next time.", Strings.signOutConfirmMessage)
+        assertEquals("Check that the server is on and that this device can reach it.", Strings.cantReachServerHelp)
         assertEquals("", Strings.downloadedTitle("Heat"))
         Texts.reset()
         assertEquals("Swipe an address to remove it.", Strings.addressesSwipeHelp)
+        assertEquals("Profiles saved on this device still show, but signing in needs the server.", Strings.cantReachServerHelp)
     }
 
     @Test
