@@ -14,11 +14,12 @@ import app.vibeyfin.app.theme.ThemePalettes
 import app.vibeyfin.app.theme.VibeyFinTheme
 import app.vibeyfin.app.theme.rememberHighContrast
 import app.vibeyfin.ui.notifications.NotificationOpenViewModel
+import app.vibeyfin.ui.quickconnect.QuickConnectLinkViewModel
 import app.vibeyfin.ui.theme.ThemeViewModel
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun VibeyFinApp(notificationOpen: NotificationOpenViewModel) {
+fun VibeyFinApp(notificationOpen: NotificationOpenViewModel, quickConnectLink: QuickConnectLinkViewModel) {
     val themeViewModel: ThemeViewModel = koinViewModel()
     val themeId: String by themeViewModel.themeId.collectAsStateWithLifecycle()
     val highContrast: Boolean = rememberHighContrast()
@@ -30,7 +31,7 @@ fun VibeyFinApp(notificationOpen: NotificationOpenViewModel) {
     VibeyFinTheme(themeId = themeId, highContrast = highContrast) {
         ProvideSkeletonShimmer {
             LocalNetworkPermissionGate {
-                VibeyFinNavHost(notificationOpen)
+                VibeyFinNavHost(notificationOpen, quickConnectLink)
             }
         }
     }

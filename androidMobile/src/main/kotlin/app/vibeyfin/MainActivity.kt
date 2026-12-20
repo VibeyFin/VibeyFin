@@ -15,12 +15,14 @@ import app.vibeyfin.app.player.CastDiscovery
 import app.vibeyfin.data.db.AccountDao
 import app.vibeyfin.i18n.AppLocale
 import app.vibeyfin.ui.notifications.NotificationOpenViewModel
+import app.vibeyfin.ui.quickconnect.QuickConnectLinkViewModel
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
     private val notificationOpen: NotificationOpenViewModel by viewModel()
+    private val quickConnectLink: QuickConnectLinkViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // VibeyFin is dark-only: light system-bar icons over transparent bars
@@ -37,7 +39,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) openFrom(intent)
 
         lifecycle.addObserver(CastDiscovery(applicationContext))
-        setContent { VibeyFinApp(notificationOpen) }
+        setContent { VibeyFinApp(notificationOpen, quickConnectLink) }
     }
 
     /** A notification tapped while the app runs comes here (the intent is single top). */
@@ -49,6 +51,8 @@ class MainActivity : ComponentActivity() {
 
     // Extras come from outside the app, so only a tap that [NewTitleTapGate] accepts is acted on, once
     private fun openFrom(intent: Intent?) {
+        openQuickConnectLink(intent)
+
         val tap = NewTitleTap.from(intent) ?: return
 
         intent?.let(NewTitleTap::consume)
@@ -58,5 +62,13 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             if (gate.accept(tap)) notificationOpen.onNotificationTapped(tap.serverId, tap.userId, tap.itemId)
         }
+    }
+
+    // The link comes from outside the app, so it is parsed strictly and taken off the intent once read
+    private fun openQuickConnectLink(intent: Intent?) {
+        val link: String = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+
+        intent.data = null
+        quickConnectLink.onLinkOpened(link)
     }
 }

@@ -119,6 +119,8 @@ import app.vibeyfin.ui.home.SeeAll
 import app.vibeyfin.ui.item.Trailer
 import app.vibeyfin.ui.notifications.NotificationOpenViewModel
 import app.vibeyfin.ui.notifications.NotificationRoute
+import app.vibeyfin.ui.quickconnect.QuickConnectLinkRoute
+import app.vibeyfin.ui.quickconnect.QuickConnectLinkViewModel
 import app.vibeyfin.ui.seerr.SeerrListKind
 import app.vibeyfin.ui.seerr.SeerrNoticeAction
 import app.vibeyfin.ui.settings.SettingsPageId
@@ -207,7 +209,7 @@ private fun popExit(leaving: NavBackStackEntry, playerTurns: Boolean) = if (leav
 }
 
 @Composable
-fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
+fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel, quickConnectLink: QuickConnectLinkViewModel) {
     val navController = rememberNavController()
     val homeSession: HomeSession = viewModel()
     val signInFlight = rememberSignInFlight()
@@ -255,6 +257,7 @@ fun VibeyFinNavHost(notificationOpen: NotificationOpenViewModel) {
     val tabs: List<Tab> = tabsState.tabs.map { Tab.valueOf(it.name) }
 
     NotificationRouteEffect(notificationOpen, backStackEntry, currentTab, select, leave, navController)
+    QuickConnectLinkEffect(quickConnectLink, backStackEntry, navController)
 
     // Back from the root of Library or Downloads goes to Home, as on any app with a bar, not out of the app
     val atOtherRoot = currentTab != null && currentTab != Tab.Home && backStackEntry?.destination?.hasRoute(currentTab.root::class) == true
@@ -776,7 +779,7 @@ private fun NavGraphBuilder.appScreens(navController: NavHostController, leave: 
         }
 
         if (id == SettingsPageId.QuickConnect) {
-            QuickConnectApproveRoute(onBack = { navController.popBackStack() })
+            QuickConnectApproveRoute(onBack = { navController.popBackStack() }, code = entry.toRoute<SettingsPageRoute>().code)
             return@composable
         }
 
@@ -833,6 +836,26 @@ private fun NotificationRouteEffect(
         }
 
         notificationOpen.onRouted()
+    }
+}
+
+// A scanned Quick Connect link opens the approval page with the code filled in, once the app is inside a profile
+@Composable
+private fun QuickConnectLinkEffect(quickConnectLink: QuickConnectLinkViewModel, backStackEntry: NavBackStackEntry?, navController: NavHostController) {
+    val inApp = backStackEntry?.destination?.isInProfile() == true
+    val context = LocalContext.current
+
+    LaunchedEffect(inApp) { quickConnectLink.onInApp(inApp) }
+
+    val route by quickConnectLink.route.collectAsStateWithLifecycle()
+
+    LaunchedEffect(route) {
+        when (val current = route ?: return@LaunchedEffect) {
+            is QuickConnectLinkRoute.Approve -> navController.navigate(SettingsPageRoute(SettingsPageId.QuickConnect.name, current.code))
+            is QuickConnectLinkRoute.Refused -> Toast.makeText(context, current.message, Toast.LENGTH_LONG).show()
+        }
+
+        quickConnectLink.onRouted()
     }
 }
 
