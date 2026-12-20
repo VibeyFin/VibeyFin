@@ -239,6 +239,7 @@ struct TabShell: View {
         ) {
             Button(Strings.shared.close.titleCased(), role: .cancel) {}
         }
+        .handlesQuickConnectLinks(openApproval: openQuickConnectPage)
         .environment(\.seerrMenu, seerrMenu)
         // A show's Request from a Seerr poster's menu: the season picker, over whatever screen the menu was on.
         .sheet(isPresented: Binding(get: { seerrMenu.showsPicker }, set: { if !$0 { seerrMenu.pickerDismiss() } })) {
@@ -396,13 +397,17 @@ struct TabShell: View {
     /// Settings › Quick Connect from the profile button, once the shared state says so (after the PIN to open Settings, if any).
     /// Watched here, not by each tab's button, so it opens once.
     private func openQuickConnect() {
+        openQuickConnectPage()
+        profileMenu.quickConnectOpened()
+    }
+
+    private func openQuickConnectPage() {
         switch selection {
         case .home: homePath.append(.settingsPage(.quickconnect))
         case .search: searchPath.append(.settingsPage(.quickconnect))
         case .library: libraryPath.append(.settingsPage(.quickconnect))
         case .downloads: downloadsPath.append(.settingsPage(.quickconnect))
         }
-        profileMenu.quickConnectOpened()
     }
 
     /// Details from a poster's menu: opens in the tab on screen.

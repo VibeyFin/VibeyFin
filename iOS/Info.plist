@@ -7,6 +7,17 @@
 		<string>app.vibeyfin.newtitles</string>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).download.queue</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.vibeyfin.quick-connect</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>vibeyfin</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>

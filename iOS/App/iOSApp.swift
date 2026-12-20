@@ -7,6 +7,7 @@ struct iOSApp: App {
     // Answers which orientations the app allows; the player turns phones to landscape through it.
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var quickConnectLink = QuickConnectLinkObservable()
 
     init() {
         IosEntryKt.startKoinIos()
@@ -22,6 +23,9 @@ struct iOSApp: App {
         WindowGroup {
             RootView()
                 .preferredColorScheme(.dark)
+                .environmentObject(quickConnectLink)
+                .onAppear { quickConnectLink.start() }
+                .onOpenURL { quickConnectLink.open($0) }
         }
         // At launch and each time the app comes back: the next background check is asked for, or dropped when nobody wants one.
         .onChange(of: scenePhase) { _, phase in
