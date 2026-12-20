@@ -29,6 +29,7 @@ struct HomeHeroCarousel: View {
     @State private var autoPage: Int?
     @State private var swiped = false
     @State private var onScreen = false
+    @State private var endSwap: Task<Void, Never>?
 
     private var wide: Bool { sizeClass == .regular }
 
@@ -71,10 +72,12 @@ struct HomeHeroCarousel: View {
             .onDisappear { onScreen = false }
             .onChange(of: slot) { _, newSlot in
                 let landed = (newSlot + items.count - 1) % items.count
+                endSwap?.cancel()
                 if newSlot == 0 || newSlot == items.count + 1 {
                     // On a copy at an end: once the move has finished, swap to the real item, which looks the same.
-                    Task { @MainActor in
+                    endSwap = Task { @MainActor in
                         try? await Task.sleep(nanoseconds: 350_000_000)
+                        guard !Task.isCancelled else { return }
                         var plain = Transaction()
                         plain.disablesAnimations = true
                         withTransaction(plain) { slot = landed + 1 }
@@ -94,6 +97,7 @@ struct HomeHeroCarousel: View {
             }
             .onChange(of: items.map { $0.id }) {
                 // A new pick starts from its first item and may move on again.
+                endSwap?.cancel()
                 page = 0
                 slot = 1
                 swiped = false

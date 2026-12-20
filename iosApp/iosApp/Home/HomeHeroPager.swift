@@ -87,7 +87,7 @@ struct HeroPager<Page: View>: UIViewRepresentable {
     }
 }
 
-/// The collection view, keeping its page when its size changes (a turn, a split view, a taller or shorter hero).
+/// The collection view, keeping its page when its size changes.
 final class PagerView: UICollectionView {
     var slot = 0
     private var lastSize: CGSize = .zero
@@ -108,7 +108,7 @@ final class PagerView: UICollectionView {
             lastSize = bounds.size
             collectionViewLayout.invalidateLayout()
             super.layoutSubviews()
-            contentOffset = CGPoint(x: CGFloat(slot) * bounds.width, y: 0)
+            if !isDragging, !isDecelerating { contentOffset = CGPoint(x: CGFloat(slot) * bounds.width, y: 0) }
         } else {
             super.layoutSubviews()
         }
