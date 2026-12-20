@@ -2,6 +2,8 @@ import SwiftUI
 import Shared
 
 private let expiredOpacity: Double = 0.5
+private let scanCardWidth: CGFloat = 440
+private let enterCardWidth: CGFloat = 940
 
 private enum QuickConnectFocus: Hashable {
     case primary
@@ -10,6 +12,7 @@ private enum QuickConnectFocus: Hashable {
 /// The code to approve in a phone app signed in to the server; Menu stops waiting.
 struct TvQuickConnectView: View {
     let sheet: SignInSheetQuickConnect
+    let serverName: String?
     let onNewCode: () -> Void
     let onUsePassword: () -> Void
 
@@ -19,6 +22,7 @@ struct TvQuickConnectView: View {
 
     var body: some View {
         VStack(spacing: Space.s5) {
+            if let serverName { Text(serverName).tvType(TvType.meta).foregroundStyle(Brand.inkMuted).lineLimit(1) }
             Text(Strings.shared.quickConnect.titleCased()).tvType(TvType.title)
 
             if sheet.approved {
@@ -30,8 +34,7 @@ struct TvQuickConnectView: View {
                     .focused($focus, equals: .primary)
             } else {
                 Text(Strings.shared.quickConnectLead).tvType(TvType.body).foregroundStyle(Brand.inkMuted)
-                steps
-                code
+                stepsAndScan
                 if sheet.stop != nil {
                     Text(sheet.message ?? "").tvType(TvType.body).foregroundStyle(Color(.systemRed)).multilineTextAlignment(.center)
                     HStack(spacing: Space.s5) {
@@ -53,10 +56,39 @@ struct TvQuickConnectView: View {
         .defaultFocus($focus, .primary)
     }
 
+    private var stepsAndScan: some View {
+        HStack(alignment: .top, spacing: Space.s5) {
+            if let link = sheet.link { scanCard(link) }
+            enterCard
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func scanCard(_ link: String) -> some View {
+        VStack(spacing: Space.s4) {
+            TvQrCode(text: link)
+            Text(Strings.shared.quickConnectScan).tvType(TvType.body).multilineTextAlignment(.center)
+        }
+        .frame(width: scanCardWidth)
+        .frame(maxHeight: .infinity)
+        .modifier(CardBackground())
+    }
+
+    private var enterCard: some View {
+        VStack(alignment: .leading, spacing: Space.s3) {
+            Text(Strings.shared.quickConnectOrEnterCode).tvType(TvType.meta).foregroundStyle(Brand.inkMuted)
+            code
+            steps
+        }
+        .frame(width: enterCardWidth, alignment: .leading)
+        .frame(maxHeight: .infinity)
+        .modifier(CardBackground())
+    }
+
     private var steps: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
             ForEach(Array(Strings.shared.quickConnectSteps.enumerated()), id: \.offset) { index, step in
-                Text("\(index + 1). \(step)").tvType(TvType.body)
+                Text("\(index + 1). \(step)").tvType(TvType.body).foregroundStyle(Brand.inkMuted)
             }
         }
     }
@@ -84,5 +116,14 @@ struct TvQuickConnectView: View {
             ProgressView()
             Text(text).tvType(TvType.body).monospacedDigit().foregroundStyle(Brand.inkMuted)
         }
+    }
+}
+
+private struct CardBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, Space.s6)
+            .padding(.vertical, Space.s5)
+            .background(Brand.surface1, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 }

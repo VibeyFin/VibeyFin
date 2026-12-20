@@ -31,7 +31,7 @@ struct TvWhoIsWatchingView: View {
             Brand.bg.ignoresSafeArea()
             if let state = model.state {
                 if let quickConnect = state.sheet as? SignInSheetQuickConnect {
-                    TvQuickConnectView(sheet: quickConnect, onNewCode: { model.quickConnectTapped() }, onUsePassword: { model.otherUserTapped() })
+                    TvQuickConnectView(sheet: quickConnect, serverName: state.serverName, onNewCode: { model.quickConnectTapped() }, onUsePassword: { model.otherUserTapped() })
                 } else if let sheet = state.sheet {
                     TvPasswordView(
                         sheet: sheet,
