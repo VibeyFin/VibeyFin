@@ -37,7 +37,7 @@ final class SkeletonParityTests: XCTestCase {
 
     func testAContinueCardSkeletonIsAsTallAsARealCard() {
         let card: ContinueCard = ContinueCard(
-            id: "real", title: "Dune", subtitle: nil, imageUrl: nil, imageBlurHash: nil, progress: nil, accessibilityLabel: "Dune", seriesId: nil, resumePositionMs: 0
+            id: "real", title: "Dune", subtitle: nil, imageUrl: nil, imageBlurHash: nil, progress: nil, accessibilityLabel: "Dune", seriesId: nil, resumePositionMs: 0, media: nil
         )
         let realCard: ContinueCardTile       = ContinueCardTile(card: card, onPlay: {}, onDetails: {}, onMarkWatched: {})
         let placeholderCard: ContinueCardTile = ContinueCardTile(card: Placeholders.shared.continueCard, onPlay: {}, onDetails: {}, onMarkWatched: {})
