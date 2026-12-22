@@ -55,6 +55,7 @@ import app.vibeyfin.tv.R
 import app.vibeyfin.tv.components.TvButton
 import app.vibeyfin.tv.components.TvSideMargin
 import app.vibeyfin.tv.components.TvVerticalMargin
+import app.vibeyfin.tv.home.requestFocusWhenReady
 import app.vibeyfin.tv.theme.TvType
 import app.vibeyfin.ui.common.AvatarTint
 import app.vibeyfin.ui.common.Placeholders
@@ -139,7 +140,7 @@ private fun TvProfilesScreen(
 
     LaunchedEffect(state.loading, tileCount, unreachable) {
         if (unreachable) {
-            retry.requestFocus()
+            retry.requestFocusWhenReady()
         } else if (!state.loading && state.profiles.isNotEmpty()) {
             val firstProfileKey: String = state.profiles.first().userId
 

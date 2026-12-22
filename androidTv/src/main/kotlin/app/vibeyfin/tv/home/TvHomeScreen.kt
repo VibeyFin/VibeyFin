@@ -366,7 +366,7 @@ private fun TvHomeLayers(state: HomeUiState, layer: HomeLayer, onLayer: (HomeLay
 private fun CategorySheet(sheet: FilterSheet, actions: TvHomeActions) {
     val first: FocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(sheet.loading, sheet.options.size) { if (!sheet.loading && (sheet.options.isNotEmpty() || sheet.message != null)) first.requestFocus() }
+    LaunchedEffect(sheet.loading, sheet.options.size) { if (!sheet.loading && (sheet.options.isNotEmpty() || sheet.message != null)) first.requestFocusWhenReady() }
 
     TvSidePanel(title = sheet.title, onDismiss = actions.onDismissSheet) {
         when {
@@ -392,7 +392,7 @@ private fun CategorySheet(sheet: FilterSheet, actions: TvHomeActions) {
 private fun ProfileMenu(state: HomeUiState, onClose: () -> Unit, onSwitchProfile: () -> Unit, onSwitchServer: () -> Unit, onSignOut: () -> Unit) {
     val first: FocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) { first.requestFocus() }
+    LaunchedEffect(Unit) { first.requestFocusWhenReady() }
 
     TvSidePanel(title = state.userName.orEmpty(), onDismiss = onClose) {
         TvRow(Strings.switchProfile, onSwitchProfile, Modifier.focusRequester(first))
@@ -406,7 +406,7 @@ private fun ConfirmSignOut(onConfirm: () -> Unit, onCancel: () -> Unit, onBack: 
     val confirm: FocusRequester = remember { FocusRequester() }
 
     BackHandler(onBack = onBack)
-    LaunchedEffect(Unit) { confirm.requestFocus() }
+    LaunchedEffect(Unit) { confirm.requestFocusWhenReady() }
 
     Column(
         modifier = Modifier.fillMaxSize().background(VibeyFinTokens.Colors.bg).tvSafeArea(),

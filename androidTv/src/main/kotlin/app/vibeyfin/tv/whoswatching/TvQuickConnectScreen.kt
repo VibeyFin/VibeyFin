@@ -35,6 +35,7 @@ import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.tv.components.TvButton
 import app.vibeyfin.tv.components.TvQrCode
 import app.vibeyfin.tv.components.tvSafeArea
+import app.vibeyfin.tv.home.requestFocusWhenReady
 import app.vibeyfin.tv.theme.TvType
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.whoswatching.QuickConnectStop
@@ -51,7 +52,7 @@ internal fun TvQuickConnectScreen(sheet: SignInSheet.QuickConnect, serverName: S
     val expired: Boolean = sheet.stop == QuickConnectStop.Expired
     val showsButtons: Boolean = !sheet.approved
 
-    LaunchedEffect(sheet.stop, sheet.approved) { if (showsButtons) firstButton.requestFocus() }
+    LaunchedEffect(sheet.stop, sheet.approved) { if (showsButtons) firstButton.requestFocusWhenReady() }
 
     Column(
         modifier = Modifier.fillMaxSize().tvSafeArea(),

@@ -50,6 +50,7 @@ import app.vibeyfin.tv.components.TvSidePanel
 import app.vibeyfin.tv.components.TvVerticalMargin
 import app.vibeyfin.tv.components.tvFocusBlocked
 import app.vibeyfin.tv.components.tvKeepInView
+import app.vibeyfin.tv.home.requestFocusWhenReady
 import app.vibeyfin.tv.theme.TvType
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.item.ItemUiState
@@ -93,14 +94,14 @@ private fun TvItemPage(state: ItemUiState, item: MediaItem, itemId: String, acti
         if (settled && !startFocused) {
             startFocused = true
             withFrameNanos { }
-            if (state.canPlay) playFocus.requestFocus() else optionsFocus.requestFocus()
+            if (state.canPlay) playFocus.requestFocusWhenReady() else optionsFocus.requestFocusWhenReady()
         }
     }
     LaunchedEffect(optionsOpen) {
         if (optionsOpen) {
             openedOptions = true
         } else if (openedOptions) {
-            optionsFocus.requestFocus()
+            optionsFocus.requestFocusWhenReady()
         }
     }
 
@@ -169,7 +170,7 @@ private fun LazyListScope.sections(state: ItemUiState, item: MediaItem, actions:
 private fun TvItemOptions(state: ItemUiState, onClose: () -> Unit, onTogglePlayed: () -> Unit, onToggleFavorite: () -> Unit) {
     val first: FocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) { first.requestFocus() }
+    LaunchedEffect(Unit) { first.requestFocusWhenReady() }
 
     Box(Modifier.fillMaxSize().focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()) {
         TvSidePanel(title = Strings.options, onDismiss = onClose) {
@@ -189,7 +190,7 @@ private fun TvItemOptions(state: ItemUiState, onClose: () -> Unit, onTogglePlaye
 private fun TvItemFailed(message: String, onRetry: () -> Unit) {
     val retry: FocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) { retry.requestFocus() }
+    LaunchedEffect(Unit) { retry.requestFocusWhenReady() }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = TvSideMargin, vertical = TvVerticalMargin),

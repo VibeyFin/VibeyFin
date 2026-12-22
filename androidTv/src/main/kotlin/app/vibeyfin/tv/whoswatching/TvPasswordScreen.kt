@@ -22,6 +22,7 @@ import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.tv.components.TvButton
 import app.vibeyfin.tv.components.TvTextField
 import app.vibeyfin.tv.components.tvSafeArea
+import app.vibeyfin.tv.home.requestFocusWhenReady
 import app.vibeyfin.tv.theme.TvType
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.whoswatching.SignInSheet
@@ -49,7 +50,7 @@ internal fun TvPasswordScreen(
         }
     }
 
-    LaunchedEffect(sheet) { firstField.requestFocus() }
+    LaunchedEffect(sheet) { firstField.requestFocusWhenReady() }
 
     Column(
         modifier = Modifier.fillMaxSize().tvSafeArea(),
