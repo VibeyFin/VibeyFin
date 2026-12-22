@@ -1,25 +1,43 @@
 package app.vibeyfin.tv.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
+import app.vibeyfin.app.theme.ThemeColors
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.tv.components.TvBackdrop
@@ -27,38 +45,122 @@ import app.vibeyfin.tv.components.TvButton
 import app.vibeyfin.tv.components.TvCardStyle
 import app.vibeyfin.tv.components.TvMediaRow
 import app.vibeyfin.tv.components.TvSideMargin
+import app.vibeyfin.tv.components.tvSkeleton
 import app.vibeyfin.tv.theme.TvType
 import app.vibeyfin.ui.common.Placeholders
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.FocusedHeadline
+import app.vibeyfin.ui.home.focusedHeadline
+import app.vibeyfin.ui.home.heroArtUrl
 import app.vibeyfin.ui.home.tvCaption
 
-private val HeroHeight: Dp = 282.dp
-private val HeadlineTop: Dp = 83.dp
-private val HeadlineHeight: Dp = 150.dp
+private val HeroHeight: Dp = 330.dp
+private val HeadlineTop: Dp = 92.dp
+private val HeadlineToButtons: Dp = 16.dp
+private val HeadlineHeight: Dp = 134.dp
+private val LastRowRoom: Dp = 300.dp
+private val DotSize: Dp = 6.dp
+private val DotGap: Dp = 6.dp
 private val HeadlineWidth: Dp = 380.dp
 private const val SKELETON_CARDS: Int = 8
 private const val SYNOPSIS_LINES: Int = 3
 
+/** What the hero draws: the slide's headline, then Play, More info and the page dots. A skeleton has no slide and nothing to focus. */
 @Composable
-internal fun TvHomeHeadline(headline: FocusedHeadline?, modifier: Modifier = Modifier) {
-    val colors = VibeyFinTokens.Colors
+internal fun TvHomeHero(
+    slides: List<MediaItem>,
+    slide: Int,
+    registry: TvHomeFocusRegistry,
+    skeleton: Boolean,
+    onSlide: (Int) -> Unit,
+    onPlay: (MediaItem) -> Unit,
+    onInfo: (MediaItem) -> Unit,
+    onFocused: () -> Unit,
+    onUp: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors: ThemeColors = VibeyFinTokens.Colors
+    val item: MediaItem? = slides.getOrNull(slide).takeUnless { skeleton }
+    val headline: FocusedHeadline? = item?.focusedHeadline()
+    val label: String = item?.let { Strings.featuredPage(it.title, slide + 1, slides.size) }.orEmpty()
+    val pill: Shape = RoundedCornerShape(50)
+    val grey: Modifier = if (skeleton) Modifier.tvSkeleton(pill) else Modifier
 
-    Column(modifier = modifier.height(HeadlineHeight).width(HeadlineWidth).padding(start = TvSideMargin), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s1)) {
-        headline?.let {
-            Text(it.title, style = TvType.hero, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            it.meta?.let { meta -> Text(meta, style = TvType.meta, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            it.overview?.let { overview -> Text(overview, style = TvType.body, color = colors.ink, maxLines = SYNOPSIS_LINES, overflow = TextOverflow.Ellipsis) }
+    Box(modifier.fillMaxWidth().height(HeroHeight).semantics { contentDescription = label }) {
+        TvBackdrop(imageUrl = item?.heroArtUrl, modifier = Modifier.fillMaxSize())
+        Column(
+            Modifier.padding(start = TvSideMargin, top = HeadlineTop).width(HeadlineWidth),
+            verticalArrangement = Arrangement.spacedBy(HeadlineToButtons),
+        ) {
+            Column(Modifier.height(HeadlineHeight), verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s1)) {
+                headline?.let {
+                    Text(it.title, style = TvType.hero, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    it.meta?.let { meta -> Text(meta, style = TvType.meta, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    it.overview?.let { overview -> Text(overview, style = TvType.body, color = colors.ink, maxLines = SYNOPSIS_LINES, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3), verticalAlignment = Alignment.CenterVertically) {
+                TvButton(
+                    label = if ((item?.resumePositionMs ?: 0L) > 0L) Strings.resume else Strings.play,
+                    onClick = { item?.let(onPlay) },
+                    primary = true,
+                    modifier = Modifier
+                        .focusRequester(registry.heroPlay)
+                        .onFocusChanged { if (it.isFocused) onFocused() }
+                        .onPreviewKeyEvent { event -> event.goesUp(onUp) || event.pagesFrom(registry.heroInfo, slide, slides.lastIndex, onSlide, forward = false) }
+                        .then(grey),
+                )
+                TvButton(
+                    label = Strings.moreInfo,
+                    onClick = { item?.let(onInfo) },
+                    modifier = Modifier
+                        .focusRequester(registry.heroInfo)
+                        .onFocusChanged { if (it.isFocused) onFocused() }
+                        .onPreviewKeyEvent { event -> event.goesUp(onUp) || event.pagesFrom(registry.heroPlay, slide, slides.lastIndex, onSlide, forward = true) }
+                        .then(grey),
+                )
+                TvHeroDots(count = slides.size.takeUnless { skeleton } ?: 0, current = slide)
+            }
         }
     }
 }
 
-/** The first item of Home's scroll: the focused title's backdrop fading into the page, and its headline over it. It scrolls away with the rows. */
+private fun KeyEvent.goesUp(onUp: () -> Unit): Boolean {
+    if (key != Key.DirectionUp) return false
+    if (type == KeyEventType.KeyDown) onUp()
+    return true
+}
+
+private fun KeyEvent.pagesFrom(sibling: FocusRequester, slide: Int, last: Int, onSlide: (Int) -> Unit, forward: Boolean): Boolean {
+    val pagingKey: Key = if (forward) Key.DirectionRight else Key.DirectionLeft
+    val siblingKey: Key = if (forward) Key.DirectionLeft else Key.DirectionRight
+
+    return when {
+        type != KeyEventType.KeyDown -> key == pagingKey || key == siblingKey
+
+        key == pagingKey -> {
+            onSlide((if (forward) slide + 1 else slide - 1).coerceIn(0, last.coerceAtLeast(0)))
+            true
+        }
+
+        key == siblingKey -> {
+            sibling.requestFocus()
+            true
+        }
+
+        else -> false
+    }
+}
+
 @Composable
-internal fun TvHomeHero(imageUrl: String?, headline: FocusedHeadline?) {
-    Box(Modifier.fillMaxWidth().height(HeroHeight)) {
-        TvBackdrop(imageUrl = imageUrl, modifier = Modifier.fillMaxSize())
-        TvHomeHeadline(headline, Modifier.padding(top = HeadlineTop))
+private fun TvHeroDots(count: Int, current: Int) {
+    val colors: ThemeColors = VibeyFinTokens.Colors
+
+    if (count < 2) return
+    Row(Modifier.padding(start = VibeyFinTokens.Space.s2), horizontalArrangement = Arrangement.spacedBy(DotGap)) {
+        repeat(count) { index ->
+            Box(Modifier.size(DotSize).background(if (index == current) colors.ink else colors.inkSubtle, CircleShape))
+        }
     }
 }
 
@@ -72,7 +174,7 @@ internal fun TvHomeRows(
     hero: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(state = listState, modifier = modifier, contentPadding = PaddingValues(bottom = VibeyFinTokens.Space.s4)) {
+    LazyColumn(state = listState, modifier = modifier, contentPadding = PaddingValues(bottom = LastRowRoom)) {
         item(key = "hero") { hero() }
         items(rows, key = { row -> row.key }) { row ->
             when (row) {

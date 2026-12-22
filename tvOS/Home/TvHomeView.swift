@@ -18,11 +18,10 @@ private let skeletonCards: Int = 8
 
 struct TvHomeView: View {
     @StateObject private var model = HomeObservable()
-    @StateObject private var backdrop = TvFocusedBackdrop()
     @Environment(\.scenePhase) private var scenePhase
     @State private var layer: HomeLayer = .none
     @FocusState private var focus: String?
-    @State private var focusedItem: MediaItem?
+    @State private var slide: Int = 0
     @State private var focusedRow: String?
     @State private var scrollRequest: TvScrollRequest?
     @State private var pendingFocus: String?
@@ -45,7 +44,6 @@ struct TvHomeView: View {
         }
         .onAppear {
             model.start()
-            backdrop.start()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.foreground() }
@@ -65,10 +63,9 @@ struct TvHomeView: View {
         layer != .none || model.state?.sheet != nil || model.state?.pinPrompt != nil
     }
 
-    private var headlineItem: MediaItem? {
-        guard let state = model.state else { return nil }
-        let items: [MediaItem] = tvHomeRows(state: state, retryContinue: {}, retryRow: { _ in }).flatMap { $0.cardItems }
-        return items.first { $0.id == focusedItem?.id } ?? items.first
+    private var slides: [MediaItem] {
+        guard let state = model.state else { return [] }
+        return TvHomeKt.tvHeroSlides(state: state, limit: TvHomeKt.TV_HERO_LIMIT)
     }
 
     private var defaultButtons: [TopButton] {
@@ -98,7 +95,7 @@ struct TvHomeView: View {
             content(buttons: buttons, userName: userName, rows: skeletonRows, skeleton: true)
         case .content:
             content(buttons: buttons, userName: userName, rows: rows, skeleton: false)
-                .defaultFocus($focus, rows.first(where: { !$0.cardItems.isEmpty }).flatMap(firstCardID))
+                .defaultFocus($focus, slides.isEmpty ? rows.first(where: { !$0.cardItems.isEmpty }).flatMap(firstCardID) : "heroPlay")
         default:
             VStack(alignment: .leading, spacing: 0) {
                 topBar(buttons: buttons, userName: userName, skeleton: false)
@@ -135,9 +132,6 @@ struct TvHomeView: View {
                     Button { model.category(button.kind) } label: { Text(button.label.titleCased()) }
                         .buttonStyle(TvButtonStyle())
                         .focused($focus, equals: buttonFocusID(button.kind))
-                        .onChange(of: focus == buttonFocusID(button.kind)) { _, focused in
-                            if focused { backdrop.focusLeft() }
-                        }
                 }
             }
             Spacer()
@@ -150,9 +144,6 @@ struct TvHomeView: View {
             }
                 .buttonStyle(TvTileStyle(size: avatarSize))
                 .focused($focus, equals: "profile")
-                .onChange(of: focus == "profile") { _, focused in
-                    if focused { backdrop.focusLeft() }
-                }
         }
         .redacted(reason: skeleton ? .placeholder : [])
         .disabled(skeleton)
@@ -162,29 +153,84 @@ struct TvHomeView: View {
     }
 
     private func hero(skeleton: Bool) -> some View {
-        let item: MediaItem? = skeleton ? nil : headlineItem
+        let all: [MediaItem] = slides
+        let item: MediaItem? = skeleton ? nil : all[safe: min(slide, max(all.count - 1, 0))]
         let headline: FocusedHeadline? = item?.focusedHeadline()
+        let label: String = item.map { Strings.shared.featuredPage(title: $0.title, index: Int32(slide + 1), count: Int32(all.count)) } ?? ""
 
         return ZStack(alignment: .topLeading) {
-            TvBackdrop(imageUrl: skeleton ? nil : (backdrop.item ?? item)?.backdropUrl)
+            TvBackdrop(imageUrl: item?.heroArtUrl)
                 .frame(height: heroHeight)
                 .clipped()
             VStack(alignment: .leading, spacing: Space.s3) {
-                if let headline {
-                    Text(headline.title).tvType(TvType.hero).foregroundStyle(Brand.ink).lineLimit(1)
-                    if let meta = headline.meta {
-                        Text(meta).tvType(TvType.meta).foregroundStyle(Brand.ink).lineLimit(1)
-                    }
-                    if let overview = headline.overview {
-                        Text(overview).tvType(TvType.body).foregroundStyle(Brand.ink).lineLimit(3)
+                VStack(alignment: .leading, spacing: Space.s3) {
+                    if let headline {
+                        Text(headline.title).tvType(TvType.hero).foregroundStyle(Brand.ink).lineLimit(1)
+                        if let meta = headline.meta {
+                            Text(meta).tvType(TvType.meta).foregroundStyle(Brand.ink).lineLimit(1)
+                        }
+                        if let overview = headline.overview {
+                            Text(overview).tvType(TvType.body).foregroundStyle(Brand.ink).lineLimit(3)
+                        }
                     }
                 }
+                .frame(width: headlineWidth, height: headlineHeight, alignment: .topLeading)
+                heroButtons(item: item, count: all.count, skeleton: skeleton)
             }
-            .frame(width: headlineWidth, height: headlineHeight, alignment: .topLeading)
             .padding(.leading, tvSideMargin)
             .padding(.top, headlineTop)
         }
         .frame(height: heroHeight)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+    }
+
+    private func heroButtons(item: MediaItem?, count: Int, skeleton: Bool) -> some View {
+        HStack(spacing: Space.s4) {
+            Button { if let item { playOrOpen(item) } } label: {
+                Text((item?.resumePositionMs ?? 0) > 0 ? Strings.shared.resume.titleCased() : Strings.shared.play.titleCased())
+            }
+            .buttonStyle(TvButtonStyle())
+            .focused($focus, equals: "heroPlay")
+            .onMoveCommand { direction in page(direction, from: "heroPlay", count: count) }
+            Button { if let item { onOpen(.item(item.id)) } } label: { Text(Strings.shared.moreInfo.titleCased()) }
+                .buttonStyle(TvButtonStyle())
+                .focused($focus, equals: "heroInfo")
+                .onMoveCommand { direction in page(direction, from: "heroInfo", count: count) }
+            if count > 1 && !skeleton {
+                HStack(spacing: 12) {
+                    ForEach(0..<count, id: \.self) { index in
+                        Circle().fill(index == slide ? Brand.ink : Brand.inkSubtle).frame(width: 12, height: 12)
+                    }
+                }
+                .padding(.leading, Space.s3)
+            }
+        }
+        .redacted(reason: skeleton ? .placeholder : [])
+        .disabled(skeleton)
+        .onChange(of: focus == "heroPlay" || focus == "heroInfo") { _, focused in
+            if focused { scrollRequest = TvScrollRequest(key: "hero") }
+        }
+    }
+
+    private func page(_ direction: MoveCommandDirection, from id: String, count: Int) {
+        let forward: Bool = id == "heroInfo"
+
+        switch (direction, forward) {
+        case (.left, false): slide = max(slide - 1, 0)
+        case (.right, true): slide = min(slide + 1, max(count - 1, 0))
+        case (.right, false): focus = "heroInfo"
+        case (.left, true): focus = "heroPlay"
+        default: break
+        }
+    }
+
+    private func playOrOpen(_ item: MediaItem) {
+        if item.playsDirectly() {
+            onOpen(.player(itemId: item.id, startOver: false))
+        } else {
+            onOpen(.item(item.id))
+        }
     }
 
     private func rowsList(_ rows: [TvHomeRowModel], skeleton: Bool) -> some View {
@@ -220,9 +266,7 @@ struct TvHomeView: View {
                 items: items,
                 style: style,
                 onOpen: { onOpen(.item($0.id)) },
-                onFocused: { item in
-                    backdrop.focused(item)
-                    focusedItem = item
+                onFocused: { _ in
                     if focusedRow != key {
                         focusedRow = key
                         scrollRequest = TvScrollRequest(key: isFirst ? "hero" : key)
@@ -430,4 +474,8 @@ private struct TopButton {
 private struct TvScrollRequest: Equatable {
     let key: String
     let token: UUID = UUID()
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }

@@ -46,6 +46,7 @@ object Strings {
     val cantReachServerHelp: String get() = text("cant_reach_server_help")
     val homeEmptyTitle: String get() = text("home_empty_title")
     val homeEmptyText: String get() = text("home_empty_text")
+    val moreInfo: String get() = text("more_info")
     val username: String get() = text("username")
     val password: String get() = text("password")
     val signInAsAnotherUser: String get() = text("sign_in_as_another_user")

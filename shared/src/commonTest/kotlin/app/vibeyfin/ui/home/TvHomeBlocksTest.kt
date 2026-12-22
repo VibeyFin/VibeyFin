@@ -164,4 +164,43 @@ class TvHomeBlocksTest {
         assertEquals("Paper Harbour S2 E4", card().copy(title = "Paper Harbour", media = episode).tvCaption())
         assertEquals("Film", card().tvCaption())
     }
+
+    private fun stateWith(resuming: List<MediaItem>, added: List<MediaItem>): HomeUiState = HomeUiState(
+        continueRow = ContinueRow(cards = resuming.map { card(it.id).copy(media = it) }),
+        layout = listOf(HomeBlock.Row(MediaRow(id = "latest:a", title = "Added", loading = false, seeAll = null, items = added))),
+    )
+
+    private fun withBackdrop(id: String, seriesId: String? = null): MediaItem = movie(id).copy(backdropUrl = "b/$id", seriesId = seriesId)
+
+    @Test
+    fun theHeroFeaturesWhatToContinueFirstThenRecentlyAddedWithoutRepeats() {
+        val state: HomeUiState = stateWith(
+            resuming = listOf(withBackdrop("ep1", "show1")),
+            added = listOf(withBackdrop("ep2", "show1"), withBackdrop("m1"), withBackdrop("m2").copy(played = true), movie("m3"), withBackdrop("m4")),
+        )
+
+        assertEquals(listOf("ep1", "m1", "m4"), tvHeroSlides(state).map { it.id })
+    }
+
+    @Test
+    fun anEpisodeWithOnlyAStillStillQualifiesForTheHero() {
+        val episode: MediaItem = movie("ep").copy(kind = ItemKind.Episode, landscapeUrl = "still")
+
+        assertEquals(listOf("ep"), tvHeroSlides(stateWith(listOf(episode), emptyList())).map { it.id })
+        assertEquals("still", episode.heroArtUrl)
+    }
+
+    @Test
+    fun theHeroFeaturesAtMostFiveTitles() {
+        val state: HomeUiState = stateWith(resuming = emptyList(), added = (1..9).map { withBackdrop("m$it") })
+
+        assertEquals(TV_HERO_LIMIT, tvHeroSlides(state).size)
+    }
+
+    @Test
+    fun playGoesStraightToTheMoviesAndEpisodesOnly() {
+        assertTrue(movie().playsDirectly())
+        assertTrue(movie().copy(kind = ItemKind.Episode).playsDirectly())
+        assertTrue(!movie().copy(kind = ItemKind.Series).playsDirectly())
+    }
 }

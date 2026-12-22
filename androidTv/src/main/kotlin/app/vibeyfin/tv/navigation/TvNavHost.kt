@@ -68,6 +68,7 @@ internal fun TvNavHost() {
                     }
                 },
                 onOpenItem = { itemId -> navController.navigate(TvRoute.Item(itemId)) { launchSingleTop = true } },
+                onPlay = { itemId -> navController.navigate(TvRoute.Player(itemId, startOver = false)) { launchSingleTop = true } },
                 onOpenList = { target -> navController.navigate(TvRoute.FilteredList(target.kind, target.id, target.name)) { launchSingleTop = true } },
             )
         }

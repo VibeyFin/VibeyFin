@@ -122,6 +122,7 @@ suspend fun JellyfinApi.latestItems(userId: String, parentId: String, limit: Int
         put("parentId", parentId)
         put("limit", limit.toString())
         put("groupItems", "true")
+        put("fields", "Overview")
         if (unplayedOnly) put("isPlayed", "false")
     },
     retry = true,

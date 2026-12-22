@@ -10,7 +10,7 @@ import io.ktor.http.HttpMethod
  */
 suspend fun JellyfinApi.resumeItems(userId: String, limit: Int): ApiResult<ItemsResultDto> = get(
     "/UserItems/Resume",
-    mapOf("userId" to userId, "mediaTypes" to "Video", "limit" to limit.toString()),
+    mapOf("userId" to userId, "mediaTypes" to "Video", "limit" to limit.toString(), "fields" to "Overview"),
     retry = true,
 )
 

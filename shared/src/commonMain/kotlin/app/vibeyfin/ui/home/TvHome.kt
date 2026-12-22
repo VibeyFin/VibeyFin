@@ -12,8 +12,29 @@ const val TV_GENRE_ROW_LIMIT: Int = 6
 /** Where the TV's Home stands, decided from the state alone so both TV apps show the same thing. */
 enum class TvHomePhase { Loading, Content, Empty, Unreachable }
 
-/** What the focused title says above the rows. */
+/** How many titles the TV's hero carousel features. */
+const val TV_HERO_LIMIT: Int = 5
+
+/** What the hero says about the title showing. */
 data class FocusedHeadline(val title: String, val meta: String?, val overview: String?)
+
+/** The hero's titles: what to continue first, then recently added titles not yet watched; one per show, each with a backdrop. */
+fun tvHeroSlides(state: HomeUiState, limit: Int = TV_HERO_LIMIT): List<MediaItem> {
+    val resuming: List<MediaItem> = state.continueRow.cards.mapNotNull { it.media }
+    val added: List<MediaItem> = tvHomeBlocks(state.layout).filterIsInstance<HomeBlock.Row>().flatMap { it.row.items }.filterNot { it.played }
+    val seen: MutableSet<String> = mutableSetOf()
+
+    return (resuming + added)
+        .filter { it.heroArtUrl != null }
+        .filter { seen.add(it.seriesId ?: it.id) }
+        .take(limit)
+}
+
+/** An episode has no backdrop of its own, so its still stands in. */
+val MediaItem.heroArtUrl: String? get() = backdropUrl ?: landscapeUrl
+
+/** Play on a movie or an episode goes to the player; on a show it opens the show's page, where its episode is picked. */
+fun MediaItem.playsDirectly(): Boolean = kind == ItemKind.Movie || kind == ItemKind.Episode
 
 /** What the TV draws of [layout], in order: no Seerr rows, and at most [genreRowLimit] genre rows. */
 fun tvHomeBlocks(layout: List<HomeBlock>, genreRowLimit: Int = TV_GENRE_ROW_LIMIT): List<HomeBlock> {
