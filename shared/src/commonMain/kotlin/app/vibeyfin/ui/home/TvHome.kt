@@ -57,3 +57,23 @@ fun MediaItem.focusedHeadline(): FocusedHeadline {
         overview = overview?.takeIf { it.isNotBlank() },
     )
 }
+
+/** A row of focusable cards, by the ids it holds now. */
+data class TvFocusRow(val key: String, val itemIds: List<String>)
+
+data class TvFocusTarget(val rowKey: String, val itemId: String)
+
+/**
+ * Where focus goes when nothing holds it: the remembered card; the card that took its place when it left; otherwise the first
+ * card of the first row. Null when no row has a card.
+ */
+fun tvFocusTarget(rows: List<TvFocusRow>, rowKey: String?, itemId: String?, itemIndex: Int): TvFocusTarget? {
+    val filled: List<TvFocusRow> = rows.filter { it.itemIds.isNotEmpty() }
+    val remembered: TvFocusRow? = filled.firstOrNull { it.key == rowKey }
+
+    return when {
+        remembered == null -> filled.firstOrNull()?.let { TvFocusTarget(it.key, it.itemIds.first()) }
+        itemId in remembered.itemIds -> TvFocusTarget(remembered.key, checkNotNull(itemId))
+        else -> TvFocusTarget(remembered.key, remembered.itemIds[itemIndex.coerceIn(0, remembered.itemIds.lastIndex)])
+    }
+}
