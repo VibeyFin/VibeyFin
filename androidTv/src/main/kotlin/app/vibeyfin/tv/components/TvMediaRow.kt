@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
@@ -29,7 +28,7 @@ private val TitleGap: Dp = 2.dp
 
 /**
  * The row runs edge to edge: the first card sits on the safe margin and the next one peeks in at the trailing edge.
- * The vertical padding is the room a focused card grows into, and the row returns focus to the card it last held.
+ * The vertical padding is the room a focused card grows into. Up and down land on the card nearest in the same column.
  */
 @Composable
 internal fun TvMediaRow(
@@ -56,7 +55,6 @@ internal fun TvMediaRow(
         LazyRow(
             state = listState,
             userScrollEnabled = !skeleton,
-            modifier = Modifier.focusRestorer(),
             contentPadding = PaddingValues(horizontal = TvSideMargin, vertical = GrowRoom),
             horizontalArrangement = Arrangement.spacedBy(TvCardGap),
         ) {
