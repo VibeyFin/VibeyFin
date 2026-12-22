@@ -5,5 +5,7 @@
     "sign_out_confirm_message": "Your tile stays in “Who’s watching?” and asks for the password next time.",
     "cant_reach_server_help": "Check that the server is on and that this device can reach it.",
     "quick_connect_scan": "Scan with your phone",
-    "quick_connect_or_enter_code": "Or enter the code on another device"
+    "quick_connect_or_enter_code": "Or enter the code on another device",
+    "home_empty_title": "Nothing to show yet",
+    "home_empty_text": "This profile has no rows on Home. Add a library on the server, or show the Home rows again in Settings on a phone or tablet."
 }

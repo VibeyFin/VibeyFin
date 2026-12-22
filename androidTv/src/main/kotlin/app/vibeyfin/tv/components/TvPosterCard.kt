@@ -46,6 +46,8 @@ internal fun TvPosterCard(
     onClick: () -> Unit,
     onFocused: () -> Unit,
     modifier: Modifier = Modifier.width(style.width),
+    caption: String = item.title,
+    subtitle: String? = null,
 ) {
     val colors = VibeyFinTokens.Colors
     val shape: RoundedCornerShape = RoundedCornerShape(VibeyFinTokens.Radius.artwork)
@@ -66,7 +68,8 @@ internal fun TvPosterCard(
             }
         }
         if (style == TvCardStyle.Wide) {
-            Text(item.title, style = TvType.meta, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(caption, style = TvType.meta, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            subtitle?.let { Text(it, style = TvType.meta, color = colors.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }

@@ -5,10 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -34,6 +39,10 @@ internal fun TvMediaRow(
     onOpen: (MediaItem) -> Unit,
     onFocused: (MediaItem) -> Unit,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    focusRequesterFor: (MediaItem) -> FocusRequester? = { null },
+    captionOf: (MediaItem) -> String = { item -> item.title },
+    subtitleOf: (MediaItem) -> String? = { null },
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
@@ -44,12 +53,21 @@ internal fun TvMediaRow(
             modifier = Modifier.padding(start = TvSideMargin, bottom = TitleGap),
         )
         LazyRow(
+            state = listState,
             modifier = Modifier.focusRestorer(),
             contentPadding = PaddingValues(horizontal = TvSideMargin, vertical = GrowRoom),
             horizontalArrangement = Arrangement.spacedBy(TvCardGap),
         ) {
             items(items, key = { item -> item.id }) { item ->
-                TvPosterCard(item = item, style = style, onClick = { onOpen(item) }, onFocused = { onFocused(item) })
+                TvPosterCard(
+                    item = item,
+                    style = style,
+                    onClick = { onOpen(item) },
+                    onFocused = { onFocused(item) },
+                    modifier = Modifier.width(style.width).then(focusRequesterFor(item)?.let { requester -> Modifier.focusRequester(requester) } ?: Modifier),
+                    caption = captionOf(item),
+                    subtitle = subtitleOf(item),
+                )
             }
         }
     }

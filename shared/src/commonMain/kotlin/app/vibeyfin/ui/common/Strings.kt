@@ -44,6 +44,8 @@ object Strings {
     val whoIsWatching: String get() = text("who_is_watching")
     val otherUser: String get() = text("other_user")
     val cantReachServerHelp: String get() = text("cant_reach_server_help")
+    val homeEmptyTitle: String get() = text("home_empty_title")
+    val homeEmptyText: String get() = text("home_empty_text")
     val username: String get() = text("username")
     val password: String get() = text("password")
     val signInAsAnotherUser: String get() = text("sign_in_as_another_user")

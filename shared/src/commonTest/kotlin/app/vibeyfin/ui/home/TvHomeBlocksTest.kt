@@ -78,11 +78,17 @@ class TvHomeBlocksTest {
     )
 
     private fun card(id: String = "c"): ContinueCard = ContinueCard(
-        id = id, title = "Film", subtitle = null, imageUrl = null, imageBlurHash = null, progress = null, accessibilityLabel = "", media = movie(id),
+        id = id,
+        title = "Film",
+        subtitle = null,
+        imageUrl = null,
+        imageBlurHash = null,
+        progress = null,
+        accessibilityLabel = "",
+        media = movie(id),
     )
 
-    private fun state(layout: List<HomeBlock> = emptyList(), continueRow: ContinueRow = ContinueRow(), user: String? = "Alex", loadingLibraries: Boolean = false): HomeUiState =
-        HomeUiState(userName = user, layout = layout, continueRow = continueRow, loadingLibraries = loadingLibraries)
+    private fun state(layout: List<HomeBlock> = emptyList(), continueRow: ContinueRow = ContinueRow(), user: String? = "Alex", loadingLibraries: Boolean = false): HomeUiState = HomeUiState(userName = user, layout = layout, continueRow = continueRow, loadingLibraries = loadingLibraries)
 
     private fun loadedRow(id: String): HomeBlock.Row = HomeBlock.Row(MediaRow(id = id, title = id, items = listOf(movie(id)), loading = false))
 
