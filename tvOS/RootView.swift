@@ -49,6 +49,14 @@ struct TvRootView: View {
         root = route
     }
 
+    private func leave(_ exit: HomeExit) {
+        if let who = exit as? HomeExitWhoIsWatching {
+            openAsRoot(.whoIsWatching(serverId: who.serverId, pinUserId: nil))
+        } else {
+            openAsRoot(.addServer)
+        }
+    }
+
     @ViewBuilder
     private func content(for route: TvRoute) -> some View {
         switch route {
@@ -63,13 +71,7 @@ struct TvRootView: View {
             )
         case .home:
             TvHomeView(
-                onExit: { exit in
-                    if let who = exit as? HomeExitWhoIsWatching {
-                        openAsRoot(.whoIsWatching(serverId: who.serverId, pinUserId: nil))
-                    } else {
-                        openAsRoot(.addServer)
-                    }
-                },
+                onExit: leave,
                 onOpen: { path.append($0) }
             )
         case let .item(itemId):
@@ -82,16 +84,15 @@ struct TvRootView: View {
             TvCategoryView(
                 filter: tvListFilter(kind: kind, id: id, name: name),
                 onOpen: { path.append(.item($0.id)) },
-                onExit: { exit in
-                    if let who = exit as? HomeExitWhoIsWatching {
-                        openAsRoot(.whoIsWatching(serverId: who.serverId, pinUserId: nil))
-                    } else {
-                        openAsRoot(.addServer)
-                    }
-                }
+                onExit: leave
             )
-        case .player:
-            TvPlaceholderView()
+        case let .player(itemId, startOver):
+            TvPlayerView(
+                itemId: itemId,
+                startOver: startOver,
+                onClose: { if !path.isEmpty { path.removeLast() } },
+                onExit: leave
+            )
         }
     }
 }

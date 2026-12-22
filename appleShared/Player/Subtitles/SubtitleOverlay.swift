@@ -39,6 +39,9 @@ struct SubtitleOverlay: View {
     let source: SubtitleSource?
     let onUnauthorized: () -> Void
     let position: () -> TimeInterval?
+    var font: Font = .title3.weight(.semibold)
+    var horizontalInset: CGFloat = 48
+    var bottomInset: CGFloat = 32
     @StateObject private var track = SubtitleTrackModel()
 
     var body: some View {
@@ -49,12 +52,12 @@ struct SubtitleOverlay: View {
                 Spacer()
                 if !shown.isEmpty {
                     Text(shown.map(\.text).joined(separator: "\n"))
-                        .font(.title3.weight(.semibold))
+                        .font(font)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(Brand.onMedia)
                         .shadow(color: Brand.scrimStrong, radius: 3)
-                        .padding(.horizontal, 48)
-                        .padding(.bottom, 32)
+                        .padding(.horizontal, horizontalInset)
+                        .padding(.bottom, bottomInset)
                 }
             }
         }
