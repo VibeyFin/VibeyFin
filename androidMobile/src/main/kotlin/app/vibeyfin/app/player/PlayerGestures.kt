@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.vibeyfin.R
 import app.vibeyfin.app.theme.VibeyFinTokens
+import app.vibeyfin.player.findActivity
 import app.vibeyfin.ui.common.Strings
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt

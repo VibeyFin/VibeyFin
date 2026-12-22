@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
+import app.vibeyfin.player.findActivity
 
 /** Whether the player is in a picture-in-picture window now. */
 @Stable

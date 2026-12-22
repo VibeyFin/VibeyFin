@@ -30,4 +30,10 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(project(":shared"))
+    api(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.exoplayer.hls)
+    implementation(libs.jellyfin.media3.ffmpeg.decoder)
+    implementation(libs.kotlinx.coroutines.core)
 }

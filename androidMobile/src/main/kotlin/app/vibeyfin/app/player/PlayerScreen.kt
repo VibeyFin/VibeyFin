@@ -16,6 +16,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultHttpDataSource
+import app.vibeyfin.player.CONNECT_TIMEOUT_MS
+import app.vibeyfin.player.OpenStreamEffect
+import app.vibeyfin.player.PauseWhenBackgroundedEffect
+import app.vibeyfin.player.PendingSeekEffect
+import app.vibeyfin.player.PlaybackClock
+import app.vibeyfin.player.PlayerEventsEffect
+import app.vibeyfin.player.PositionTickerEffect
+import app.vibeyfin.player.ReleasePlayerEffect
+import app.vibeyfin.player.TrackSelectionEffects
+import app.vibeyfin.player.findActivity
+import app.vibeyfin.player.rememberPlayer
 import app.vibeyfin.ui.home.HomeExit
 import app.vibeyfin.ui.playback.PlaybackFailure
 import app.vibeyfin.ui.playback.PlaybackUiState
@@ -24,10 +35,6 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 internal const val MS_PER_SECOND = 1_000L
-
-internal const val POSITION_TICK_MS = 500L
-
-internal const val TIMING_TAG = "VibeyFinTiming"
 
 internal const val HDR_TAG = "VibeyFinHdr"
 

@@ -23,6 +23,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.ui.PlayerNotificationManager
+import app.vibeyfin.player.findActivity
 import app.vibeyfin.ui.common.Strings
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest

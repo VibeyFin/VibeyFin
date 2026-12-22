@@ -25,6 +25,8 @@ import androidx.media3.common.TrackGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
+import app.vibeyfin.player.RemotePlayback
+import app.vibeyfin.player.toMediaItem
 import app.vibeyfin.ui.playback.PlaybackStream
 import app.vibeyfin.ui.playback.SUBTITLES_OFF
 import app.vibeyfin.ui.playback.TrackOption
@@ -96,13 +98,13 @@ internal data class CastDevice(val id: String, val name: String, val description
  */
 @OptIn(UnstableApi::class)
 @Stable
-internal class PlayerCast(private val context: Context) {
+internal class PlayerCast(private val context: Context) : RemotePlayback {
     private val router: MediaRouter = MediaRouter.getInstance(context)
     private val selector: MediaRouteSelector = CAST_ROUTES
     private val subtitles: CastSubtitleSelector = CastSubtitleSelector()
 
     /** The receiver's player; it plays only while a session is up. */
-    val remote: RemoteCastPlayer = RemoteCastPlayer.Builder(context)
+    override val remote: RemoteCastPlayer = RemoteCastPlayer.Builder(context)
         .setMediaItemConverter(CastItemConverter())
         .setTrackSelector(subtitles)
         .build()
@@ -191,11 +193,13 @@ internal class PlayerCast(private val context: Context) {
     }
 
     /** Shows the subtitle the state marks as selected, if the stream brought it as a file the receiver can load. */
-    fun showSubtitle(stream: PlaybackStream, subtitles: List<TrackOption>) {
+    override fun showSubtitle(stream: PlaybackStream, subtitles: List<TrackOption>) {
         val selected: Int? = subtitles.firstOrNull { it.selected }?.index?.takeIf { it != SUBTITLES_OFF }
 
         this.subtitles.wanted = stream.subtitleFiles.firstOrNull { it.index == selected }?.url
     }
+
+    override fun castMediaItem(stream: PlaybackStream, title: String?, subtitle: String?, artworkUrl: String?): MediaItem = stream.toCastMediaItem(title, subtitle, artworkUrl)
 
     private fun connected(session: CastSession) {
         client?.unregisterCallback(receiver)

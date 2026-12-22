@@ -1,5 +1,7 @@
 package app.vibeyfin.app.player
 
+import app.vibeyfin.player.knownFrameRate
+import app.vibeyfin.player.knownKbps
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

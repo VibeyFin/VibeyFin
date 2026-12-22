@@ -1,13 +1,23 @@
-package app.vibeyfin.app.player
+package app.vibeyfin.player
 
 import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
 import app.vibeyfin.domain.SubtitleFile
 import app.vibeyfin.ui.playback.PlaybackStream
+import app.vibeyfin.ui.playback.PlaybackUiState
 import app.vibeyfin.ui.playback.SUBTITLES_OFF
 import app.vibeyfin.ui.playback.TrackOption
 
@@ -70,4 +80,34 @@ fun ExoPlayer.applyTrackSelection(stream: PlaybackStream, audio: List<TrackOptio
     }
 
     trackSelectionParameters = builder.build()
+}
+
+// Audio and subtitles: show what the state says is selected, now and whenever either changes. The
+// player's own tracks only exist once it has read the file, so it also runs when those change.
+@Composable
+fun TrackSelectionEffects(player: ExoPlayer, remote: RemotePlayback?, activePlayer: Player, state: PlaybackUiState) {
+    val stream = state.stream
+    var playerTracks by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onTracksChanged(tracks: Tracks) {
+                playerTracks++
+            }
+        }
+
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+
+    LaunchedEffect(stream?.id, state.audioTracks, state.subtitleTracks, playerTracks) {
+        when {
+            stream == null -> Unit
+            stream.cast -> remote?.showSubtitle(stream, state.subtitleTracks)
+            else -> player.applyTrackSelection(stream, state.audioTracks, state.subtitleTracks)
+        }
+    }
+
+    // The chosen speed, now and for each stream the player opens
+    LaunchedEffect(stream?.id, state.speed, activePlayer) { activePlayer.setPlaybackSpeed(state.speed) }
 }

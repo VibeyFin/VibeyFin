@@ -1,4 +1,4 @@
-package app.vibeyfin.app.player
+package app.vibeyfin.player
 
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi

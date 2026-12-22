@@ -1,4 +1,4 @@
-package app.vibeyfin.app.player
+package app.vibeyfin.player
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -12,7 +12,7 @@ import app.vibeyfin.domain.LiveDiagnostics
 
 /** Collects the player's measurements and hands them on when they change. */
 @androidx.annotation.OptIn(UnstableApi::class)
-internal class StatsFeed(
+class StatsFeed(
     private val player: ExoPlayer,
     private val onChanged: (LiveDiagnostics) -> Unit,
     private val enabled: () -> Boolean,
