@@ -18,8 +18,16 @@ struct TvBackdrop: View {
                 .id(imageUrl)
                 .transition(.opacity)
             }
-            LinearGradient(colors: [Brand.scrim, Brand.scrim.opacity(0)], startPoint: .leading, endPoint: .trailing)
-            LinearGradient(colors: [Brand.scrim.opacity(0), Brand.bg], startPoint: .top, endPoint: .bottom)
+            LinearGradient(
+                stops: [.init(color: Brand.scrim, location: 0), .init(color: Brand.scrim, location: 0.52), .init(color: Brand.scrim.opacity(0), location: 0.8)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            LinearGradient(
+                stops: [.init(color: Brand.bg.opacity(0), location: 0), .init(color: Brand.bg.opacity(0), location: 0.38), .init(color: Brand.bg, location: 0.96)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: imageUrl)
         .ignoresSafeArea()

@@ -49,6 +49,7 @@ fun MediaItem.focusedHeadline(): FocusedHeadline {
         episodeLabel(),
         title.takeIf { isEpisode && it.isNotBlank() },
         runtimeMinutes?.takeIf { it > 0 }?.let(::runtimeText),
+        runtimeMs?.takeIf { progress != null }?.let { Strings.timeLeftShort(it - resumePositionMs) },
     )
 
     return FocusedHeadline(
@@ -77,3 +78,23 @@ fun tvFocusTarget(rows: List<TvFocusRow>, rowKey: String?, itemId: String?, item
         else -> TvFocusTarget(remembered.key, remembered.itemIds[itemIndex.coerceIn(0, remembered.itemIds.lastIndex)])
     }
 }
+
+/**
+ * Where Back goes from a card: to its row's first card, from there to the first card of the top row; null when the card is
+ * already the top row's first one (or nothing is remembered) and Back should leave the app.
+ */
+fun tvBackTarget(rows: List<TvFocusRow>, rowKey: String?, itemIndex: Int): TvFocusTarget? {
+    val filled: List<TvFocusRow> = rows.filter { it.itemIds.isNotEmpty() }
+    val current: TvFocusRow? = filled.firstOrNull { it.key == rowKey }
+    val top: TvFocusRow? = filled.firstOrNull()
+    val destination: TvFocusRow? = if (current != null && itemIndex > 0) current else top
+
+    return when {
+        current == null || destination == null -> null
+        itemIndex <= 0 && current.key == destination.key -> null
+        else -> TvFocusTarget(destination.key, destination.itemIds.first())
+    }
+}
+
+/** The one line under a Continue watching card: the title, and an episode's tag after it. */
+fun ContinueCard.tvCaption(): String = listOfNotNull(title, media?.episodeLabel()).joinToString(" ")

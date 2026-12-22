@@ -62,13 +62,16 @@ struct TvRootView: View {
                 onSignedIn: { openAsRoot(.home) }
             )
         case .home:
-            TvHomeView { exit in
-                if let who = exit as? HomeExitWhoIsWatching {
-                    openAsRoot(.whoIsWatching(serverId: who.serverId, pinUserId: nil))
-                } else {
-                    openAsRoot(.addServer)
-                }
-            }
+            TvHomeView(
+                onExit: { exit in
+                    if let who = exit as? HomeExitWhoIsWatching {
+                        openAsRoot(.whoIsWatching(serverId: who.serverId, pinUserId: nil))
+                    } else {
+                        openAsRoot(.addServer)
+                    }
+                },
+                onOpen: { path.append($0) }
+            )
         case .item, .list, .player:
             TvPlaceholderView()
         }

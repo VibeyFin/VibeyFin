@@ -29,13 +29,14 @@ import app.vibeyfin.ui.home.cardPicture
 
 private const val FOCUSED_SCALE: Float = 1.06f
 
-private val FocusOutline: Dp = 3.dp
-private val ProgressHeight: Dp = 4.dp
+private val FocusOutline: Dp = 2.dp
+private val CaptionGap: Dp = 6.dp
+private val ProgressHeight: Dp = 3.dp
 
 /** Posters are 2:3 and carry their title in the art; wide cards (Continue watching, episodes) show it underneath. */
 internal enum class TvCardStyle(val artwork: RowArtwork, val width: Dp, val aspectRatio: Float) {
-    Poster(RowArtwork.Poster, 144.dp, 2f / 3f),
-    Wide(RowArtwork.Landscape, 232.dp, 16f / 9f),
+    Poster(RowArtwork.Poster, 108.dp, 2f / 3f),
+    Wide(RowArtwork.Landscape, 160.dp, 16f / 9f),
 }
 
 /** A focused card grows and takes the outline; rows and grids leave the room it grows into. */
@@ -48,19 +49,20 @@ internal fun TvPosterCard(
     modifier: Modifier = Modifier.width(style.width),
     caption: String = item.title,
     subtitle: String? = null,
+    skeleton: Boolean = false,
 ) {
     val colors = VibeyFinTokens.Colors
     val shape: RoundedCornerShape = RoundedCornerShape(VibeyFinTokens.Radius.artwork)
     val picture: CardPicture = item.cardPicture(style.artwork).copy(aspectRatio = style.aspectRatio)
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2)) {
+    Column(modifier = if (skeleton) modifier.tvSkeleton() else modifier, verticalArrangement = Arrangement.spacedBy(CaptionGap)) {
         Surface(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth().onFocusChanged { state -> if (state.hasFocus) onFocused() },
             shape = ClickableSurfaceDefaults.shape(shape),
             colors = ClickableSurfaceDefaults.colors(containerColor = colors.surface2, focusedContainerColor = colors.surface2, pressedContainerColor = colors.surface2),
             scale = ClickableSurfaceDefaults.scale(focusedScale = FOCUSED_SCALE),
-            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(FocusOutline, colors.focus), shape = shape)),
+            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(FocusOutline, colors.focus), inset = FocusOutline, shape = shape)),
         ) {
             Box {
                 TvArtwork(picture, item.title, Modifier.fillMaxWidth())

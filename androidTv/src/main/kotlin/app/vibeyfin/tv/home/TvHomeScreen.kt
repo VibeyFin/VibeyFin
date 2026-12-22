@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,9 +27,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -37,13 +44,14 @@ import androidx.tv.material3.Text
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.domain.HomeFilter
 import app.vibeyfin.domain.model.MediaItem
-import app.vibeyfin.tv.components.TvBackdrop
+import app.vibeyfin.tv.components.TvAvatar
 import app.vibeyfin.tv.components.TvButton
 import app.vibeyfin.tv.components.TvCardStyle
 import app.vibeyfin.tv.components.TvRow
 import app.vibeyfin.tv.components.TvSideMargin
 import app.vibeyfin.tv.components.TvSidePanel
 import app.vibeyfin.tv.components.tvSafeArea
+import app.vibeyfin.tv.components.tvSkeleton
 import app.vibeyfin.tv.theme.TvType
 import app.vibeyfin.ui.common.Strings
 import app.vibeyfin.ui.home.CategoryButton
@@ -66,6 +74,10 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 private enum class HomeLayer { None, Menu, ConfirmSignOut }
+
+private const val TOP_SCRIM: Float = 0.85f
+
+private val TopBarInset: Dp = 72.dp
 
 /** What a category button or a genre opens: the category page's route arguments, spelled as on the phone. */
 internal data class TvListTarget(val kind: String, val id: String? = null, val name: String? = null)
@@ -91,6 +103,10 @@ private class TvHomeActions(
     val onRetryContinue: () -> Unit,
     val onRefresh: () -> Unit,
     val onOpenItem: (String) -> Unit,
+    val onSubmitPin: (String) -> Unit,
+    val onSubmitPassword: (String) -> Unit,
+    val onForgotPin: () -> Unit,
+    val onDismissPin: () -> Unit,
 )
 
 @Composable
@@ -115,14 +131,18 @@ internal fun TvHomeRoute(
             onRetryContinue = viewModel::onRetryContinue,
             onRefresh = viewModel::onRefresh,
             onOpenItem = onOpenItem,
+            onSubmitPin = viewModel::onSubmitPin,
+            onSubmitPassword = viewModel::onSubmitPassword,
+            onForgotPin = viewModel::onForgotPin,
+            onDismissPin = viewModel::onDismissPin,
         )
     }
 
     LaunchedEffect(state.exit) { state.exit?.let(onExit) }
     LaunchedEffect(state.openList) {
         state.openList?.let { filter ->
-            onOpenList(filter.toListTarget())
             viewModel.onListOpened()
+            onOpenList(filter.toListTarget())
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onForeground() }
@@ -136,30 +156,34 @@ private fun TvHomeScreen(state: HomeUiState, layer: HomeLayer, onLayer: (HomeLay
     val scope: CoroutineScope = rememberCoroutineScope()
     val backdrop: FocusedBackdrop = remember { FocusedBackdrop(scope) }
     val columnState: LazyListState = rememberLazyListState()
+    val topInsetPx: Int = with(LocalDensity.current) { TopBarInset.roundToPx() }
     val shown: MediaItem? by backdrop.item.collectAsStateWithLifecycle()
     val phase: TvHomePhase = tvHomePhase(state)
     val rows: List<TvHomeRow> = remember(state) { tvHomeRows(tvHomeBlocks(state.layout), state, actions.onRetryContinue, actions.onRetryRow) }
-    val driver: TvHomeFocusDriver = remember(rows) { TvHomeFocusDriver(registry, rows, columnState) }
+    val driver: TvHomeFocusDriver = remember(rows, topInsetPx) { TvHomeFocusDriver(registry, rows, columnState, topInsetPx) }
+    val modalOpen: Boolean = layer != HomeLayer.None || state.sheet != null || state.pinPrompt != null
     var memory: String? by rememberSaveable { mutableStateOf(null) }
     var hasFocus: Boolean by remember { mutableStateOf(false) }
-    val modalOpen: Boolean = layer != HomeLayer.None || state.sheet != null
+    var focusedItem: MediaItem? by remember { mutableStateOf(null) }
+    val allItems: List<MediaItem> = rows.filterIsInstance<TvHomeRow.Cards>().flatMap { it.items }
+    val headlineItem: MediaItem? = allItems.firstOrNull { it.id == focusedItem?.id } ?: allItems.firstOrNull()
     val backTarget: TvFocusTarget? = driver.backTarget(memory?.toTvHomeFocus() as? TvHomeFocus.Card)
 
     BackHandler(enabled = backTarget != null && !modalOpen) { backTarget?.let { target -> scope.launch { driver.focusCard(target) } } }
 
     LaunchedEffect(phase, modalOpen, hasFocus, driver) {
-        if (!hasFocus && !modalOpen) driver.restore(phase, memory?.toTvHomeFocus(), state.buttons.first().kind)
+        if (!hasFocus && !modalOpen) driver.restore(phase, memory?.toTvHomeFocus(), state.buttons.firstOrNull()?.kind)
     }
 
-    Box(Modifier.fillMaxSize().onFocusChanged { hasFocus = it.hasFocus }) {
-        TvBackdrop(imageUrl = shown?.backdropUrl)
+    Box(Modifier.fillMaxSize().background(VibeyFinTokens.Colors.bg).onFocusChanged { hasFocus = it.hasFocus }) {
         TvHomePage(
             state = state,
             phase = phase,
             rows = rows,
             registry = registry,
             columnState = columnState,
-            headline = shown?.focusedHeadline(),
+            backdropUrl = (shown ?: headlineItem)?.backdropUrl,
+            headline = headlineItem?.focusedHeadline(),
             onButtonFocused = { kind ->
                 memory = TvHomeFocus.Button(kind).encode()
                 backdrop.onFocusLeft()
@@ -170,10 +194,15 @@ private fun TvHomeScreen(state: HomeUiState, layer: HomeLayer, onLayer: (HomeLay
             },
             onProfile = { onLayer(HomeLayer.Menu) },
             onCardFocused = { row, item ->
+                val previousRow: String? = (memory?.toTvHomeFocus() as? TvHomeFocus.Card)?.rowKey
+
                 memory = TvHomeFocus.Card(row.key, item.id, row.items.indexOfFirst { it.id == item.id }).encode()
+                focusedItem = item
                 backdrop.onFocused(item)
+                if (previousRow != row.key) scope.launch { driver.scrollToRow(row.key) }
             },
             actions = actions,
+            modifier = Modifier.focusProperties { canFocus = !modalOpen },
         )
         TvHomeLayers(state, layer, onLayer, actions)
     }
@@ -186,18 +215,20 @@ private fun TvHomePage(
     rows: List<TvHomeRow>,
     registry: TvHomeFocusRegistry,
     columnState: LazyListState,
+    backdropUrl: String?,
     headline: FocusedHeadline?,
     onButtonFocused: (CategoryKind) -> Unit,
     onProfileFocused: () -> Unit,
     onProfile: () -> Unit,
     onCardFocused: (TvHomeRow.Cards, MediaItem) -> Unit,
     actions: TvHomeActions,
+    modifier: Modifier = Modifier,
 ) {
     if (phase == TvHomePhase.Unreachable) {
         TvHomeMessage(
             title = Strings.cantReachServer(state.serverName.orEmpty()),
             text = Strings.cantReachServerHelp,
-            modifier = Modifier.fillMaxSize().tvSafeArea(),
+            modifier = modifier.fillMaxSize().tvSafeArea(),
         ) {
             TvButton(Strings.tryAgain, actions.onRefresh, primary = true, modifier = Modifier.focusRequester(registry.tryAgain))
             TvButton(Strings.switchServer, actions.onSwitchServer)
@@ -205,25 +236,25 @@ private fun TvHomePage(
         return
     }
 
-    Column(Modifier.fillMaxSize()) {
-        if (phase == TvHomePhase.Loading) {
-            TvHomeTopBarSkeleton()
-        } else {
-            TvHomeTopBar(state, registry, onButtonFocused, onProfileFocused, onProfile, actions.onCategory)
-        }
-        when (phase) {
-            TvHomePhase.Content -> {
-                TvHomeHeadline(headline)
-                TvHomeRows(rows, registry, columnState, onOpen = { actions.onOpenItem(it.id) }, onFocused = onCardFocused, modifier = Modifier.weight(1f))
-            }
+    val skeleton: Boolean = phase == TvHomePhase.Loading
+    val shownRows: List<TvHomeRow> = if (skeleton) listOf(TvHomeRow.Loading("skeleton-continue", TvCardStyle.Wide), TvHomeRow.Loading("skeleton-posters", TvCardStyle.Poster)) else rows
 
-            TvHomePhase.Loading -> {
-                TvHomeHeadline(null)
-                TvSkeletonRow(TvCardStyle.Wide)
-                TvSkeletonRow(TvCardStyle.Poster)
-            }
+    Box(modifier.fillMaxSize()) {
+        when (phase) {
+            TvHomePhase.Content, TvHomePhase.Loading -> TvHomeRows(
+                rows = shownRows,
+                registry = registry,
+                listState = columnState,
+                onOpen = { actions.onOpenItem(it.id) },
+                onFocused = onCardFocused,
+                hero = { TvHomeHero(backdropUrl.takeUnless { skeleton }, headline.takeUnless { skeleton }) },
+                modifier = Modifier.fillMaxSize(),
+            )
 
             else -> TvHomeMessage(Strings.homeEmptyTitle, Strings.homeEmptyText, Modifier.fillMaxSize().tvSafeArea()) {}
+        }
+        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(VibeyFinTokens.Colors.bg.copy(alpha = TOP_SCRIM), Color.Transparent)))) {
+            TvHomeTopBar(state, registry, skeleton, onButtonFocused, onProfileFocused, onProfile, actions.onCategory)
         }
     }
 }
@@ -232,47 +263,45 @@ private fun TvHomePage(
 private fun TvHomeTopBar(
     state: HomeUiState,
     registry: TvHomeFocusRegistry,
+    skeleton: Boolean,
     onButtonFocused: (CategoryKind) -> Unit,
     onProfileFocused: () -> Unit,
     onProfile: () -> Unit,
     onCategory: (CategoryKind) -> Unit,
 ) {
+    val pill: Shape = RoundedCornerShape(50)
+    val grey: Modifier = if (skeleton) Modifier.tvSkeleton(pill) else Modifier
+    val greyRound: Modifier = if (skeleton) Modifier.tvSkeleton(CircleShape) else Modifier
+
     Row(
         modifier = Modifier.fillMaxWidth().tvSafeArea(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s3)) {
             state.buttons.forEach { button: CategoryButton ->
                 TvButton(
                     label = button.label,
                     onClick = { onCategory(button.kind) },
-                    modifier = Modifier.focusRequester(registry.buttons.getValue(button.kind)).onFocusChanged { if (it.isFocused) onButtonFocused(button.kind) },
+                    modifier = Modifier
+                        .focusRequester(registry.buttons.getValue(button.kind))
+                        .onFocusChanged { if (it.isFocused) onButtonFocused(button.kind) }
+                        .then(grey),
                 )
             }
         }
-        TvButton(
-            label = state.userName.orEmpty(),
+        TvAvatar(
+            initial = state.userName.orEmpty().take(1).uppercase().ifEmpty { " " },
             onClick = onProfile,
-            modifier = Modifier.focusRequester(registry.profile).onFocusChanged { if (it.isFocused) onProfileFocused() },
+            modifier = Modifier.focusRequester(registry.profile).onFocusChanged { if (it.isFocused) onProfileFocused() }.then(greyRound),
         )
-    }
-}
-
-@Composable
-private fun TvHomeTopBarSkeleton() {
-    val colors = VibeyFinTokens.Colors
-
-    Row(Modifier.fillMaxWidth().tvSafeArea(), horizontalArrangement = Arrangement.spacedBy(VibeyFinTokens.Space.s2)) {
-        repeat(CategoryKind.entries.size) {
-            Box(Modifier.background(colors.surface2, RoundedCornerShape(50)).size(width = 96.dp, height = 36.dp))
-        }
     }
 }
 
 @Composable
 private fun TvHomeLayers(state: HomeUiState, layer: HomeLayer, onLayer: (HomeLayer) -> Unit, actions: TvHomeActions) {
     state.sheet?.let { sheet -> CategorySheet(sheet, actions) }
+    state.pinPrompt?.let { prompt -> TvPinPanel(prompt, actions.onSubmitPin, actions.onSubmitPassword, actions.onForgotPin, actions.onDismissPin) }
 
     when (layer) {
         HomeLayer.None -> Unit

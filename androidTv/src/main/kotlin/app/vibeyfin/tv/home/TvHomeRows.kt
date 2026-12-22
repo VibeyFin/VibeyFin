@@ -3,8 +3,10 @@ package app.vibeyfin.tv.home
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.tv.components.TvCardStyle
 import app.vibeyfin.ui.home.ContinueCard
+import app.vibeyfin.ui.home.ContinueRow
 import app.vibeyfin.ui.home.HomeBlock
 import app.vibeyfin.ui.home.HomeUiState
+import app.vibeyfin.ui.home.MediaRow
 import app.vibeyfin.ui.home.TvFocusRow
 
 /** One row of Home as the TV draws it: cards, a grey row while it loads, or the message of a row that failed. */
@@ -36,7 +38,7 @@ internal fun tvHomeRows(blocks: List<HomeBlock>, state: HomeUiState, onRetryCont
 internal fun List<TvHomeRow>.focusRows(): List<TvFocusRow> = filterIsInstance<TvHomeRow.Cards>().map { row -> TvFocusRow(row.key, row.items.map { it.id }) }
 
 private fun continueRow(block: HomeBlock.ContinueWatching, state: HomeUiState, retry: () -> Unit): TvHomeRow? {
-    val row = state.continueRow
+    val row: ContinueRow = state.continueRow
     val cards: List<ContinueCard> = row.cards.filter { it.media != null }
 
     return when {
@@ -48,7 +50,7 @@ private fun continueRow(block: HomeBlock.ContinueWatching, state: HomeUiState, r
 }
 
 private fun posterRow(block: HomeBlock.Row, retry: (String) -> Unit): TvHomeRow? {
-    val row = block.row
+    val row: MediaRow = block.row
 
     return when {
         row.items.isNotEmpty() -> TvHomeRow.Cards(block.key, row.title, TvCardStyle.Poster, row.items)

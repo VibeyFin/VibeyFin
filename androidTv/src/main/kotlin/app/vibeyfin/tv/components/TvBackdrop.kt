@@ -15,6 +15,10 @@ import app.vibeyfin.app.theme.animationsEnabled
 import coil3.compose.AsyncImage
 
 private const val FADE_MS: Int = 400
+private const val SCRIM_SOLID: Float = 0.52f
+private const val SCRIM_END: Float = 0.8f
+private const val FADE_START: Float = 0.38f
+private const val FADE_END: Float = 0.96f
 
 /** Fills the screen and is not clipped to the safe area; `scrim` darkens the left, where the text sits, and the bottom, where the rows start. */
 @Composable
@@ -28,7 +32,7 @@ internal fun TvBackdrop(imageUrl: String?, modifier: Modifier = Modifier) {
                 AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd, modifier = Modifier.fillMaxSize())
             }
         }
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(colors.scrim, colors.scrim.copy(alpha = 0f)))))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(colors.scrim.copy(alpha = 0f), colors.bg))))
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to colors.scrim, SCRIM_SOLID to colors.scrim, SCRIM_END to colors.scrim.copy(alpha = 0f))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to colors.bg.copy(alpha = 0f), FADE_START to colors.bg.copy(alpha = 0f), FADE_END to colors.bg, 1f to colors.bg)))
     }
 }

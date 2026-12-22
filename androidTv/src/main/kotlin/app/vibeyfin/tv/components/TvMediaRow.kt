@@ -22,10 +22,10 @@ import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.domain.model.MediaItem
 import app.vibeyfin.tv.theme.TvType
 
-internal val TvCardGap: Dp = 16.dp
+internal val TvCardGap: Dp = 12.dp
 
-private val GrowRoom: Dp = 12.dp
-private val TitleGap: Dp = 4.dp
+private val GrowRoom: Dp = 6.dp
+private val TitleGap: Dp = 2.dp
 
 /**
  * The row runs edge to edge: the first card sits on the safe margin and the next one peeks in at the trailing edge.
@@ -43,17 +43,19 @@ internal fun TvMediaRow(
     focusRequesterFor: (MediaItem) -> FocusRequester? = { null },
     captionOf: (MediaItem) -> String = { item -> item.title },
     subtitleOf: (MediaItem) -> String? = { null },
+    skeleton: Boolean = false,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth().padding(bottom = GrowRoom)) {
         Text(
             text = title,
             style = TvType.heading,
             color = VibeyFinTokens.Colors.ink,
             maxLines = 1,
-            modifier = Modifier.padding(start = TvSideMargin, bottom = TitleGap),
+            modifier = Modifier.padding(start = TvSideMargin, bottom = TitleGap).then(if (skeleton) Modifier.tvSkeleton() else Modifier),
         )
         LazyRow(
             state = listState,
+            userScrollEnabled = !skeleton,
             modifier = Modifier.focusRestorer(),
             contentPadding = PaddingValues(horizontal = TvSideMargin, vertical = GrowRoom),
             horizontalArrangement = Arrangement.spacedBy(TvCardGap),
@@ -67,6 +69,7 @@ internal fun TvMediaRow(
                     modifier = Modifier.width(style.width).then(focusRequesterFor(item)?.let { requester -> Modifier.focusRequester(requester) } ?: Modifier),
                     caption = captionOf(item),
                     subtitle = subtitleOf(item),
+                    skeleton = skeleton,
                 )
             }
         }

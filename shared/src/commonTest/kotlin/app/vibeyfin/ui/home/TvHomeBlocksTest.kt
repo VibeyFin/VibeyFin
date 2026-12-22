@@ -156,4 +156,12 @@ class TvHomeBlocksTest {
         assertNull(headline.meta)
         assertNull(headline.overview)
     }
+
+    @Test
+    fun anEpisodeCardCaptionIsOneLineWithItsTag() {
+        val episode: MediaItem = movie().copy(kind = ItemKind.Episode, seasonNumber = 2, episodeNumber = 4)
+
+        assertEquals("Paper Harbour S2 E4", card().copy(title = "Paper Harbour", media = episode).tvCaption())
+        assertEquals("Film", card().tvCaption())
+    }
 }

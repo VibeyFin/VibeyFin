@@ -7,10 +7,13 @@ import app.vibeyfin.ui.home.CategoryKind
 import app.vibeyfin.ui.home.TvFocusRow
 import app.vibeyfin.ui.home.TvFocusTarget
 import app.vibeyfin.ui.home.TvHomePhase
+import app.vibeyfin.ui.home.tvBackTarget
 import app.vibeyfin.ui.home.tvFocusTarget
 
 private const val SEPARATOR: String = "|"
 private const val CARD_PARTS: Int = 4
+private const val FOCUS_ATTEMPTS: Int = 3
+private const val HERO_ITEMS: Int = 1
 
 /** Where focus rests on Home: kept across a visit to another page, so Back lands on the same button or card. */
 internal sealed interface TvHomeFocus {
@@ -57,14 +60,15 @@ internal class TvHomeFocusDriver(
     private val registry: TvHomeFocusRegistry,
     private val rows: List<TvHomeRow>,
     private val columnState: LazyListState,
+    private val topInsetPx: Int,
 ) {
     private val focusRows: List<TvFocusRow> = rows.focusRows()
 
-    suspend fun restore(phase: TvHomePhase, memory: TvHomeFocus?, firstButton: CategoryKind) {
+    suspend fun restore(phase: TvHomePhase, memory: TvHomeFocus?, firstButton: CategoryKind?) {
         when (phase) {
             TvHomePhase.Content -> restoreContent(memory)
-            TvHomePhase.Empty -> registry.buttons.getValue(firstButton).requestFocus()
-            TvHomePhase.Unreachable -> registry.tryAgain.requestFocus()
+            TvHomePhase.Empty -> firstButton?.let { registry.buttons[it]?.requestFocusWhenReady() }
+            TvHomePhase.Unreachable -> registry.tryAgain.requestFocusWhenReady()
             TvHomePhase.Loading -> Unit
         }
     }
@@ -73,27 +77,43 @@ internal class TvHomeFocusDriver(
         val rowIndex: Int = rows.indexOfFirst { it.key == target.rowKey }
         val itemIndex: Int = focusRows.first { it.key == target.rowKey }.itemIds.indexOf(target.itemId)
 
-        columnState.scrollToItem(rowIndex)
+        columnState.scrollToItem(columnIndex(rowIndex), scrollOffset = columnOffset(rowIndex))
         registry.rowState(target.rowKey).scrollToItem(itemIndex)
         withFrameNanos {}
-        registry.card(target.rowKey, target.itemId).requestFocus()
+        registry.card(target.rowKey, target.itemId).requestFocusWhenReady()
     }
 
-    /** Back from a card goes to its row's first card, from there to the top row's first card; null when Back should leave the app. */
-    fun backTarget(from: TvHomeFocus.Card?): TvFocusTarget? {
-        val current: TvFocusRow? = focusRows.firstOrNull { it.key == from?.rowKey }
-        val top: TvFocusRow? = focusRows.firstOrNull()
-        val destination: TvFocusRow? = if (from != null && from.index > 0) current else top
+    /** The first row shows the hero above it; any other row scrolls to the top, under the fixed top bar, so the row above is fully gone. */
+    suspend fun scrollToRow(rowKey: String) {
+        val rowIndex: Int = rows.indexOfFirst { it.key == rowKey }
 
-        return destination?.takeIf { from != null && (from.index > 0 || it.key != from.rowKey) }?.let { TvFocusTarget(it.key, it.itemIds.first()) }
+        if (rowIndex >= 0) columnState.animateScrollToItem(columnIndex(rowIndex), scrollOffset = columnOffset(rowIndex))
     }
+
+    private fun columnIndex(rowIndex: Int): Int = if (rowIndex == 0) 0 else rowIndex + HERO_ITEMS
+
+    private fun columnOffset(rowIndex: Int): Int = if (rowIndex == 0) 0 else -topInsetPx
+
+    fun backTarget(from: TvHomeFocus.Card?): TvFocusTarget? = from?.let { tvBackTarget(focusRows, it.rowKey, it.index) }
 
     private suspend fun restoreContent(memory: TvHomeFocus?) {
         when (memory) {
-            is TvHomeFocus.Button -> registry.buttons.getValue(memory.kind).requestFocus()
-            TvHomeFocus.Profile -> registry.profile.requestFocus()
+            is TvHomeFocus.Button -> registry.buttons[memory.kind]?.requestFocusWhenReady()
+            TvHomeFocus.Profile -> registry.profile.requestFocusWhenReady()
             is TvHomeFocus.Card -> tvFocusTarget(focusRows, memory.rowKey, memory.itemId, memory.index)?.let { focusCard(it) }
             null -> tvFocusTarget(focusRows, null, null, 0)?.let { focusCard(it) }
+        }
+    }
+}
+
+/** A lazy item or a button that has just been composed may not have its handle yet: try for a few frames, then give up quietly. */
+internal suspend fun FocusRequester.requestFocusWhenReady() {
+    repeat(FOCUS_ATTEMPTS) {
+        try {
+            requestFocus()
+            return
+        } catch (ignored: IllegalStateException) {
+            withFrameNanos {}
         }
     }
 }

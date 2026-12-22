@@ -67,8 +67,8 @@ internal fun TvNavHost() {
                         HomeExit.Servers -> navController.openAsRoot(TvRoute.AddServer)
                     }
                 },
-                onOpenItem = { itemId -> navController.navigate(TvRoute.Item(itemId)) },
-                onOpenList = { target -> navController.navigate(TvRoute.FilteredList(target.kind, target.id, target.name)) },
+                onOpenItem = { itemId -> navController.navigate(TvRoute.Item(itemId)) { launchSingleTop = true } },
+                onOpenList = { target -> navController.navigate(TvRoute.FilteredList(target.kind, target.id, target.name)) { launchSingleTop = true } },
             )
         }
 
