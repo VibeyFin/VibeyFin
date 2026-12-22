@@ -35,7 +35,7 @@ struct HeroActionFace: View {
             // Medium weight in the full ink: the labels read against the picture.
             Text(label.titleCased()).font(.caption.weight(.medium))
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(Brand.ink)
         .frame(minWidth: 64, maxWidth: .infinity, minHeight: 72)
         .contentShape(Rectangle())
     }
