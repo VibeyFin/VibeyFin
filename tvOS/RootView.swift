@@ -72,7 +72,13 @@ struct TvRootView: View {
                 },
                 onOpen: { path.append($0) }
             )
-        case .item, .list, .player:
+        case let .item(itemId):
+            TvItemView(
+                itemId: itemId,
+                onPlay: { id, startOver in path.append(.player(itemId: id, startOver: startOver)) },
+                onOpen: { item in path.append(.item(item.id)) }
+            )
+        case .list, .player:
             TvPlaceholderView()
         }
     }
