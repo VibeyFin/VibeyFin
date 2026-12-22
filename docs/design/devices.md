@@ -54,6 +54,21 @@ Design it as its own device, not a stretched tablet. Each TV screen is a card in
 - **Themes.** TV draws the `ios` and `android` values. The few `androidtv` colour values copy `android`, tvOS has none of its own, and no colour has been checked on a TV.
 - **Shared.** The Kotlin Multiplatform core, UX guardrails, artwork rules and voice apply unchanged.
 
+### TV do's and don'ts
+
+Gathered from the Android TV layout guide, Apple's tvOS layout guidance and a look at how Netflix lays out its TV Home.
+
+- **Do** keep text and controls inside the safe area and let backgrounds and artwork run full-bleed behind it. **Don't** clip a backdrop to the safe area.
+- **Do** use 16:9, 1:1 or 2:3 cards. **Don't** invent other ratios for a row.
+- **Do** leave room for a focused card to grow: a row's vertical padding and a grid's gaps are that room. **Don't** let a focused card cover its neighbours' titles or the row title above.
+- **Do** let the next card peek in at the trailing edge of a row, and put the first card on the safe margin. **Don't** end a row inside the safe area; it reads as a cut-off row.
+- **Do** give each direction one purpose: left and right move along a row, up and down move between rows. **Don't** make a row both scroll and jump on the same direction.
+- **Do** remember where focus was when a row or list is entered again. **Don't** reset it to the first item.
+- **Do** keep body and meta text at 24 pt (or 24 px at 1080p) or larger; the `tvos-*` and `androidtv-*` styles already do. **Don't** shrink text to fit; wrap to two lines or end it with an ellipsis.
+- **Do** keep one primary action per screen, focused first. **Don't** put pure white over a large area; the white `action` fill is for buttons only.
+- **Do** make Back (or Menu) always leave the screen the way it came. **Don't** add an on-screen Back button.
+- **Don't** autoplay or move anything that is not focused on. Netflix's 2025 TV redesign dropped the selected title filling the top half of the screen; ours keeps one calm backdrop that follows focus.
+
 ### Focus and selection
 
 Focus is where the remote is; selection is what is chosen. They never look alike. See `FocusTV`.
