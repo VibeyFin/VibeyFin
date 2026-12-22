@@ -69,5 +69,11 @@ internal fun TvNavHost() {
                 },
             )
         }
+
+        composable<TvRoute.Item> { TvPlaceholderDestination() }
+
+        composable<TvRoute.FilteredList> { TvPlaceholderDestination() }
+
+        composable<TvRoute.Player> { TvPlaceholderDestination() }
     }
 }

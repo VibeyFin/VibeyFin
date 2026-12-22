@@ -5,6 +5,9 @@ enum TvRoute: Hashable {
     case addServer
     case whoIsWatching(serverId: String, pinUserId: String?)
     case home
+    case item(String)
+    case list(kind: String, id: String?, name: String?)
+    case player(itemId: String, startOver: Bool)
 }
 
 /// Decides the first screen, then shows it as the root: Menu on it leaves the app.
@@ -66,7 +69,16 @@ struct TvRootView: View {
                     openAsRoot(.addServer)
                 }
             }
+        case .item, .list, .player:
+            TvPlaceholderView()
         }
+    }
+}
+
+/// Stands in for a screen a later lane builds; it draws the background and nothing else.
+struct TvPlaceholderView: View {
+    var body: some View {
+        Brand.bg.ignoresSafeArea()
     }
 }
 
