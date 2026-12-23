@@ -78,9 +78,32 @@ struct TvRootView: View {
                 onPlay: { id, startOver in path.append(.player(itemId: id, startOver: startOver)) },
                 onOpen: { item in path.append(.item(item.id)) }
             )
-        case .list, .player:
+        case let .list(kind, id, name):
+            TvCategoryView(
+                filter: tvListFilter(kind: kind, id: id, name: name),
+                onOpen: { path.append(.item($0.id)) },
+                onExit: { exit in
+                    if let who = exit as? HomeExitWhoIsWatching {
+                        openAsRoot(.whoIsWatching(serverId: who.serverId, pinUserId: nil))
+                    } else {
+                        openAsRoot(.addServer)
+                    }
+                }
+            )
+        case .player:
             TvPlaceholderView()
         }
+    }
+}
+
+private func tvListFilter(kind: String, id: String?, name: String?) -> HomeFilter {
+    switch kind {
+    case "shows": return HomeFilterShows.shared
+    case "movies": return HomeFilterMovies.shared
+    case "new": return HomeFilterNew.shared
+    case "mylist": return HomeFilterMyList.shared
+    case "library": return HomeFilterLibrary.shared
+    default: return HomeFilterGenre(id: id ?? "", name: name ?? "")
     }
 }
 
