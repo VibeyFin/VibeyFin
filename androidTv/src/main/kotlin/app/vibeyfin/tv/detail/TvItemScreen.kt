@@ -33,8 +33,8 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.tv.material3.Text
 import app.vibeyfin.app.theme.VibeyFinTokens
 import app.vibeyfin.domain.ItemSection
@@ -44,8 +44,8 @@ import app.vibeyfin.tv.components.TvBackdrop
 import app.vibeyfin.tv.components.TvButton
 import app.vibeyfin.tv.components.TvMarginScroll
 import app.vibeyfin.tv.components.TvRow
-import app.vibeyfin.tv.components.TvSideMargin
 import app.vibeyfin.tv.components.TvScrollMargin
+import app.vibeyfin.tv.components.TvSideMargin
 import app.vibeyfin.tv.components.TvSidePanel
 import app.vibeyfin.tv.components.TvVerticalMargin
 import app.vibeyfin.tv.components.tvFocusBlocked

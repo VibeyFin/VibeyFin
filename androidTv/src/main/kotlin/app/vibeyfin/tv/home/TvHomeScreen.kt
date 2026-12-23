@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
@@ -61,6 +60,7 @@ import app.vibeyfin.tv.components.TvCardStyle
 import app.vibeyfin.tv.components.TvRow
 import app.vibeyfin.tv.components.TvSideMargin
 import app.vibeyfin.tv.components.TvSidePanel
+import app.vibeyfin.tv.components.tvFocusBlocked
 import app.vibeyfin.tv.components.tvSafeArea
 import app.vibeyfin.tv.components.tvSkeleton
 import app.vibeyfin.tv.theme.TvType
@@ -240,7 +240,7 @@ private fun TvHomeScreen(state: HomeUiState, layer: HomeLayer, onLayer: (HomeLay
                 if (previousRow != row.key) scope.launch { driver.scrollToRow(row.key) }
             },
             actions = actions,
-            modifier = Modifier.focusProperties { canFocus = !modalOpen },
+            modifier = Modifier.tvFocusBlocked(modalOpen),
         )
         TvHomeLayers(state, layer, onLayer, actions)
     }

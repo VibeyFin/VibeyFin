@@ -12,6 +12,8 @@ import androidx.navigation.toRoute
 import app.vibeyfin.domain.StartDestination
 import app.vibeyfin.domain.model.ProfileRef
 import app.vibeyfin.tv.addserver.TvAddServerRoute
+import app.vibeyfin.tv.category.TvCategoryRoute
+import app.vibeyfin.tv.category.toFilter
 import app.vibeyfin.tv.detail.TvItemRoute
 import app.vibeyfin.tv.home.TvHomeRoute
 import app.vibeyfin.tv.start.TvStartScreen
@@ -90,7 +92,20 @@ internal fun TvNavHost() {
             )
         }
 
-        composable<TvRoute.FilteredList> { TvPlaceholderDestination() }
+        composable<TvRoute.FilteredList> { entry ->
+            val route: TvRoute.FilteredList = entry.toRoute()
+
+            TvCategoryRoute(
+                filter = route.toFilter(),
+                onOpen = { item -> navController.navigate(TvRoute.Item(item.id)) { launchSingleTop = true } },
+                onExit = { exit ->
+                    when (exit) {
+                        is HomeExit.WhoIsWatching -> navController.openAsRoot(TvRoute.WhoIsWatching(exit.serverId))
+                        HomeExit.Servers -> navController.openAsRoot(TvRoute.AddServer)
+                    }
+                },
+            )
+        }
 
         composable<TvRoute.Player> { TvPlaceholderDestination() }
     }
