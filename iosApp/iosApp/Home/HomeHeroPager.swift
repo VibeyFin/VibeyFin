@@ -87,10 +87,10 @@ struct HeroPager<Page: View>: UIViewRepresentable {
     }
 }
 
-/// The collection view, keeping its page when the width changes (a turn, a split view).
+/// The collection view, keeping its page when its size changes.
 final class PagerView: UICollectionView {
     var slot = 0
-    private var lastWidth: CGFloat = 0
+    private var lastSize: CGSize = .zero
 
     init() {
         let layout = UICollectionViewFlowLayout()
@@ -104,11 +104,11 @@ final class PagerView: UICollectionView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func layoutSubviews() {
-        if bounds.width != lastWidth {
-            lastWidth = bounds.width
+        if bounds.size != lastSize {
+            lastSize = bounds.size
             collectionViewLayout.invalidateLayout()
             super.layoutSubviews()
-            contentOffset = CGPoint(x: CGFloat(slot) * bounds.width, y: 0)
+            if !isDragging, !isDecelerating { contentOffset = CGPoint(x: CGFloat(slot) * bounds.width, y: 0) }
         } else {
             super.layoutSubviews()
         }

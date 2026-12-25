@@ -26,6 +26,10 @@ struct SettingsEntryView: View {
         // On a regular width the split view has its own bars and its own way back (the chevron in its sidebar), so the stack's bar is hidden
         // from the start: it would be an empty header with a second back button.
         .toolbar(sizeClass == .regular ? .hidden : .automatic, for: .navigationBar)
+        // Same bar as the root page, so it doesn't resize when the page arrives.
+        .navigationTitle(Strings.shared.settingsRootTitle.titleCased())
+        .navigationBarTitleDisplayMode(sizeClass == .regular ? .inline : .large)
+        .toolbarRole(.editor)
         .onAppear {
             model.onSessionEnded = onExit
             model.start()
