@@ -63,7 +63,12 @@ Gathered from the Android TV layout guide, Apple's tvOS layout guidance and a lo
 - **Do** leave room for a focused card to grow: a row's vertical padding and a grid's gaps are that room. **Don't** let a focused card cover its neighbours' titles or the row title above.
 - **Do** let the next card peek in at the trailing edge of a row, and put the first card on the safe margin. **Don't** end a row inside the safe area; it reads as a cut-off row.
 - **Do** give each direction one purpose: left and right move along a row, up and down move between rows. **Don't** make a row both scroll and jump on the same direction.
-- **Do** remember where focus was when a row or list is entered again. **Don't** reset it to the first item.
+- **Do** remember where focus was when a screen is entered again (Back from a title lands on the card, button or poster that opened it, with the list scrolled as it was). **Don't** reset it to the first item.
+- **Do** keep focus on something at all times: after navigation, Back, a data load, a closing panel or a filter change, put it on a sensible element. **Don't** leave a screen where Up, Down or Select do nothing.
+- **Do** move focus Up to the first item of a scroller and scroll the container fully to its start, so the whole header, logo, facts, filter row, hero or top bar is visible. **Don't** leave the header cut off above.
+- **Do** scroll the least that shows the whole focused row (title, cards, captions, ring and the 1.06 scale) with the same margin on both sides, and make Down then Up return to the same column and scroll position. **Don't** leave a card partly hidden or a sliver of the neighbouring row under a fixed bar.
+- **Do** let Back (Menu) leave a pushed screen in one press, after closing an open panel or the player controls first. **Don't** let a Back press clear focus or do nothing.
+- **Do** put `canFocus = false` on a page only while a modal covers it. **Don't** keep a `canFocus = true` property on a page that holds a lazy list or grid; it breaks the Down search into it.
 - **Do** keep body and meta text at 24 pt (or 24 px at 1080p) or larger; the `tvos-*` and `androidtv-*` styles already do. **Don't** shrink text to fit; wrap to two lines or end it with an ellipsis.
 - **Do** keep one primary action per screen, focused first. **Don't** put pure white over a large area; the white `action` fill is for buttons only.
 - **Do** make Back (or Menu) always leave the screen the way it came. **Don't** add an on-screen Back button.
