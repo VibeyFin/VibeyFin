@@ -42,7 +42,7 @@ android-targetSdk = "37"
 android-minSdk = "26"
 ktlint = "1.8.0"
 jlleitschuh-ktlint = "15.0.1"
-detekt = "2.0.0-alpha.7"
+detekt = "2.0.0-alpha.8"
 
 [libraries]
 
