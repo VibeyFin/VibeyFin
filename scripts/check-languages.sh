@@ -18,8 +18,9 @@ if not layers:
     errors.append('shared/strings has no layer folders')
 listed = [entry['tag'] for entry in json.load(open('shared/languages.json'))]
 names = [entry.get('name') for entry in json.load(open('shared/languages.json'))]
-android = set(re.findall(r'android:name="([^"]+)"', open('androidApp/src/main/res/xml/locales_config.xml').read()))
-ios = set(plistlib.load(open('iosApp/iosApp/Info.plist', 'rb')).get('CFBundleLocalizations', []))
+android = set(re.findall(r'android:name="([^"]+)"', open('androidShared/src/main/res/xml/locales_config.xml').read()))
+ios = set(plistlib.load(open('iOS/Info.plist', 'rb')).get('CFBundleLocalizations', []))
+tvos = set(plistlib.load(open('tvOS/Info.plist', 'rb')).get('CFBundleLocalizations', []))
 
 if len(listed) != len(set(listed)):
     errors.append('languages.json lists a tag twice')
@@ -28,7 +29,7 @@ if 'en' not in listed:
 if not all(names):
     errors.append('every languages.json entry needs a name')
 
-sources = {'shared/languages.json': set(listed), 'locales_config.xml': android, 'CFBundleLocalizations': ios}
+sources = {'shared/languages.json': set(listed), 'locales_config.xml': android, 'CFBundleLocalizations': ios, 'tvOS CFBundleLocalizations': tvos}
 for label, tags in sources.items():
     for other_label, other in sources.items():
         if label < other_label:

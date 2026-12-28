@@ -37,7 +37,7 @@ Why the app declares what it does:
 - **`NSAllowsArbitraryLoads`**: Jellyfin servers usually sit on a LAN at `http://host:8096` and the user types the address, so it can't be listed up front.
 - **`UIFileSharingEnabled`**: downloads for offline viewing are kept in the Documents folder, which the Files app shows.
 - **Encryption**: `ITSAppUsesNonExemptEncryption` is false; the app uses only the system's HTTPS and Keychain.
-- **Privacy manifest**: `iosApp/iosApp/PrivacyInfo.xcprivacy` declares the required-reason APIs (boot time, disk space, file timestamps) and no tracking or collected data.
+- **Privacy manifest**: `iOS/PrivacyInfo.xcprivacy` declares the required-reason APIs (boot time, disk space, file timestamps) and no tracking or collected data.
 
 ## Privacy answers
 

@@ -210,6 +210,34 @@ class FilteredListViewModelTest {
     }
 
     @Test
+    fun aTvPageHasSortGenreAndYearButtonsThatOpenTheirPickers() = runTest {
+        app.signedIn().categorised()
+        val viewModel = viewModel(HomeFilter.Movies)
+        val opened = viewModel.uiState.first { !it.list.loading && !it.list.refreshing }
+
+        assertEquals(listOf("Sort: Name", "All genres", "All years"), opened.tvChips.map { it.label })
+
+        viewModel.onChip(ListChipKind.Genre)
+        assertEquals(ListSheetKind.Genre, viewModel.uiState.first { it.sheet?.kind == ListSheetKind.Genre && !it.sheet.loading }.sheet?.kind)
+        viewModel.onPick("g1")
+
+        val narrowed = viewModel.uiState.first { state -> state.tvChips.any { it.kind == ListChipKind.Genre && it.active } }
+        assertEquals(listOf("Sort: Name", "Action", "All years", "Clear"), narrowed.tvChips.map { it.label })
+
+        viewModel.onChip(ListChipKind.Year)
+        assertEquals(ListSheetKind.Year, viewModel.uiState.first { it.sheet?.kind == ListSheetKind.Year && !it.sheet.loading }.sheet?.kind)
+    }
+
+    @Test
+    fun aGenresOwnTvPageHasNoGenreButton() = runTest {
+        app.signedIn().categorised()
+
+        val state = viewModel(HomeFilter.Genre("g1", "Action")).uiState.first { !it.list.loading && !it.list.refreshing }
+
+        assertEquals(listOf("Sort: Name", "All years"), state.tvChips.map { it.label })
+    }
+
+    @Test
     fun sortOpensEveryOrderWithTheCurrentOneChecked() = runTest {
         app.signedIn().categorised()
         val viewModel = viewModel(HomeFilter.Movies)

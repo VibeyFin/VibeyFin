@@ -40,6 +40,13 @@ jobs:
       - uses: actions/checkout@v7
       - run: ./scripts/check-languages.sh
 
+  tokens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./scripts/check-swift-tokens.sh
+      - run: ./scripts/check-tv-type-tokens.sh
+
   swiftlint:
     runs-on: ubuntu-latest
     container: ghcr.io/realm/swiftlint:0.65.1
@@ -57,7 +64,7 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
       # The iOS targets of allTests run in the ios job, on macOS.
-      - run: ./gradlew :shared:testAndroidHostTest :androidApp:testDebugUnitTest :androidApp:assembleDebug
+      - run: ./gradlew :shared:testAndroidHostTest :androidMobile:testDebugUnitTest :androidMobile:assembleDebug :androidTv:assembleDebug
 
   ios:
     # Off to save macOS runner credits; run the iOS tests locally.
@@ -72,8 +79,12 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :shared:iosSimulatorArm64Test
+      - run: ./gradlew :shared:iosSimulatorArm64Test :shared:linkDebugFrameworkTvosSimulatorArm64
       - run: >-
-          xcodebuild test -project iosApp/VibeyFin-iOS.xcodeproj -scheme VibeyFin-iOS
+          xcodebuild test -project VibeyFin.xcodeproj -scheme VibeyFin-iOS
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2'
+          CODE_SIGNING_ALLOWED=NO
+      - run: >-
+          xcodebuild build -project VibeyFin.xcodeproj -scheme VibeyFin-tvOS
+          -destination 'generic/platform=tvOS Simulator' ARCHS=arm64
           CODE_SIGNING_ALLOWED=NO

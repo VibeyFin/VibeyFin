@@ -13,9 +13,11 @@ import app.vibeyfin.ui.home.OfflineHomeViewModel
 import app.vibeyfin.ui.item.ItemViewModel
 import app.vibeyfin.ui.notifications.NotificationOpenViewModel
 import app.vibeyfin.ui.person.PersonViewModel
+import app.vibeyfin.ui.playback.AdvanceMode
 import app.vibeyfin.ui.playback.PlaybackViewModel
 import app.vibeyfin.ui.profile.ProfileMenuViewModel
 import app.vibeyfin.ui.quickconnect.ApproveQuickConnectViewModel
+import app.vibeyfin.ui.quickconnect.QuickConnectLinkViewModel
 import app.vibeyfin.ui.search.SearchViewModel
 import app.vibeyfin.ui.seerr.MyRequestsViewModel
 import app.vibeyfin.ui.seerr.SeerrCollectionViewModel
@@ -49,7 +51,7 @@ fun appModule() = module {
     single { ServerRemoval(get(), get(), get(), get(), get()) }
     viewModelOf(::ServersViewModel)
     viewModel { params -> ServerDetailsViewModel(params.get(), get(), get(), get()) }
-    viewModel { params -> AddServerViewModel(params.getOrNull(), get(), get()) }
+    viewModel { params -> AddServerViewModel(params.getOrNull(), get(), get(), params.getOrNull<Boolean>() ?: false) }
     viewModel { params ->
         WhoIsWatchingViewModel(params.get(), get(), get(), get(), get(), get(), get(), params.getOrNull(), get())
     }
@@ -64,10 +66,11 @@ fun appModule() = module {
     viewModelOf(::SubtitleSearchViewModel)
     viewModel { params -> FilteredListViewModel(params.get(), get(), get(), get(), get()) }
     viewModel { params -> ItemViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { params -> PlaybackViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), startOver = params.getOrNull() ?: false, network = get()) }
+    viewModel { params -> PlaybackViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), startOver = params.getOrNull() ?: false, autoAdvance = params.getOrNull<AdvanceMode>() != AdvanceMode.Manual, network = get()) }
     viewModelOf(::StartupViewModel)
     viewModel { ThemeViewModel(get(), get()) }
     viewModelOf(::NotificationOpenViewModel)
+    viewModelOf(::QuickConnectLinkViewModel)
     viewModel {
         val device = get<DeviceInfo>()
         SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(ApplicationScope), device.appVersion, device.subtitleStyleApplies, downloadAlerts = device.downloadAlerts, seerr = get(), devFlags = get(), appLanguages = if (device.languagePickedInSystem) emptyList() else get<AppLocale>().languages, searchHistory = get())

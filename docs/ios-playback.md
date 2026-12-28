@@ -4,7 +4,7 @@ How the iOS player picks an engine and how it behaves. The Android player is Exo
 
 ## Two engines, one player
 
-`PlayerController` and the controls talk to one `PlaybackEngine` (`Player/Engines/PlaybackEngine.swift`). `SwitchingEngine` holds two:
+`PlayerController` and the controls talk to one `PlaybackEngine` (`appleShared/Player/Engines/PlaybackEngine.swift`). `SwitchingEngine` holds two:
 
 - **`AVPlayerEngine`**: Apple's player. First choice whenever it can play the file, because it costs the least CPU and battery.
 - **`AetherPlaybackEngine`**: [AetherEngine](https://github.com/superuser404notfound/AetherEngine), pinned to an exact version in the Xcode project. It demuxes with FFmpeg and plays through AVPlayer on a loopback stream or decodes in software. It takes what AVPlayer cannot: MKV, WebM, AVI, TS, VP9, AV1, MPEG-2, VC-1, DTS, TrueHD and similar. It is built the first time a title needs it.

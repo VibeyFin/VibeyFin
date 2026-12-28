@@ -1,0 +1,13 @@
+{
+    "addresses_swipe_help": "Select an address to remove it.",
+    "nothing_matches_filters": "Nothing matches these filters. Try taking one off, or select Clear.",
+    "sort_row_description": "{{label}}, {{direction}}. Select again to turn it round.",
+    "sign_out_confirm_message": "Your tile stays in “Who’s watching?” and asks for the password next time.",
+    "cant_reach_server_help": "Check that the server is on and that this device can reach it.",
+    "quick_connect_scan": "Scan with your phone",
+    "quick_connect_or_enter_code": "Or enter the code on another device",
+    "home_empty_title": "Nothing to show yet",
+    "home_empty_text": "This profile has no rows on Home. Add a library on the server, or show the Home rows again in Settings on a phone or tablet.",
+    "more_info": "More info",
+    "options": "Options"
+}

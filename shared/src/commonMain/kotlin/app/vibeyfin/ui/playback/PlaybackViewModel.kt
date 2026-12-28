@@ -317,6 +317,9 @@ const val RESUME_REWIND_MS = ProfileSettings.DEFAULT_RESUME_REWIND_SECONDS * 1_0
 
 private val NOTICE_SHOWN = 4.seconds
 
+/** Manual is for screens that have no Up next or Still watching prompt yet: the player stops at the end instead. */
+enum class AdvanceMode { Automatic, Manual }
+
 /**
  * Plays one item: asks the server how, hands the native player a [PlaybackStream], and reports to
  * the server what the player tells it. The player is native (Media3, AVPlayer); it pushes its events
@@ -348,6 +351,7 @@ private val NOTICE_SHOWN = 4.seconds
  * [onWatchCredits] dismisses the card for this episode; [onPlayNow] doesn't wait. A video under three
  * minutes only counts down once it has ended. [autoAdvance] is on by default.
  */
+
 class PlaybackViewModel(
     private var itemId: String,
     private val library: LibraryRepository,

@@ -44,6 +44,9 @@ object Strings {
     val whoIsWatching: String get() = text("who_is_watching")
     val otherUser: String get() = text("other_user")
     val cantReachServerHelp: String get() = text("cant_reach_server_help")
+    val homeEmptyTitle: String get() = text("home_empty_title")
+    val homeEmptyText: String get() = text("home_empty_text")
+    val moreInfo: String get() = text("more_info")
     val username: String get() = text("username")
     val password: String get() = text("password")
     val signInAsAnotherUser: String get() = text("sign_in_as_another_user")
@@ -83,6 +86,14 @@ object Strings {
         text("quick_connect_step_enter_code"),
     )
     val quickConnectGettingCode: String get() = text("quick_connect_getting_code")
+    val quickConnectScan: String get() = text("quick_connect_scan")
+    val quickConnectOrEnterCode: String get() = text("quick_connect_or_enter_code")
+    val quickConnectConfirmTitle: String get() = text("quick_connect_confirm_title")
+
+    fun quickConnectConfirmLead(code: String, name: String): String = text("quick_connect_confirm_lead", "code" to code, "name" to name)
+
+    val quickConnectLinkOtherServer: String get() = text("quick_connect_link_other_server")
+    val quickConnectLinkNeedsPin: String get() = text("quick_connect_link_needs_pin")
     val quickConnectApproved: String get() = text("quick_connect_approved")
     val quickConnectSigningIn: String get() = text("quick_connect_signing_in")
     val quickConnectNewCode: String get() = text("quick_connect_new_code")
@@ -323,6 +334,7 @@ object Strings {
     val switchServer: String get() = text("switch_server")
     val emptyFolder: String get() = text("empty_folder")
     val nothingMatchesFilters: String get() = text("nothing_matches_filters")
+    val options: String get() = text("options")
     val loadMoreFailed: String get() = text("load_more_failed")
 
     val continueWatching: String get() = text("continue_watching")

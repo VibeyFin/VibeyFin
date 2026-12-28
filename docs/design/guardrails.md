@@ -104,6 +104,15 @@ Hard rules per screen, the same on iOS and Android — they describe behavior, n
 - Every pair in the color tokens holds the contrast its usage note names on both platforms; artwork text always sits on `scrim`.
 - Captions / subtitles styling follows the OS caption settings when the user hasn't chosen one.
 
+## TV
+
+Focus, selection, safe areas and the player are in **Devices**, TV.
+
+- **Must** show where focus is at all times, and never make a selected item look like a focused one.
+- **Must** wait until focus has rested on a card for about 300 ms before Home changes its backdrop; crossfade it, except under Reduce Motion.
+- **Must** keep the synopsis to three lines and all artwork text `ink` on `scrim`.
+- **Never** an on-screen Back button, and never an action that only a long press or a swipe reaches.
+
 ## Never
 
 - **Never** use red as an accent or a Netflix-like wordmark — VibeyFin borrows patterns, not brand.

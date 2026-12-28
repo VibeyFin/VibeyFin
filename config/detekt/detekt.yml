@@ -12,7 +12,7 @@ complexity:
     # A DAO lists its queries, Strings the app's text, a ViewModel its events (and the iOS facade the same ones again),
     # ProfileSettings a getter and setter per setting: wide by what they are for, and each entry is read by name
     ignoreAnnotated: ['Dao']
-    excludes: ['**/ui/common/Strings.kt', '**/*ViewModel.kt', '**/ios/*Model.kt', '**/domain/ProfileSettings.kt', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**']
+    excludes: ['**/ui/common/Strings.kt', '**/*ViewModel.kt', '**/ios/*Model.kt', '**/domain/ProfileSettings.kt', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**', '**/appleTest/**']
   LongMethod:
     active: true
     allowedLines: 100
@@ -23,17 +23,17 @@ complexity:
   CyclomaticComplexMethod:
     active: true
     allowedComplexity: 20
-    excludes: ['**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**']
+    excludes: ['**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**', '**/appleTest/**']
   LargeClass:
     active: true
     allowedLines: 400
     # A ViewModel holds all the state and events of its screen, as TooManyFunctions allows above
-    excludes: ['**/ui/common/Strings.kt', '**/*ViewModel.kt', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**']
+    excludes: ['**/ui/common/Strings.kt', '**/*ViewModel.kt', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**', '**/appleTest/**']
 
 exceptions:
   TooGenericExceptionThrown:
     active: true
-    excludes: ['**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**']
+    excludes: ['**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**', '**/appleTest/**']
 
 naming:
   # Files are named after the feature they hold, as ktlint's filename rule is told too
@@ -41,6 +41,7 @@ naming:
     active: false
   FunctionNaming:
     active: true
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**', '**/appleTest/**']
     ignoreAnnotated: ['Composable']
   TopLevelPropertyNaming:
     active: false

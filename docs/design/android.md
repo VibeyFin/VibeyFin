@@ -35,6 +35,10 @@ A Jetpack Compose app that follows Material 3. Use the `android` theme and `m3-*
 | Player | Compose controls over Media3 `PlayerSurface`; `MediaSession` notification; PiP with `setAutoEnterEnabled` on Android 12+ |
 | Loading | `LinearProgressIndicator`; `CircularProgressIndicator` only in the player. Skeletons are the real composable fed `Placeholders` and drawn through the skeleton modifier (grey fill, shimmer driven by one clock in a composition local, off with animations); a row's count comes from `PlaceholderCount.forRow` (the visible width plus one peeking tile, the real count when known) and a grid fills the screen height, large image shapes from `MediaAspect` |
 
+## TV (Android TV)
+
+Android TV follows **Devices**, TV. Compose for TV (`androidx.tv:tv-material`) draws focus as an outline and scale, and the primary button stays `action`.
+
 ## Go
 
 - Ripple and state layers for press feedback; `HapticFeedbackType.LongPress` on long-press.

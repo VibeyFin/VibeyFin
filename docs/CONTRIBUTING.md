@@ -9,16 +9,20 @@ ideas go in [GitHub Issues](https://github.com/VibeyFin/VibeyFin/issues/new/choo
 | Module        | What it is                                                                                                                                                               |
 |---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `shared/`     | The Kotlin Multiplatform library: API client, storage, repositories, connection and session handling, and the ViewModels with their UI state. Logic only, no UI toolkit. |
-| `androidApp/` | The Android app: Compose screens, navigation, theme, Activity and manifest.                                                                                              |
-| `iosApp/`     | The iOS app: SwiftUI screens, reading shared state through the Kotlin facades in `shared/src/iosMain`.                                                                   |
+| `androidMobile/` | The Android app: Compose screens, navigation, theme, Activity and manifest.                                                                                              |
+| `androidShared/` | Theme tokens, brand font, launcher icon and locale list for both Android apps.                                                                                   |
+| `androidTv/`  | The Android TV app (Compose for TV).                                                                                                                                      |
+| `tvOS/`       | The Apple TV app (SwiftUI).                                                                                                                                               |
+| `appleShared/` | Swift compiled into both Apple apps: player engines, theme, artwork loading.                                                                                             |
+| `iOS/`        | The iOS app: SwiftUI screens, reading shared state through the Kotlin facades in `shared/src/appleMain`.                                                                   |
 | `docs/`       | The [roadmap](ROADMAP.md), the [design system](design/brand.md), the [test server](test-server.md) and these guides.                                                      |
 | `design/`     | Design tokens, logos and the promo artwork (`design/promo/`).                                                                                                            |
 | `site/`       | The project site, [vibeyfin.github.io/VibeyFin](https://vibeyfin.github.io/VibeyFin/), published by GitHub Pages.                                                                                       |
 | `scripts/`    | Design drift and language checks, screenshot capture and a disposable local Jellyfin for testing (`scripts/test-server/`).                                              |
 
-Targets are `androidTarget`, `iosArm64` and `iosSimulatorArm64`. The Android application ID and iOS bundle ID are
+Targets are `androidTarget`, `iosArm64`, `iosSimulatorArm64`, `tvosArm64` and `tvosSimulatorArm64`. The Android application ID and iOS bundle ID are
 `app.vibeyfin` (`app.vibeyfin.debug` for debug builds, so both can be installed side by side). Android needs API 26
-or newer (compile SDK 37.1, target SDK 37); iOS and iPadOS need 18 or newer.
+or newer (compile SDK 37.1, target SDK 37); iOS, iPadOS and tvOS need 18 or newer.
 
 ## Requirements
 
@@ -33,13 +37,15 @@ or newer (compile SDK 37.1, target SDK 37); iOS and iPadOS need 18 or newer.
 Android:
 
 ```sh
-./gradlew :androidApp:assembleDebug     # build
-./gradlew :androidApp:installDebug      # install on the connected device or emulator
+./gradlew :androidMobile:assembleDebug     # build
+./gradlew :androidMobile:installDebug      # install on the connected device or emulator
+./gradlew :androidTv:installDebug          # the TV app, on a TV device or emulator
 ```
 
-iOS: open `iosApp/VibeyFin-iOS.xcodeproj` in Xcode and run. Xcode builds the shared framework itself
+iOS: open `VibeyFin.xcodeproj` in Xcode and run. Xcode builds the shared framework itself
 (`./gradlew :shared:embedAndSignAppleFrameworkForXcode`). To run on a device, put `TEAM_ID=<your team>` in
-`iosApp/Configuration/Local.xcconfig` (git-ignored); the simulator doesn't need it.
+`Configuration/Local.xcconfig` (git-ignored); the simulator doesn't need it.
+The Apple TV app is the `VibeyFin-tvOS` scheme of the same project.
 
 ## Tests
 
@@ -48,8 +54,8 @@ iOS: open `iosApp/VibeyFin-iOS.xcodeproj` in Xcode and run. Xcode builds the sha
 ./gradlew :shared:connectedAndroidDeviceTest   # the platform tests (Keystore vault, discovery, wiring) on a device or emulator
 ./gradlew :shared:iosSimulatorArm64Test        # the shared tests on the iOS simulator (needs Xcode)
 ./gradlew :shared:allTests                     # the shared tests on every target (needs Xcode)
-xcodebuild test -project iosApp/VibeyFin-iOS.xcodeproj -scheme VibeyFin-iOS \
-  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'   # the Swift unit tests in iosApp/Tests/
+xcodebuild test -project VibeyFin.xcodeproj -scheme VibeyFin-iOS \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'   # the Swift unit tests in iOS/Tests/
 ```
 
 The shared tests use real repositories over an in-memory database and a fake Jellyfin network (Ktor `MockEngine`).

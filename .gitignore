@@ -22,7 +22,7 @@ google-services.json
 xcuserdata/
 *.xcuserstate
 .DS_Store
-iosApp/Configuration/Local.xcconfig
+Configuration/Local.xcconfig
 
 # Signing
 *.jks
