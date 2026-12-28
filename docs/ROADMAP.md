@@ -201,8 +201,10 @@ _Exit: reorder and hide Home rows, add a row from a genre, change how its cards 
 Level 1 is issue #123 (umbrella #18). The earlier per-screen TV issues (#113 to #122) are closed. A household signs in with the phone (Quick Connect), picks a profile, browses and plays a title on both platforms at once.
 - [x] Android TV app (`androidTv`), with the theme and brand font in `androidShared`.
 - [x] Apple TV app (`tvOS`): tvOS targets in `shared` with the Apple code in `appleMain`, and `appleShared` for the engines, theme and helpers.
-- [ ] A `tv` strings layer with remote-friendly wording (after #111, which is done).
-- [ ] Core loop on both: connect and sign in, Who's watching, Home and detail pages, and the player.
+- [x] A `tv` strings layer with remote-friendly wording (after #111, which is done).
+- [x] Core loop on Android TV: connect and sign in (Quick Connect with a QR code), Who's watching, Home with the hero carousel, Detail, a category page with filters, and the player. Driven on a real device.
+- [ ] Core loop on Apple TV: the same screens are built and compile, but have not been run on a simulator or an Apple TV yet.
+- [ ] Open on both: opening a cast member and a collection from Detail, Skip intro and Up next prompts, a media session for the Android player.
 - Out of scope for level 1: skip intro, Up next, trickplay, frame-rate and HDR matching, passthrough, version picker, Top Shelf and Watch Next (#41), voice search, Live TV, music, downloads, PiP and notifications.
 - Designs come from the TV mockups in the VibeyFin design system artifact and must exist before work starts.
 
