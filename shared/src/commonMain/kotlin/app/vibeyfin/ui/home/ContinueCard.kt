@@ -28,6 +28,8 @@ data class ContinueCard(
     val seriesId: String? = null,
     /** Where the user stopped, 0 for a Next Up card: "Remove" clears it and "Undo" puts it back. */
     val resumePositionMs: Long = 0,
+    /** The item behind the card, for a screen that draws more of it than the card does (the TV's backdrop and synopsis). */
+    val media: MediaItem? = null,
 ) {
     /** Only what is in progress can be removed; a Next Up card has no "Remove". */
     val canRemove: Boolean get() = resumePositionMs > 0
@@ -71,5 +73,6 @@ internal fun MediaItem.toContinueCard(): ContinueCard {
         accessibilityLabel = Strings.continueCardLabel(title, label ?: year?.toString(), percent),
         seriesId = seriesId,
         resumePositionMs = resumePositionMs,
+        media = this,
     )
 }

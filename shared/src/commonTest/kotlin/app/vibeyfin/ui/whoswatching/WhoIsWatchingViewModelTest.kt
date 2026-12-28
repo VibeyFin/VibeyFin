@@ -16,6 +16,7 @@ import app.vibeyfin.testing.quickConnectJson
 import app.vibeyfin.testing.virtualClock
 import app.vibeyfin.ui.common.PinReason
 import app.vibeyfin.ui.common.Strings
+import app.vibeyfin.ui.quickconnect.QuickConnectLink
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -328,6 +329,34 @@ class WhoIsWatchingViewModelTest {
         val done = viewModel.uiState.first { it.signedIn }
         assertNull(done.sheet)
         assertEquals("qc-token", app.accounts.sessionToken("srv-1", "u9"))
+    }
+
+    @Test
+    fun theQuickConnectLinkNamesTheServerAndTheCode() = runTest {
+        quickConnectOn(approveOnPoll = Int.MAX_VALUE)
+        val viewModel = viewModel()
+        viewModel.loaded()
+
+        viewModel.onQuickConnectTapped()
+        val waiting = viewModel.uiState.first { (it.sheet as? SignInSheet.QuickConnect)?.code != null }.sheet
+
+        val link = assertIs<SignInSheet.QuickConnect>(waiting).link
+        assertEquals("vibeyfin://quick-connect?server=srv-1&code=123456", link)
+        assertEquals(QuickConnectLink("srv-1", "123456"), QuickConnectLink.parse(link.orEmpty()))
+    }
+
+    @Test
+    fun thereIsNoLinkBeforeACodeArrivesOrAfterItExpires() = runTest {
+        quickConnectOn(approveOnPoll = Int.MAX_VALUE)
+        val viewModel = viewModel()
+        viewModel.loaded()
+
+        assertNull(SignInSheet.QuickConnect(serverId = "srv-1").link)
+
+        viewModel.onQuickConnectTapped()
+        val expired = viewModel.uiState.first { (it.sheet as? SignInSheet.QuickConnect)?.stop == QuickConnectStop.Expired }.sheet
+
+        assertNull(assertIs<SignInSheet.QuickConnect>(expired).link)
     }
 
     @Test

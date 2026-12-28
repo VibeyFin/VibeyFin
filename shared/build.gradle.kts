@@ -41,7 +41,7 @@ kotlin {
         }
     }
 
-    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+    listOf(iosArm64(), iosSimulatorArm64(), tvosArm64(), tvosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true
@@ -74,7 +74,7 @@ kotlin {
             implementation(libs.androidx.work.runtime)
         }
 
-        iosMain.dependencies {
+        appleMain.dependencies {
             implementation(libs.ktor.client.darwin)
         }
 
@@ -186,6 +186,8 @@ dependencies {
     add("kspAndroid", libs.room.compiler)
     add("kspIosArm64", libs.room.compiler)
     add("kspIosSimulatorArm64", libs.room.compiler)
+    add("kspTvosArm64", libs.room.compiler)
+    add("kspTvosSimulatorArm64", libs.room.compiler)
 
     sqliteHostNatives(libs.sqlite.bundled.jvm)
 }

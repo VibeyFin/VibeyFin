@@ -41,11 +41,12 @@ data class AddServerUiState(
     val canConnect get() = address.isNotBlank() && step !is AddServerStep.Checking && !saving
 }
 
-/** [initialAddress] is checked right away, as when a server found by the search is tapped. */
+/** [initialAddress] is checked right away, as when a server found by the search is tapped. With [saveOnConnect] a server that connects is saved at once, with no confirm step. */
 class AddServerViewModel(
     initialAddress: String?,
     private val resolver: ServerResolver,
     private val servers: ServerRepository,
+    private val saveOnConnect: Boolean = false,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AddServerUiState(address = initialAddress.orEmpty()))
 
@@ -75,6 +76,7 @@ class AddServerViewModel(
                 is ResolveResult.Failed -> AddServerStep.Failed(result.issue)
             }
             _uiState.update { it.copy(step = step) }
+            if (saveOnConnect && step is AddServerStep.Found) onConfirm()
         }
     }
 

@@ -132,8 +132,8 @@ notifications (off by default; WorkManager on Android, `BGAppRefreshTask` on iOS
 cap, subtitle style, skipping and autoplay, PiP, tablet two-pane); profile page with Switch profile
 and Sign out.
 - _Decided_: the iOS mini player was dropped.
-- **Baseline profile**: generated and committed on 2026-11-01 (`androidApp/src/main/generated/baselineProfiles/baseline-prof.txt`, with R8 on for release). The `:benchmark` module regenerates it (`./gradlew :androidApp:generateBaselineProfile`, needs a device signed in on the test server). `StartupBenchmark` has never been run and no numbers are recorded.
-- The `benchmark` build type (`./gradlew :androidApp:installBenchmark`) is the build to judge smoothness with, because the debug build is slow.
+- **Baseline profile**: generated and committed on 2026-11-01 (`androidMobile/src/main/generated/baselineProfiles/baseline-prof.txt`, with R8 on for release). The `:benchmark` module regenerates it (`./gradlew :androidMobile:generateBaselineProfile`, needs a device signed in on the test server). `StartupBenchmark` has never been run and no numbers are recorded.
+- The `benchmark` build type (`./gradlew :androidMobile:installBenchmark`) is the build to judge smoothness with, because the debug build is slow.
 - **Debug and release are told apart** (2026-11-24): debug builds are `app.vibeyfin.debug` on both platforms and install next to release (`app.vibeyfin`); the app name is the same and a Debug label on the icon tells them apart.
 
 - **System integration**: iOS has Now Playing in Control Center and on the lock screen (remote commands, live card, artwork) and PiP; Android has a `MediaSession` with a media notification and PiP. Background playback is out of scope.
@@ -199,10 +199,12 @@ _Exit: reorder and hide Home rows, add a row from a genre, change how its cards 
 
 ### Phase 11: TV apps (Android TV, Apple TV)
 Level 1 is issue #123 (umbrella #18). The earlier per-screen TV issues (#113 to #122) are closed. A household signs in with the phone (Quick Connect), picks a profile, browses and plays a title on both platforms at once.
-- [ ] Android TV module (mobile/TV split, shared Android design module, Compose for TV; needs approval before the dependency is added).
-- [ ] Apple TV setup: Apple targets added to `shared` with `iosMain` code moved to `appleMain`, a shared Swift package for the engines, theme and helpers, and a separate `tvosApp` target.
-- [ ] A `tv` strings layer with remote-friendly wording (after #111, which is done).
-- [ ] Core loop on both: connect and sign in, Who's watching, Home and detail pages, and the player.
+- [x] Android TV app (`androidTv`), with the theme and brand font in `androidShared`.
+- [x] Apple TV app (`tvOS`): tvOS targets in `shared` with the Apple code in `appleMain`, and `appleShared` for the engines, theme and helpers.
+- [x] A `tv` strings layer with remote-friendly wording (after #111, which is done).
+- [x] Core loop on Android TV: connect and sign in (Quick Connect with a QR code), Who's watching, Home with the hero carousel, Detail, a category page with filters, and the player. Driven on a real device.
+- [ ] Core loop on Apple TV: the same screens are built and compile, but have not been run on a simulator or an Apple TV yet.
+- [ ] Open on both: opening a cast member and a collection from Detail, Skip intro and Up next prompts, a media session for the Android player.
 - Out of scope for level 1: skip intro, Up next, trickplay, frame-rate and HDR matching, passthrough, version picker, Top Shelf and Watch Next (#41), voice search, Live TV, music, downloads, PiP and notifications.
 - Designs come from the TV mockups in the VibeyFin design system artifact and must exist before work starts.
 

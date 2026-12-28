@@ -23,6 +23,7 @@ import app.vibeyfin.ui.common.PinPrompt
 import app.vibeyfin.ui.common.PinReason
 import app.vibeyfin.ui.common.PinSheetControls
 import app.vibeyfin.ui.common.Strings
+import app.vibeyfin.ui.quickconnect.QuickConnectLink
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -48,9 +49,11 @@ sealed interface SignInSheet {
 
     /**
      * Quick Connect: no code while it is asked for, then [code] and the time left until it expires, then [approved] while
-     * signing in. [stop] says why it ended; an expired code stays on screen, crossed out.
+     * signing in. [stop] says why it ended; an expired code stays on screen, crossed out. [link] is what the QR code holds,
+     * only while the code can still be approved.
      */
     data class QuickConnect(
+        val serverId: String = "",
         val code: String? = null,
         val expiresIn: Duration? = null,
         val approved: Boolean = false,
@@ -60,6 +63,7 @@ sealed interface SignInSheet {
     ) : SignInSheet {
         val shownCode: String? get() = code?.let(Strings::quickConnectCode)
         val spokenCode: String? get() = code?.let(Strings::quickConnectSpokenCode)
+        val link: String? get() = code?.takeIf { serverId.isNotEmpty() && stop == null && !approved }?.let { QuickConnectLink(serverId, it).toUrl() }
     }
 }
 
@@ -270,7 +274,7 @@ class WhoIsWatchingViewModel(
     fun onQuickConnectTapped() {
         if (local.value.signedIn) return
         stopQuickConnect()
-        local.update { it.copy(sheet = SignInSheet.QuickConnect(), error = null, sessionEndedNotice = false) }
+        local.update { it.copy(sheet = SignInSheet.QuickConnect(serverId = serverId), error = null, sessionEndedNotice = false) }
         quickConnectJob = viewModelScope.launch {
             auth.quickConnect(serverId, pollNow).collect(::onQuickConnect)
         }

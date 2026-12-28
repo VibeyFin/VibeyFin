@@ -1,0 +1,13 @@
+{
+    "addresses_swipe_help": "Wähle eine Adresse, um sie zu entfernen.",
+    "nothing_matches_filters": "Nichts passt zu diesen Filtern. Entferne einen Filter oder wähle Zurücksetzen.",
+    "sort_row_description": "{{label}}, {{direction}}. Erneut auswählen, um umzudrehen.",
+    "sign_out_confirm_message": "Deine Kachel bleibt bei «Wer schaut?» und fragt beim nächsten Mal nach dem Passwort.",
+    "cant_reach_server_help": "Prüfe, ob der Server läuft und dieses Gerät ihn erreicht.",
+    "quick_connect_scan": "Scanne mit dem Handy",
+    "quick_connect_or_enter_code": "Oder gib den Code auf einem anderen Gerät ein",
+    "home_empty_title": "Noch nichts zu zeigen",
+    "home_empty_text": "Dieses Profil hat keine Zeilen auf der Startseite. Füge dem Server eine Mediathek hinzu oder blende die Zeilen in den Einstellungen auf einem Handy oder Tablet wieder ein.",
+    "more_info": "Mehr Infos",
+    "options": "Optionen"
+}

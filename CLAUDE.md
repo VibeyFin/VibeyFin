@@ -2,6 +2,7 @@
 
 A Netflix-style Jellyfin client with Seerr request integration. Dark and
 artwork-forward. Phone and tablet first. Android ships first; iOS shares the logic.
+Android TV and Apple TV apps are being built on the same shared code (issue #123).
 The UI is native on each platform (Jetpack Compose, SwiftUI); only the logic is shared.
 The app should become very configurable over time, so settings live per profile from day one.
 
@@ -9,16 +10,24 @@ The app should become very configurable over time, so settings live per profile 
 
 - `shared/`: KMP library (`com.android.kotlin.multiplatform.library`). Logic only: data, domain,
   DI and the ViewModels with their UI state. No UI toolkit. Source sets: `commonMain`,
-  `androidMain`, `iosMain`, `commonTest`, `androidHostTest`, `androidDeviceTest`.
-- `androidApp/`: the native Android app: Jetpack Compose screens, navigation and theme (package
+  `androidMain`, `appleMain` (iOS and tvOS), `iosMain`, `tvosMain`, `commonTest`, `androidHostTest`, `androidDeviceTest`.
+- `androidMobile/`: the native Android app: Jetpack Compose screens, navigation and theme (package
   `app.vibeyfin.app`), plus Activity, manifest and icons. AGP 9 does not allow the KMP
   plugin and `com.android.application` in one module, which is why this is separate.
-- `iosApp/`: the native iOS app in SwiftUI (Xcode project with synchronized folders). It reads
-  shared state through the facades in `shared/src/iosMain/.../ios`.
-  Swift files sit in feature folders under `iosApp/iosApp/` (`App`, `Home`, `Item`, `Library`, `Player`,
-  `Components` and so on), like the packages in `androidApp`. A new screen goes in its feature's folder.
+- `androidShared/`: what both Android apps draw with: theme tokens and generated themes (`app/theme`), the brand
+  font, the launcher icon, the window colour and the locale list.
+- `androidTv/`: the Android TV app (Compose for TV, `androidx.tv:tv-material`), package `app.vibeyfin.tv`, same
+  application ID as the phone app.
+- `iOS/`: the native iOS app in SwiftUI (`VibeyFin.xcodeproj` at the root, synchronized folders). It reads
+  shared state through the facades in `shared/src/appleMain/.../ios` (download ones in `iosMain`).
+  Swift files sit in feature folders under `iOS/` (`App`, `Home`, `Item`, `Library`, `Player`,
+  `Components` and so on), like the packages in `androidMobile`. A new screen goes in its feature's folder.
+- `tvOS/`: the Apple TV app (scheme `VibeyFin-tvOS`, tvOS 18 and up), same bundle ID as iOS.
+- `appleShared/`: Swift compiled into both Apple apps: the player engines, theme tokens and generated themes, the
+  brand font, artwork loading and small helpers. No `#if os(tvOS)` in `iOS/`; platform differences live here.
 
-Targets: `androidTarget`, `iosArm64`, `iosSimulatorArm64`.
+Targets: `androidTarget`, `iosArm64`, `iosSimulatorArm64`, `tvosArm64`, `tvosSimulatorArm64`. Apple TV has no
+downloads, and tvOS may empty the app's storage (Caches), so it can start again at Add server.
 
 ## Stack
 
@@ -28,13 +37,13 @@ Targets: `androidTarget`, `iosArm64`, `iosSimulatorArm64`.
 - Navigation: AndroidX Navigation Compose with type-safe `@Serializable` routes on Android;
   `NavigationStack` on iOS.
 - ViewModels: JetBrains multiplatform lifecycle-viewmodel, in `shared/`. Android uses them
-  directly (`koinViewModel`); iOS reaches each one through a facade in `shared/src/iosMain` that
+  directly (`koinViewModel`); iOS reaches each one through a facade in `shared/src/appleMain` that
   takes typed callbacks and owns its own `ViewModelStore`.
 - DI: Koin (multiplatform).
 - Networking: Ktor client + kotlinx.serialization (OkHttp engine on Android, Darwin on iOS).
 - UDP discovery: `ktor-network` sockets.
 - Storage: Room KMP with the bundled SQLite driver; DataStore Preferences KMP for device-wide prefs.
-- Images: Coil 3 on Android. On iOS, SwiftUI's `AsyncImage` (`Components/Artwork.swift`); ask before adding an
+- Images: Coil 3 on Android. On iOS, SwiftUI's `AsyncImage` (`appleShared/Components/Artwork.swift`); ask before adding an
   image-loading library.
 - Playback: Media3 ExoPlayer on Android (`exoplayer`, `exoplayer-hls`, `ui`, `session`, and `cast` for Google Cast to the Default Media Receiver), AVPlayer on iOS, with
   AetherEngine (FFmpeg demux, pinned to an exact version) for what AVPlayer can't play. The player is native and driven by the
@@ -135,8 +144,8 @@ apps share are in `guardrails.md`; which Jellyfin field drives which UI is in `j
   from a fresh run. Screens read colour roles (`VibeyFinTokens.Colors`, `Brand`), never a raw value. A theme is one entry
   in the `themes` list of `tokens.json` that overrides only the roles it changes (the role values at the top are the
   default theme's; `color.themes` is the artifact's platform list, not these), and the profile's `themeId` picks it.
-  Spacing, radius and size are hand-written in `app/theme` and `Theme.swift`; `DesignTokensTest` and
-  `scripts/check-swift-tokens.sh` fail when they drift. A contrast test covers every theme and its high-contrast
+  Spacing, radius and size are hand-written in `app/theme` (`androidShared`) and `appleShared/App/Tokens.swift`; `DesignTokensTest` and
+  `scripts/check-swift-tokens.sh` fail when they drift. The TV text styles (`TvType` in `androidTv` and `tvOS`) are hand-written from the `tvos-*` and `androidtv-*` styles, and `scripts/check-tv-type-tokens.sh` fails when they drift. A contrast test covers every theme and its high-contrast
   variant on both platforms.
 - Netflix patterns stay: "Who's watching?" profile grid, hero billboard, rows of posters.
 
@@ -144,19 +153,20 @@ apps share are in `guardrails.md`; which Jellyfin field drives which UI is in `j
 
 - Work in the phases of the roadmap in `docs/ROADMAP.md`. Finish one phase, make sure it builds
   and its tests pass, summarise what changed, then stop for review before the next phase.
-- Run `./gradlew :shared:allTests` (or the equivalent) and `./gradlew :androidApp:assembleDebug`
+- Run `./gradlew :shared:allTests` (or the equivalent) and `./gradlew :androidMobile:assembleDebug :androidTv:assembleDebug`
   before calling a phase done. A feature that touches the Jellyfin API or the player is also
   verified against the test server (below).
 - iOS can only be built with Xcode. Say plainly when iOS code was only compiled to klibs or
   parsed, not built or run.
 - **iOS unit tests are required when the tools are available** (macOS with Xcode and an iOS simulator).
   Every implementation that touches iOS code or shared code the iOS app uses must then pass both
-  `./gradlew :shared:iosSimulatorArm64Test` (the `iosMain` facades) and
-  `xcodebuild test -project iosApp/VibeyFin-iOS.xcodeproj -scheme VibeyFin-iOS -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`
-  (XCTest target `VibeyFin-iOSTests` in `iosApp/Tests/`, for non-UI Swift logic) before it is called done.
+  `./gradlew :shared:iosSimulatorArm64Test` (the `appleMain` and `iosMain` facades) and
+  `xcodebuild test -project VibeyFin.xcodeproj -scheme VibeyFin-iOS -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`
+  (XCTest target `VibeyFin-iOSTests` in `iOS/Tests/`, for non-UI Swift logic) before it is called done.
   When a tool is missing, skip it and say which one. There are no UI or end-to-end tests on iOS, as on
   Android: put behaviour in the ViewModel and test it in `shared/`, and test pure Swift helpers with
-  XCTest. New Swift logic that isn't a view gets a test in `iosApp/Tests/`. Say plainly when the iOS
+  XCTest. A change that touches `appleShared`, `tvOS` or `appleMain` also builds the Apple TV app
+  (`xcodebuild build -project VibeyFin.xcodeproj -scheme VibeyFin-tvOS -destination 'generic/platform=tvOS Simulator' ARCHS=arm64`). New Swift logic that isn't a view gets a test in `iOS/Tests/`. Say plainly when the iOS
   tests could not run.
 - **Mockups:** every new feature or UI change adds a mockup to the VibeyFin design system
   artifact (https://claude.ai/artifact/MPryZWZRno4kWcKtxQZdgA, the mockups are its `components/`) before or with the

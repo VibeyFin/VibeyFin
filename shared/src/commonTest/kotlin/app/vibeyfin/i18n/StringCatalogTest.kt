@@ -166,6 +166,31 @@ class StringCatalogTest {
     }
 
     @Test
+    fun aTvClientShowsRemoteWordingForTouchText() {
+        Texts.useLayers(StringLayers.tvClient)
+        assertEquals("Select an address to remove it.", Strings.addressesSwipeHelp)
+        assertEquals("Name, ascending. Select again to turn it round.", Strings.sortRowDescription("Name", "ascending"))
+        assertEquals("Nothing matches these filters. Try taking one off, or select Clear.", Strings.nothingMatchesFilters)
+        assertEquals("Your tile stays in “Who’s watching?” and asks for the password next time.", Strings.signOutConfirmMessage)
+        assertEquals("Check that the server is on and that this device can reach it.", Strings.cantReachServerHelp)
+        assertEquals("Scan with your phone", Strings.quickConnectScan)
+        assertEquals("Or enter the code on another device", Strings.quickConnectOrEnterCode)
+        assertEquals("", Strings.downloadedTitle("Heat"))
+        Texts.reset()
+        assertEquals("Swipe an address to remove it.", Strings.addressesSwipeHelp)
+        assertEquals("Profiles saved on this device still show, but signing in needs the server.", Strings.cantReachServerHelp)
+    }
+
+    @Test
+    fun aScannedQuickConnectCodeIsConfirmedWithTheCodeAndTheProfile() {
+        assertEquals("Sign in the other device?", Strings.quickConnectConfirmTitle)
+        assertEquals(
+            "Code 482 913 signs the other device in as Lena. Only approve it if you just started this on your own device.",
+            Strings.quickConnectConfirmLead("482 913", "Lena"),
+        )
+    }
+
+    @Test
     fun aClientThatLoadsOnlyCommonDoesNotShowMobileText() {
         Texts.useLayers(listOf(StringLayers.COMMON))
         assertEquals("", Strings.downloadedTitle("Heat"))

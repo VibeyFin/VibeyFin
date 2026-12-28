@@ -1,6 +1,7 @@
 plugins {
     // Plugins are declared here (not applied) so every module resolves the same versions.
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.test) apply false
     alias(libs.plugins.androidx.baselineprofile) apply false
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
@@ -20,7 +21,7 @@ apply(from = "gradle/theme-generator.gradle.kts")
 // Style checks: ./gradlew ktlintCheck and detekt; ktlintFormat fixes what it can
 val ktlintVersion = libs.versions.ktlint.get()
 
-listOf(":androidApp", ":shared").map { project(it) }.forEach { module ->
+listOf(":androidMobile", ":androidShared", ":androidTv", ":shared").map { project(it) }.forEach { module ->
     module.run {
         apply(plugin = "org.jlleitschuh.gradle.ktlint")
         apply(plugin = "dev.detekt")
@@ -51,33 +52,35 @@ listOf(":androidApp", ":shared").map { project(it) }.forEach { module ->
 // Screens take colours from VibeyFinTokens; raw ones live in app/theme only. Runs with detekt, which has no rule for a property like Color.White.
 val rawColorPattern = """Color\.(White|Black)\b|\bColor\(\s*(0x|red\s*=|green\s*=|blue\s*=|alpha\s*=)"""
 
-val checkRawColors = project(":androidApp").tasks.register("checkRawColors") {
-    group = "verification"
-    description = "Fails when a screen types a raw colour instead of a VibeyFinTokens one"
+listOf(":androidMobile", ":androidTv").map { project(it) }.forEach { module ->
+    val checkRawColors = module.tasks.register("checkRawColors") {
+        group = "verification"
+        description = "Fails when a screen types a raw colour instead of a VibeyFinTokens one"
 
-    val sources = project(":androidApp").fileTree("src") {
-        include("**/*.kt")
-        exclude("**/app/theme/**")
-    }
+        val sources = module.fileTree("src") {
+            include("**/*.kt")
+            exclude("**/app/theme/**")
+        }
 
-    val rootPath: String = rootDir.path
-    val pattern: String = rawColorPattern
+        val rootPath: String = rootDir.path
+        val pattern: String = rawColorPattern
 
-    doLast {
-        val matcher = Regex(pattern)
-        val offences = sources.files.sorted().flatMap { file ->
-            file.readLines().mapIndexedNotNull { index, line ->
-                if (matcher.containsMatchIn(line)) "${file.path.removePrefix(rootPath)}:${index + 1}: ${line.trim()}" else null
+        doLast {
+            val matcher = Regex(pattern)
+            val offences = sources.files.sorted().flatMap { file ->
+                file.readLines().mapIndexedNotNull { index, line ->
+                    if (matcher.containsMatchIn(line)) "${file.path.removePrefix(rootPath)}:${index + 1}: ${line.trim()}" else null
+                }
+            }
+
+            if (offences.isNotEmpty()) {
+                throw GradleException("Raw colours outside app/theme, use VibeyFinTokens:\n" + offences.joinToString("\n"))
             }
         }
-
-        if (offences.isNotEmpty()) {
-            throw GradleException("Raw colours outside app/theme, use VibeyFinTokens:\n" + offences.joinToString("\n"))
-        }
     }
-}
 
-project(":androidApp").tasks.withType<dev.detekt.gradle.Detekt>().configureEach { dependsOn(checkRawColors) }
+    module.tasks.withType<dev.detekt.gradle.Detekt>().configureEach { dependsOn(checkRawColors) }
+}
 
 // Only stable releases count as updates (see CLAUDE.md). For local checks: ./gradlew dependencyUpdates, versionCatalogUpdate.
 fun isUnstable(version: String): Boolean {

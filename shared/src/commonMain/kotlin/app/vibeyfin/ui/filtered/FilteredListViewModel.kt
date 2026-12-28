@@ -58,13 +58,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** The buttons under a category page's title. */
-enum class ListChipKind { Movies, Shows, Collections, Sort, Filters, People, Clear }
+enum class ListChipKind { Movies, Shows, Collections, Sort, Genre, Year, Filters, People, Clear }
 
 /** One of them: [label] already says what is chosen ("Sort: Rating"), and [active] is true when it narrows or reorders the page. */
 data class ListChip(val kind: ListChipKind, val label: String, val active: Boolean) {
     /** Sort, Filters and People open a list (and show an arrow); Movies, Shows and Collections switch on and off. */
     val opensList: Boolean
-        get() = kind == ListChipKind.Sort || kind == ListChipKind.Filters || kind == ListChipKind.People
+        get() = kind == ListChipKind.Sort || kind == ListChipKind.Genre || kind == ListChipKind.Year || kind == ListChipKind.Filters || kind == ListChipKind.People
 }
 
 /** Which list a sheet shows: a chip's own, the Filters list, or one of the filters it opens. */
@@ -122,6 +122,8 @@ data class ListSheet(
 data class FilteredListUiState(
     val list: ChildrenUiState = ChildrenUiState(),
     val chips: List<ListChip> = emptyList(),
+    /** The buttons a TV page shows: Sort, Genre and Year (a genre's own page has no Genre), and Clear once anything is narrowed. */
+    val tvChips: List<ListChip> = emptyList(),
     val sheet: ListSheet? = null,
     /** The profile lists these pages as rows instead of a grid of posters. */
     val listView: Boolean = false,
@@ -209,8 +211,8 @@ class FilteredListViewModel(
     }
 
     val uiState: StateFlow<FilteredListUiState> = combine(listState, combine(filters, look, ::Pair), openSheet, connection.sessionEnded(), Texts.language) { list, (filters, look), open, exit, _ ->
-        FilteredListUiState(list.copy(exit = exit), chipsFor(filters), open?.let { sheetFor(it, filters) }, look.listView, look.gridScale, look.ratings)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FilteredListUiState(chips = chipsFor(filters.value)))
+        FilteredListUiState(list.copy(exit = exit), chipsFor(filters), tvChipsFor(filters), open?.let { sheetFor(it, filters) }, look.listView, look.gridScale, look.ratings)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FilteredListUiState(chips = chipsFor(filters.value), tvChips = tvChipsFor(filters.value)))
 
     init {
         loadFirstPage()
@@ -261,6 +263,10 @@ class FilteredListViewModel(
             ListChipKind.Clear -> applyFilters(FilterSet())
 
             ListChipKind.Sort -> open(ListSheetKind.Sort)
+
+            ListChipKind.Genre -> open(ListSheetKind.Genre)
+
+            ListChipKind.Year -> open(ListSheetKind.Year)
 
             ListChipKind.People -> open(ListSheetKind.People)
 
@@ -513,6 +519,15 @@ class FilteredListViewModel(
             add(ListChip(ListChipKind.People, set.person?.let { Strings.peopleChip(it.name) } ?: Strings.peopleButton, active = set.person != null))
         }
         // Once anything is narrowed or reordered, one button puts the page back as it opened.
+        if (set != FilterSet()) add(ListChip(ListChipKind.Clear, Strings.clearFilters, active = false))
+    }
+
+    private fun tvChipsFor(set: FilterSet): List<ListChip> = buildList {
+        val genreNames: String? = manyLabel(set.genres.map { it.name })
+
+        add(ListChip(ListChipKind.Sort, Strings.sortChip(sortLabel(set.sortOn(filter))), active = set.sort != null || set.order != null))
+        if (filter !is HomeFilter.Genre) add(ListChip(ListChipKind.Genre, genreNames ?: Strings.allGenres, active = genreNames != null))
+        add(ListChip(ListChipKind.Year, set.years?.let(::yearLabel) ?: Strings.allYears, active = set.years != null))
         if (set != FilterSet()) add(ListChip(ListChipKind.Clear, Strings.clearFilters, active = false))
     }
 

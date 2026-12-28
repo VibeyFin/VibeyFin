@@ -51,9 +51,9 @@ class AddServerViewModelTest {
         database.close()
     }
 
-    private fun viewModel(vararg routes: Pair<String, Route>, initialAddress: String? = null): AddServerViewModel {
+    private fun viewModel(vararg routes: Pair<String, Route>, initialAddress: String? = null, saveOnConnect: Boolean = false): AddServerViewModel {
         network = MockJellyfinNetwork(*routes)
-        return viewModels.track(AddServerViewModel(initialAddress, network.resolver(), servers))
+        return viewModels.track(AddServerViewModel(initialAddress, network.resolver(), servers, saveOnConnect))
     }
 
     // Types [address], taps Connect, and waits for the check to finish.
@@ -131,6 +131,35 @@ class AddServerViewModelTest {
         val saved = servers.get("srv-1")!!
         assertEquals("Home", saved.name)
         assertEquals(listOf("https://nas", "http://nas:8096"), saved.addresses)
+    }
+
+    @Test
+    fun savingOnConnectStoresTheServerWithoutAConfirmStep() = runTest {
+        val viewModel = viewModel("https://nas" to jellyfin(id = "srv-1", name = "Home"), saveOnConnect = true)
+
+        viewModel.onAddressChange("nas")
+        viewModel.onConnect()
+
+        assertEquals("srv-1", viewModel.uiState.first { it.savedServerId != null }.savedServerId)
+        assertEquals("Home", servers.get("srv-1")!!.name)
+    }
+
+    @Test
+    fun savingOnConnectAlsoWorksForAnInitialAddress() = runTest {
+        val viewModel = viewModel("http://nas:8096" to jellyfin(id = "srv-1", name = "Home"), initialAddress = "http://nas:8096", saveOnConnect = true)
+
+        assertEquals("srv-1", viewModel.uiState.first { it.savedServerId != null }.savedServerId)
+        assertEquals("Home", servers.get("srv-1")!!.name)
+    }
+
+    @Test
+    fun aFailedConnectSavesNothing() = runTest {
+        val viewModel = viewModel(saveOnConnect = true)
+
+        val step = viewModel.connect("nas")
+
+        assertEquals(AddServerStep.Failed(ConnectionIssue.Unreachable), step)
+        assertNull(viewModel.uiState.value.savedServerId)
     }
 
     @Test
