@@ -26,7 +26,7 @@ struct TvPlayerView: View {
     let onExit: (HomeExit) -> Void
 
     init(itemId: String, startOver: Bool, onClose: @escaping () -> Void, onExit: @escaping (HomeExit) -> Void) {
-        _model = StateObject(wrappedValue: PlaybackObservable(itemId: itemId, startOver: startOver))
+        _model = StateObject(wrappedValue: PlaybackObservable(itemId: itemId, startOver: startOver, advanceMode: .manual))
         self.onClose = onClose
         self.onExit = onExit
     }

@@ -1,6 +1,7 @@
 package app.vibeyfin.ios
 
 import app.vibeyfin.domain.LiveDiagnostics
+import app.vibeyfin.ui.playback.AdvanceMode
 import app.vibeyfin.ui.playback.PlaybackFailure
 import app.vibeyfin.ui.playback.PlaybackUiState
 import app.vibeyfin.ui.playback.PlaybackViewModel
@@ -12,9 +13,11 @@ import org.koin.core.parameter.parametersOf
  * stream the state names and reports what it does through the `on…` functions, with its position in
  * milliseconds.
  */
-class PlaybackModel(itemId: String, startOver: Boolean) {
+class PlaybackModel(itemId: String, startOver: Boolean, advanceMode: AdvanceMode) {
+    constructor(itemId: String, startOver: Boolean) : this(itemId, startOver, AdvanceMode.Automatic)
+
     private val host = ViewModelHost(PlaybackViewModel::class) {
-        it.get<PlaybackViewModel> { parametersOf(itemId, startOver) }
+        it.get<PlaybackViewModel> { parametersOf(itemId, startOver, advanceMode) }
     }
 
     fun observe(onChange: (PlaybackUiState) -> Unit) = host.observe(host.viewModel.uiState, onChange)

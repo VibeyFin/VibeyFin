@@ -32,6 +32,7 @@ import app.vibeyfin.player.TrackSelectionEffects
 import app.vibeyfin.player.rememberPlayer
 import app.vibeyfin.tv.home.requestFocusWhenReady
 import app.vibeyfin.ui.home.HomeExit
+import app.vibeyfin.ui.playback.AdvanceMode
 import app.vibeyfin.ui.playback.PlaybackUiState
 import app.vibeyfin.ui.playback.PlaybackViewModel
 import org.koin.androidx.compose.koinViewModel
@@ -43,7 +44,7 @@ internal fun TvPlayerRoute(
     startOver: Boolean,
     onBack: () -> Unit,
     onExit: (HomeExit) -> Unit,
-    viewModel: PlaybackViewModel = koinViewModel(parameters = { parametersOf(itemId, startOver) }),
+    viewModel: PlaybackViewModel = koinViewModel(parameters = { parametersOf(itemId, startOver, AdvanceMode.Manual) }),
 ) {
     val state: PlaybackUiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current

@@ -11,9 +11,9 @@ final class PlaybackObservable: ObservableObject {
     private var started = false
     private let itemId: String
 
-    init(itemId: String, startOver: Bool) {
+    init(itemId: String, startOver: Bool, advanceMode: AdvanceMode = .automatic) {
         self.itemId = itemId
-        model = PlaybackModel(itemId: itemId, startOver: startOver)
+        model = PlaybackModel(itemId: itemId, startOver: startOver, advanceMode: advanceMode)
     }
 
     /// Starts watching. Called when the screen appears, not from `init`, because SwiftUI may build

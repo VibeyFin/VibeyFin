@@ -13,6 +13,7 @@ import app.vibeyfin.ui.home.OfflineHomeViewModel
 import app.vibeyfin.ui.item.ItemViewModel
 import app.vibeyfin.ui.notifications.NotificationOpenViewModel
 import app.vibeyfin.ui.person.PersonViewModel
+import app.vibeyfin.ui.playback.AdvanceMode
 import app.vibeyfin.ui.playback.PlaybackViewModel
 import app.vibeyfin.ui.profile.ProfileMenuViewModel
 import app.vibeyfin.ui.quickconnect.ApproveQuickConnectViewModel
@@ -65,7 +66,7 @@ fun appModule() = module {
     viewModelOf(::SubtitleSearchViewModel)
     viewModel { params -> FilteredListViewModel(params.get(), get(), get(), get(), get()) }
     viewModel { params -> ItemViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { params -> PlaybackViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), startOver = params.getOrNull() ?: false, network = get()) }
+    viewModel { params -> PlaybackViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), startOver = params.getOrNull() ?: false, autoAdvance = params.getOrNull<AdvanceMode>() != AdvanceMode.Manual, network = get()) }
     viewModelOf(::StartupViewModel)
     viewModel { ThemeViewModel(get(), get()) }
     viewModelOf(::NotificationOpenViewModel)
